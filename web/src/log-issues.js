@@ -44,7 +44,7 @@ export function createLogIssues({ container, onOpen, onLogLine }) {
         row.addEventListener('click', () => onLogLine(item.logLine));
       }
       row.dataset.category = item.category; row.dataset.severity = item.severity;
-      const location = document.createElement('strong'); location.textContent = item.path ? `${item.path}${item.line ? `:${item.line}` : ''}` : `${label('log')} ${item.logLine}`;
+      const location = document.createElement('strong'); location.textContent = item.path ? `${item.path}${item.line ? ':' + item.line + (item.lineEnd ? '–' + item.lineEnd : '') : ''}` : `${label('log')} ${item.logLine}`;
       const title = issueTitle(item, getLanguage());
       const message = document.createElement('span'); message.textContent = title || item.message; row.append(location, message);
       if (item.excerpt) { const code = document.createElement('code'); code.className = 'log-excerpt'; code.textContent = item.excerpt; row.append(code); }

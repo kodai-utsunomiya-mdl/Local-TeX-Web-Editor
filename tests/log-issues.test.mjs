@@ -81,3 +81,29 @@ test('one undefined command identifies the command, input, remedy and stopped PD
   const expanded = extractLogIssues('! Undefined control sequence.\n<recently read> \\Unknown\nl.7 \\KnownMacro', ['main.tex'], '', {main:'main.tex'});
   assert.equal(expanded[0].command, '\\Unknown');
 });
+
+test('common diagnostics explain the reported values and a concrete next action', () => {
+  const cases = [
+    ['LaTeX Error: Environment align undefined.', 'align', /パッケージ/],
+    ['LaTeX Error: \\begin{itemize} on input line 8 ended by \\end{enumerate}.', 'enumerate', /8 行目/],
+    ['LaTeX Error: Option clash for package geometry.', 'geometry', /オプション/],
+    ["LaTeX Error: File 'diagram.pdf' not found.", 'diagram.pdf', /フォルダー/],
+    ["LaTeX Error: File 'custom.sty' not found.", 'custom.sty', /パッケージ/],
+    ["I couldn't open database file myrefs.bib", 'myrefs.bib', /addbibresource/],
+    ['Warning--empty year in smith2020', 'smith2020', /書誌情報/],
+    ['Warning--I didn\'t find a database entry for "smith2020"', 'smith2020', /\.bib/],
+    ['Misplaced alignment tab character &.', '&', /列数/],
+    ['Overfull \\hbox (11.2pt too wide) in paragraph at lines 7--9', '11.2 pt', /改行/],
+    ['Package hyperref Warning: Token not allowed in a PDF string', 'しおり', /texorpdfstring/],
+  ];
+  for (const [message, name, help] of cases) {
+    const issue = { message, severity: 'error' };
+    assert.ok(issueTitle(issue,'ja').includes(name), message);
+    assert.match(issueGuidance(issue,'ja'), help);
+    assert.ok(issueTitle(issue,'en') && issueGuidance(issue,'en'));
+  }
+  const [box] = extractLogIssues(cases[9][0], ['main.tex'], '', {main:'main.tex'});
+  assert.equal(box.line,7); assert.equal(box.lineEnd,9);
+  const [wrapped] = extractLogIssues("Package natbib Warning: Citation 'alpha' on page 1 undefin\ned on input line 42.", ['main.tex'], '', {main:'main.tex'});
+  assert.equal(wrapped.line,42);
+});

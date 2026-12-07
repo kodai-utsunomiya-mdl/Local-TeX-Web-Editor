@@ -1,3 +1,4 @@
+import { texDiagnosticHelp } from './tex-diagnostic-help.js';
 import { createLogLocationLookup, createLogPathResolver } from './tex-tools.js';
 
 function category(message, error = false) {
@@ -50,7 +51,7 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       const cause = result.findLast(item => item.severity === 'error');
       if (cause) { cause.stopped = true; return; }
     }
-    const type = category(message, severity === 'error');
+    const type = bib ? 'citation' : category(message, severity === 'error');
     const key = `${type}:${path}:${line}:${message}`;
     if (!message || seen.has(key) || limit < 1) return;
     if (result.length >= limit) {
@@ -60,6 +61,8 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       result.splice(lastWarning, 1);
     }
     const context = severity === 'error' ? errorContext(rows, row) : {};
+    const range = /at lines\s+(\d+)--(\d+)/i.exec(message);
+    if (range && Number(range[1]) === line && Number(range[2]) > line) context.lineEnd = Number(range[2]);
     seen.add(key); result.push({ category: type, severity, path, line: line || context.sourceLine || 0, message, logLine: row + 1, ...context });
   };
   for (let i = 0; i < rows.length; i++) {
@@ -72,13 +75,24 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       add(i, location.message, { ...location, severity, bib });
     } else if (/^.*\.(?:sty|cls|tex|ltx|cfg):\d+:\s+.*(?:Error:|Warning:|Undefined control sequence|Missing |Emergency stop|Fatal error)/i.test(row)) {
       add(i, row, { severity: /Warning:/i.test(row) ? 'warning' : 'error' });
-    } else if (/^!\s|^(?:LaTeX|Package\s+\S+|Class\s+\S+)\s+(?:Font\s+)?(?:Warning|Error):|^(?:Over|Under)full\s+\\[hv]box|^.*(?:WARN|ERROR)\s+-\s|^I couldn't open (?:database|style) file/.test(row)) {
+    } else if (/^Runaway argument\?|^pdf(?:TeX|TeX warning|TeX error)|^I couldn't open style file/.test(row) && /Runaway argument|warning|error|couldn't open/i.test(row)) {
+      add(i, row, { path: currentFile(), severity: /warning/i.test(row) ? 'warning' : 'error' });
+    } else if (/^!\s|^(?:LaTeX|Package\s+\S+|Class\s+\S+)\s+(?:Font\s+)?(?:Warning|Error):|^(?:Over|Under)full\s+\\[hv]box|^.*(?:WARN|ERROR)\s+-\s|^(?:Warning--|I couldn't open (?:database|style) file)/.test(row)) {
       let message = row.trim(), end = i;
       if (/Warning:/.test(row) && !/(?:[.!]|\d)\s*$/.test(row)) {
         while (end + 1 < Math.min(rows.length, i + 6) && /^\s+\S|^\([^)]*\)\s/.test(rows[end + 1])) {
           message += ` ${rows[++end].replace(/^\([^)]*\)\s*/, '').trim()}`;
           if (/[.!]\s*$/.test(rows[end])) break;
         }
+      }
+      // TeX's terminal line limit can split a word (including "input line").
+      // Recover only recognizable continuations, not the next diagnostic.
+      while (end + 1 < Math.min(rows.length, i + 6) && /(?:Warning:|Warning--)/i.test(message) && !/[.!]\s*$/.test(message)) {
+        const next = rows[end + 1];
+        if (!next || /^!|^\(|^This is |Warning:|Error:/.test(next) || /^\S+\.(tex|sty|cls):\d+:/.test(next)) break;
+        const joined = message + next;
+        if (!/(?:undefined|on input line|on page|substituted|multiply defined)/i.test(joined.slice(Math.max(0, message.length - 20)))) break;
+        message = joined; end++;
       }
       let line = Number(/(?:input\s+line|at\s+lines?|on\s+line)\s+(\d+)/i.exec(message)?.[1] || 0);
       const severity = /^!\s|\bError:|\bERROR\s+-|^I couldn't/.test(message) ? 'error' : 'warning';
@@ -89,7 +103,7 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
           if (/^!\s|^This is /.test(rows[next])) break;
         }
       }
-      add(i, message, { path: currentFile(), line, severity, bib: /(?:WARN|ERROR)\s+-|^I couldn't/.test(row) });
+      add(i, message, { path: currentFile(), line, severity, bib: /(?:WARN|ERROR)\s+-|^I couldn't|^Warning--/.test(row) });
     }
     // TeX marks opened input files with parentheses. Other balanced pairs
     // occupy a stack entry too, so closing a font or package does not close a
@@ -136,6 +150,8 @@ export function buildFailureHint(log, language = 'en') {
 
 export function issueTitle(issue, language = 'en') {
   const ja = language === 'ja', msg = issue.message;
+  const detail = texDiagnosticHelp(msg, language);
+  if (detail) return detail.title;
   if (/Undefined control sequence/.test(msg)) return issue.command
     ? (ja ? '命令 ' + issue.command + ' が定義されていません' : 'Unknown command: ' + issue.command)
     : (ja ? 'TeX が認識できない命令があります' : 'TeX encountered an unknown command');
@@ -152,6 +168,8 @@ export function issueTitle(issue, language = 'en') {
 
 export function issueGuidance(issue, language = 'en') {
   const message = issue.message;
+  const detail = texDiagnosticHelp(message, language);
+  if (detail) return detail.help;
   const localized = (ja, en) => language === 'ja' ? ja : en;
   if (/Undefined control sequence/.test(message)) {
     const name = issue.command || (language === 'ja' ? '該当の命令' : 'the command');
