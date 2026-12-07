@@ -161,9 +161,12 @@ export class PDFToolbar {
       this.button.setAttribute('aria-expanded', 'false');
       this.menu.style.removeProperty('left'); this.menu.style.removeProperty('top');
     }
-    for (const { element, marker, below } of [...this.homes].reverse()) {
-      if (compact && width < below) this.panel.prepend(element);
-      else marker.after(element);
+    for (const { element, marker, below, destination } of [...this.homes].reverse()) {
+      if (width < below && (compact || destination)) {
+        (destination || this.panel).prepend(element);
+      } else if (element.previousSibling !== marker) {
+        marker.after(element);
+      }
     }
     this.persistent.hidden = !compact || !this.persistentHomes.length;
     for (const { element, marker } of this.persistentHomes) {

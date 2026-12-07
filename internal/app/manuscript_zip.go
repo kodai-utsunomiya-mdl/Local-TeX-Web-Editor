@@ -698,19 +698,16 @@ func (a *App) verifyManuscript(ctx context.Context, source *projectArchiveSource
 // original figures, bibliography or a private texmf tree.
 func checkManuscriptInputs(ctx context.Context, root, cwd, stem, bin string) error {
 	roots := []string{root}
-	tool := filepath.Join(bin, "kpsewhich")
-	if runtime.GOOS == "windows" {
-		tool += ".exe"
-	}
-	for _, variable := range []string{"TEXMFDIST", "TEXMFSYSVAR", "TEXMFSYSCONFIG", "TEXMFVAR", "TEXMFCONFIG"} {
-		cmd := exec.CommandContext(ctx, tool, "-var-value="+variable)
-		cmd.Dir = cwd
-		cmd.Env = commandEnvironment(bin)
-		platform.PrepareCommand(cmd)
-		if b, e := cmd.Output(); e == nil {
-			folder := strings.TrimSpace(platform.DecodeOutput(b))
-			if filepath.IsAbs(folder) {
-				roots = append(roots, filepath.Clean(folder))
+	roots = append(roots, texTrees(ctx, bin, "TEXMFDIST", "TEXMFSYSVAR", "TEXMFSYSCONFIG", "TEXMFVAR", "TEXMFCONFIG")...)
+	// A relocatable TeX Live can be used through a short path or a bin
+	// symlink. Its actual distribution is also identifiable on disk when
+	// kpsewhich is missing or reports a relative installation path.
+	if physicalBin, err := filepath.EvalSymlinks(bin); err == nil {
+		install := filepath.Dir(filepath.Dir(physicalBin))
+		config := filepath.Join(install, "texmf-dist", "web2c", "texmf.cnf")
+		if info, err := os.Stat(config); err == nil && info.Mode().IsRegular() {
+			for _, name := range []string{"texmf-dist", "texmf-var", "texmf-config", "texmf.cnf"} {
+				roots = append(roots, filepath.Join(install, name))
 			}
 		}
 	}
@@ -721,6 +718,11 @@ func checkManuscriptInputs(ctx context.Context, root, cwd, stem, bin string) err
 	}
 	for _, r := range texTrees(ctx, bin, "TEXMFROOT") {
 		roots = append(roots, filepath.Join(r, "texmf.cnf"))
+	}
+	for i, allowed := range roots {
+		if physical, err := filepath.EvalSymlinks(allowed); err == nil {
+			roots[i] = physical
+		}
 	}
 	var outside []string
 	seen := map[string]bool{}
@@ -744,6 +746,13 @@ func checkManuscriptInputs(ctx context.Context, root, cwd, stem, bin string) err
 			}
 		}
 		if fi, e := os.Stat(p); e == nil && fi.Mode().IsRegular() {
+			if physical, err := filepath.EvalSymlinks(p); err == nil && physical != p {
+				for _, allowed := range roots {
+					if projectTreeContains(allowed, physical) {
+						return
+					}
+				}
+			}
 			outside = append(outside, p)
 		}
 	}

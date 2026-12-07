@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
 )
 
 func TestReviewedReferenceMove(t *testing.T) {
@@ -154,5 +156,48 @@ func TestManuscriptArchiveIncludesOnlySelectedInputs(t *testing.T) {
 	}
 	if got := ordinaryCommentsRemoved("A\\%B % remove\n\\begin{verbatim}\n% literal\n\\end{verbatim}"); !strings.Contains(got, "\\%B") || strings.Contains(got, "remove") || !strings.Contains(got, "% literal") {
 		t.Fatal(got)
+	}
+}
+
+func TestManuscriptZIPRecognizesRelocatableTeX(t *testing.T) {
+	temp := t.TempDir()
+	install := filepath.Join(temp, "TeX installation", "TinyTeX")
+	bin := filepath.Join(install, "bin", "windows")
+	if err := os.MkdirAll(bin, 0700); err != nil {
+		t.Fatal(err)
+	}
+	distConfig := filepath.Join(install, "texmf-dist", "web2c", "texmf.cnf")
+	class := filepath.Join(install, "texmf-dist", "tex", "latex", "base", "article.cls")
+	format := filepath.Join(install, "texmf-var", "web2c", "euptex", "uplatex.fmt")
+	config := filepath.Join(install, "texmf.cnf")
+	inputs := []string{distConfig, class, format, config}
+	for _, input := range inputs {
+		writeTestFile(t, input, []byte("installed"))
+	}
+	root := filepath.Join(temp, "extracted")
+	stem := filepath.Join(root, "build", "main")
+	recorder := func(files []string) {
+		var lines strings.Builder
+		for _, file := range files {
+			lines.WriteString("INPUT " + filepath.ToSlash(file) + "\n")
+		}
+		writeTestFile(t, stem+".fls", []byte(lines.String()))
+	}
+	recorder(inputs)
+	bins := []string{bin}
+	if short, err := platform.ShortPath(bin); err == nil && !samePath(short, bin) {
+		bins = append(bins, short)
+	}
+	for _, selectedBin := range bins {
+		if err := checkManuscriptInputs(context.Background(), root, root, stem, selectedBin); err != nil {
+			t.Fatalf("checking archive with TeX at %s: %v", selectedBin, err)
+		}
+	}
+	for _, outside := range []string{filepath.Join(temp, "original", "paper.tex"), filepath.Join(install, "texmf-local", "private.sty")} {
+		writeTestFile(t, outside, []byte("outside the ZIP"))
+		recorder(append(inputs, outside))
+		if err := checkManuscriptInputs(context.Background(), root, root, stem, bin); err == nil {
+			t.Fatalf("accepted %s", outside)
+		}
 	}
 }

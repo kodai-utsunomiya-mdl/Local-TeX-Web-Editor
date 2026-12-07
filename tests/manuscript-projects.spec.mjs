@@ -79,7 +79,10 @@ test('原稿の ZIP を確認し，狭い画面で追加ファイルの指定と
   const exportButton = dialog.getByRole('button',{name:'ZIP を書き出す'});
   await expect(exportButton).toBeInViewport();
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-  const download = page.waitForEvent('download');
+  const exported = page.waitForResponse(response => new URL(response.url()).pathname === '/api/project/manuscript-zip');
+  const download = page.waitForEvent('download', {timeout: 90000});
   await exportButton.click();
+  const response = await exported;
+  expect(response.ok(), response.ok() ? '' : await response.text()).toBe(true);
   expect((await download).suggestedFilename()).toBe('main-source.zip');
 });

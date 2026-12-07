@@ -62,3 +62,6 @@
 #pdf-preview:fullscreen .preview-choice { display: none; }
 .pdf-fullscreen[aria-pressed="false"] .leave-fullscreen,
 .pdf-fullscreen[aria-pressed="true"] .enter-fullscreen { display: none; }
+
+#pdf-menu > .pdf-fullscreen { display: inline-flex; width: auto; max-width: 100%; gap: 8px; justify-content: flex-start; padding-inline: 8px; }
+#pdf-menu > .pdf-fullscreen::after { content: attr(aria-label); font-size: 12px; line-height: 1.4; }
