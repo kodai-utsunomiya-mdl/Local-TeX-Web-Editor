@@ -309,6 +309,7 @@ $\widehat w$ & Estimated coefficient vector \\
 \end{center}
 `;
   const source = (await readFile(path.join(project, 'main.tex'), 'utf8')).replaceAll('\r\n', '\n')
+    .replace('\\documentclass[uplatex,dvipdfmx]{jsarticle}', '\\documentclass[a4paper,dvipdfmx]{article}')
     .replace('Local TeX Web Editor の動作確認', 'Research notes: a linear model')
     .replace('日本語と空白を含むフォルダーから，既存の設定で原稿をコンパイルする．', 'We begin with a simple model and record the assumptions used in the analysis.')
     .replace('参考文献の例として，\\citep{sample2026} を引用する．', 'The bibliography is compiled with the paper \\citep{sample2026}.')
@@ -345,6 +346,7 @@ $\widehat w$ & Estimated coefficient vector \\
   await expect(page.locator('#pdf-state')).not.toHaveClass(/stale/);
   await expect(page.locator('#toast')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.screenshot({ path: path.join(output, 'editor-tex-dark.png') });
   await captureProjectZIP();
   await page.getByTestId('settings-button').click();
   await page.locator('#settings-tex-management').click();
