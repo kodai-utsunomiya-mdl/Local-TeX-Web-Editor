@@ -7,3 +7,8 @@
 
 .pdf-citation-tooltip:has(canvas) { max-width: min(580px, calc(100vw - 16px)); }
 .pdf-citation-tooltip canvas { display:block; max-width:100%; object-fit:contain; background:white; }
+
+.pdf-citation-tooltip > strong { display: block; }
+.pdf-citation-tooltip > p { margin: 6px 0 0; }
+.pdf-citation-tooltip > canvas { margin-top: 7px; }
+.pdf-citation-tooltip > .pdf-destination-heading { font-weight: 550; }

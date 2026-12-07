@@ -53,3 +53,33 @@ test('接続が戻ると同じタブの草稿と編集位置を再送する', as
   await expect(page.getByTestId('editor')).toHaveAttribute('data-line', selection);
   await expect(page.locator('#app-error')).toBeHidden();
 });
+
+test('原稿の ZIP を確認し，狭い画面で追加ファイルの指定と書き出しを行う', async ({page, session}) => {
+  await writeFile(path.join(session.project, 'chapter.tex'), 'Figure observations.\n');
+  await writeFile(path.join(session.project, 'main.tex'), '\\documentclass{article}\n\\begin{document}\n\\input{chapter}\n\\end{document}\n');
+  await writeFile(path.join(session.project, 'notes.txt'), 'Notes for collaborators.\n');
+  await openProject(session);
+  await openEditor(page, session);
+  await page.locator('#project-zip-button').click();
+  await page.locator('#project-zip-menu [data-action="manuscript"]').click();
+  const dialog = page.getByRole('dialog', {name:'原稿と関連ファイルの ZIP'});
+  const files = dialog.locator('.archive-inventory');
+  await expect(dialog.getByLabel('メイン原稿')).toHaveValue('main.tex');
+  await expect(dialog.locator('textarea')).toBeHidden();
+  await dialog.getByRole('button', {name:'含めるファイルを確認'}).click();
+  await expect(files).toContainText('chapter.tex');
+  await expect(files).not.toContainText('notes.txt');
+  await page.setViewportSize({width:360,height:640});
+  await dialog.locator('summary').click();
+  await dialog.getByLabel('追加するファイル').fill('notes.txt');
+  await expect(files).toBeHidden();
+  await dialog.getByRole('button',{name:'含めるファイルを確認'}).click();
+  await expect(files).toContainText('notes.txt');
+  await dialog.locator('summary').click();
+  const exportButton = dialog.getByRole('button',{name:'ZIP を書き出す'});
+  await expect(exportButton).toBeInViewport();
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  const download = page.waitForEvent('download');
+  await exportButton.click();
+  expect((await download).suggestedFilename()).toBe('main-source.zip');
+});
