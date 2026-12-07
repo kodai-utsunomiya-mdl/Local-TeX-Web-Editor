@@ -42,7 +42,7 @@ func run() error {
 	// A browser activation can only start the editor or wake its saved tab.
 	// Do not pass URI text or extra arguments to the flag parser.
 	bookmark := false
-	if len(os.Args) > 1 && (os.Args[1] == "--from-bookmark" || strings.HasPrefix(strings.ToLower(os.Args[1]), "localtexeditor:")) {
+	if len(os.Args) > 1 && (os.Args[1] == "--from-bookmark" || strings.HasPrefix(strings.ToLower(os.Args[1]), "localtexeditor:") || strings.HasPrefix(strings.ToLower(os.Args[1]), "localtexeditor-store:")) {
 		args := os.Args[1:]
 		if args[0] == "--from-bookmark" {
 			args = args[1:]
@@ -52,9 +52,9 @@ func run() error {
 		}
 		uri := strings.TrimSuffix(strings.ToLower(args[0]), "/")
 		switch uri {
-		case "localtexeditor://connect":
+		case "localtexeditor://connect", "localtexeditor-store://connect":
 			os.Args = append(os.Args[:1], "--background")
-		case "localtexeditor://open":
+		case "localtexeditor://open", "localtexeditor-store://open":
 			os.Args = os.Args[:1]
 		default:
 			return errors.New("unknown editor activation")

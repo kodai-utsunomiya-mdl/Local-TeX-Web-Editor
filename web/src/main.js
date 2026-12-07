@@ -50,7 +50,7 @@ import { createFileActions, fileActionText, fileDestinationConflict, entryContai
 import { tags } from '@lezer/highlight';
 import { SessionStore } from './session-store.js';
 import { BrowserSession } from './browser-session.js';
-import { browserTokenKey, restoreBrowserToken, rememberBrowserLanguage, registerConnectionPage } from './browser-connection.js';
+import { browserTokenKey, editorLaunchScheme, restoreBrowserToken, rememberBrowserLanguage, registerConnectionPage } from './browser-connection.js';
 import { isMac, shortcutModifier } from './platform-keys.js';
 import { renderTeXPackagesHelp } from './tex-packages.js';
 import { createTeXSetup, isTeXSetupRunning, missingTeXPrograms, teXEnvironment } from './tex-setup.js';
@@ -62,6 +62,7 @@ const $ = id => document.getElementById(id);
 const TOKEN_KEY = browserTokenKey;
 const fragment = new URLSearchParams(location.hash.slice(1));
 let token = restoreBrowserToken(fragment.get('token'));
+let launchScheme = editorLaunchScheme();
 if (fragment.has('token')) history.replaceState(null, '', location.pathname + location.search);
 
 const state = {
@@ -274,7 +275,7 @@ function showError(error, action = null) {
   $('error-text').textContent = message;
   const disconnected = error instanceof APIError && (error.status === 0 || error.status === 401) && !state.connected;
   $('launch-editor').hidden = !disconnected;
-  $('launch-editor').href = token && error.status !== 401 ? 'localtexeditor://connect' : 'localtexeditor://open';
+  $('launch-editor').href = launchScheme + (token && error.status !== 401 ? '://connect' : '://open');
   $('app-error').hidden = false;
   const fallback = !state.connected && token && !state.closed ? { label: t("再接続"), run: reconnect } : null;
   const buttonAction = action || fallback;
@@ -1512,6 +1513,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   const generation = resetProject ? ++state.projectGeneration : state.projectGeneration;
   state.statusAppliedSequence = sequence;
   state.meta = meta;
+  launchScheme = editorLaunchScheme(Boolean(meta.packageIdentity));
   state.projectEntriesVersion++;
   state.texPackages = meta.texPackages || null;
   texSetup?.sync(meta.texSetup);

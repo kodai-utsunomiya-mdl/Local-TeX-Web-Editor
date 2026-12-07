@@ -20,6 +20,15 @@ export function rememberBrowserLanguage(language) {
   try { localStorage.setItem(browserLanguageKey, language); } catch { /* The waiting page can use the browser language. */ }
 }
 
+export function editorLaunchScheme(storeInstallation, storage = globalThis) {
+  const key = 'local-tex-editor-installation';
+  try {
+    if (typeof storeInstallation === 'boolean') storage.localStorage.setItem(key, storeInstallation ? 'store' : 'desktop');
+    else storeInstallation = storage.localStorage.getItem(key) === 'store';
+  } catch { /* The edition remains known for the current page. */ }
+  return storeInstallation ? 'localtexeditor-store' : 'localtexeditor';
+}
+
 export async function registerConnectionPage() {
   if (!('serviceWorker' in navigator)) return;
   try { await navigator.serviceWorker.register('/service-worker.js', { scope: '/', updateViaCache: 'none' }); }

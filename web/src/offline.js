@@ -23,6 +23,9 @@ document.documentElement.lang = language;
 for (const [id, key] of [['title', 'title'], ['description', 'description'], ['help', 'help'], ['retry', 'retry'], ['launch', 'launch']]) document.getElementById(`connection-${id}`).textContent = labels[key];
 const status = document.getElementById('connection-state');
 const launch = document.getElementById('connection-launch');
+let scheme = 'localtexeditor';
+try { if (localStorage.getItem('local-tex-editor-installation') === 'store') scheme = 'localtexeditor-store'; } catch { /* Storage is optional. */ }
+launch.href = scheme + '://connect';
 let pending = null, timer, requestedAt = 0;
 launch.addEventListener('click', () => { requestedAt = Date.now(); status.textContent = labels.launching; });
 
@@ -34,7 +37,7 @@ async function reconnect(manual = false) {
   pending = controller;
   let token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
   if (!token) try { token = localStorage.getItem('local-tex-editor-token') || sessionStorage.getItem('local-tex-editor-token') || ''; } catch { /* A normal launch supplies a fresh connection. */ }
-  if (!token) launch.href = 'localtexeditor://open';
+  if (!token) launch.href = scheme + '://open';
   if (manual || !requestedAt) status.textContent = labels.checking;
   const timeout = setTimeout(() => controller.abort(), 3000);
   try {
@@ -45,7 +48,7 @@ async function reconnect(manual = false) {
       location.reload();
       return;
     }
-    if (response.status === 401) launch.href = 'localtexeditor://open';
+    if (response.status === 401) launch.href = scheme + '://open';
     status.textContent = response.status === 401 ? labels.key : labels.waiting;
   } catch { if (pending === controller) status.textContent = Date.now() - requestedAt < 10000 ? labels.launching : labels.waiting; }
   finally {
