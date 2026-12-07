@@ -2418,8 +2418,9 @@ function renderControls() {
   $('project-tex-bin').disabled = busy || state.texSetupBusy || !!state.folderPicker;
   $('show-project').disabled = busy || running;
   $('welcome-open').disabled = busy;
-  $('shutdown-button').disabled = state.closed || state.operation === 'shutdown' || (state.connected && busy);
-  $('shutdown-button').title = t(state.connected ? 'アプリを終了する' : 'このタブを閉じる');
+  const setupCannotStop = isTeXSetupRunning(texSetup?.snapshot) && texSetup.snapshot.cancelable === false;
+  $('shutdown-button').disabled = state.closed || state.operation === 'shutdown' || (state.connected && (busy || setupCannotStop));
+  $('shutdown-button').title = t(!state.connected ? 'このタブを閉じる' : setupCannotStop ? 'TeX の処理が終わるまでお待ちください．' : 'アプリを終了する');
   $('new-file').disabled = busy || !available;
   $('import-files').disabled = busy || !available || running;
   $('file-sort').disabled = busy || !project;
