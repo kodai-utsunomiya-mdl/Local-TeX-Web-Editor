@@ -35,6 +35,7 @@ test('接続が戻ると同じタブの草稿と編集位置を再送する', as
   const editor = page.getByTestId('editor').locator('.cm-content');
   await expect(editor).toBeEditable();
   const address = session.url;
+  const { project } = await json(session, '/api/state');
   await json(session, '/api/shutdown', {method:'POST', data:{}});
   await session.waitForExit();
   await editor.click();
@@ -42,11 +43,13 @@ test('接続が戻ると同じタブの草稿と編集位置を再送する', as
   await page.keyboard.insertText('offline-manuscript-edit');
   await expect(page.locator('#app-error')).toBeVisible();
   await expect(editor).toContainText('offline-manuscript-edit');
+  const selection = await editor.evaluate(node => node.closest('[data-testid="editor"]').dataset.line);
   await session.restart();
   expect(session.url).toBe(address);
-  const stored = name => json(session, '/api/storage?key=' + encodeURIComponent(name + ':' + session.project));
+  const stored = name => json(session, '/api/storage?key=' + encodeURIComponent(name + ':' + project.root));
   await expect.poll(async () => JSON.stringify((await stored('drafts')).value), {timeout:30000}).toContain('offline-manuscript-edit');
   await expect.poll(async () => (await stored('session')).value?.positions?.['main.tex']?.head).toBeGreaterThan(0);
   await expect(editor).toContainText('offline-manuscript-edit');
+  await expect(page.getByTestId('editor')).toHaveAttribute('data-line', selection);
   await expect(page.locator('#app-error')).toBeHidden();
 });
