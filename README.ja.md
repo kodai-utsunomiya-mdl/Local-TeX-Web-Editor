@@ -577,8 +577,8 @@ local-tex-editor-build-doc-*/
 
 | 対応環境 | ダウンロードする ZIP | 展開後のアプリ本体 |
 | --- | ---: | ---: |
-| Windows x64 | **9.68 MB** | **18.50 MB** (`.exe`) |
-| macOS，Apple Silicon + Intel | **18.62 MB** | **39.61 MB** (`.app`) |
+| Windows x64 | **9.73 MB** | **18.73 MB** (`.exe`) |
+| macOS，Apple Silicon + Intel | **18.72 MB** | **40.06 MB** (`.app`) |
 
 ZIP には README，画像，ライセンスも含む．Mac のアプリは両方の CPU 向けの実行ファイルを収録している．冒頭の Windows ZIP と macOS のボタンから，対応する配布ファイルを取得できる．
 

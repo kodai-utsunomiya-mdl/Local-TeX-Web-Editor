@@ -577,8 +577,8 @@ The table below gives the measured sizes of the **v0.1.23** ZIP files and extrac
 
 | Platform | ZIP download | App after extraction |
 | --- | ---: | ---: |
-| Windows x64 | **9.68 MB** | **18.50 MB** (`.exe`) |
-| macOS, Apple Silicon + Intel | **18.62 MB** | **39.61 MB** (`.app`) |
+| Windows x64 | **9.73 MB** | **18.73 MB** (`.exe`) |
+| macOS, Apple Silicon + Intel | **18.72 MB** | **40.06 MB** (`.app`) |
 
 The ZIP also includes the README files, screenshots, and licenses. The macOS app contains both CPU versions. The Windows ZIP and macOS download buttons above link to the current release files.
 
