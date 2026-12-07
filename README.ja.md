@@ -383,7 +383,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-配布サイズの目安は Windows ZIP が約 10 MB，macOS Universal ZIP が約 19 MB．TeX は別に導入する．各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できる．
+v0.1.24 の配布サイズは Windows ZIP が 9.89 MB (展開後の実行ファイル 18.94 MB)，macOS Universal ZIP が 18.96 MB (アプリ本体 40.47 MB)．TeX は別に導入する．各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できる．
 
 設定，草稿，編集履歴，自分のテンプレート，前回の表示位置，表示用の PDF と SyncTeX のコピーは，次のフォルダーに保存する．
 

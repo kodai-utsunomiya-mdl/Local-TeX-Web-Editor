@@ -383,7 +383,7 @@ After a failed or stopped build, use the last successful PDF while revising the 
 
 ## App files and storage
 
-The Windows ZIP is about 10 MB and the universal Mac ZIP about 19 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
+For v0.1.24, the Windows ZIP is 9.89 MB (18.94 MB for the extracted executable) and the universal Mac ZIP is 18.96 MB (40.47 MB for the app bundle). Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
 Settings, drafts, edit history, custom templates, previous view positions, and copies of the PDF and SyncTeX data use these folders:
 
