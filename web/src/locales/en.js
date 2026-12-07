@@ -1,4 +1,5 @@
 export const english = {
+  'PDF の表示設定を読み込めませんでした．接続を確認し，PDF の表示をやり直してください．': 'The PDF viewer stylesheet could not be loaded. Check the connection and reopen the PDF preview.',
   'PC 上のアプリとの接続が切れました．「再接続」でアプリを起動して，このタブの編集を続けられます．': 'The local app disconnected. Select Reconnect to start it and continue editing in this tab.',
   'このタブを閉じる前に，変更を保存しますか？': 'Save changes before closing this tab?',
   'アプリ全体を終了': 'Quit the app for all tabs',

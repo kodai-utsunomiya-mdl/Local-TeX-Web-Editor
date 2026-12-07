@@ -61,7 +61,7 @@ async function bundleScript(kind) {
   const javascript = bundled.outputFiles[0].text; scripts.set(kind, javascript); return javascript;
 }
 
-async function openHarness(page, kind, { pdf = linkedPDF() } = {}) {
+async function openHarness(page, kind, { pdf = linkedPDF(), stylesheetFailures = 0 } = {}) {
   const javascript = await bundleScript(kind);
   const source = await readFile(path.join(repository, 'web/src/index.html'), 'utf8');
   const pane = kind === 'markdown' ? '<div id="preview" class="markdown-preview-container" hidden></div>' :
@@ -74,6 +74,10 @@ async function openHarness(page, kind, { pdf = linkedPDF() } = {}) {
     if (['/api/pdf', '/api/asset'].includes(url.pathname)) return route.fulfill({ contentType: 'application/pdf', body: pdf });
     if (styles.includes(url.pathname.slice(1))) return route.fulfill({ contentType: 'text/css', body: await readFile(path.join(repository, 'web/src', url.pathname.slice(1))) });
     if (url.pathname === '/pdf.worker.min.mjs') return route.fulfill({ contentType: 'text/javascript', body: await readFile(path.join(repository, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs')) });
+    if (url.pathname === '/pdf_viewer.css' && stylesheetFailures > 0) {
+      stylesheetFailures--;
+      return route.abort('failed');
+    }
     if (url.pathname === '/pdf_viewer.css') return route.fulfill({ contentType: 'text/css', body: await readFile(path.join(repository, 'node_modules/pdfjs-dist/web/pdf_viewer.css')) });
     if (url.pathname !== '/') return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ contentType: 'text/html', body: `<!doctype html><html><head><meta charset="utf-8">
@@ -100,6 +104,41 @@ async function samplePDFPaper(page, canvas) {
 }
 
 for (const kind of ['pdf', 'asset']) {
+  test(kind + ': PDF 表示用 CSS が一度失敗しても，同じタブで文字を紙面に重ねる', async ({ page }) => {
+    let requests = 0;
+    page.on('request', request => { if (new URL(request.url()).pathname === '/pdf_viewer.css') requests++; });
+    await openHarness(page, kind, { stylesheetFailures: 1 });
+    const stage = page.locator(kind === 'pdf' ? '#pdf-stage' : '#asset-pdf-stage');
+    const first = stage.locator('.page').first();
+    const text = first.locator('.textLayer span').filter({ hasText: 'Open the reference' }).first();
+    await expect(text).toBeVisible();
+    await expect(text).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+    await expect(text).toHaveCSS('position', 'absolute');
+    expect(requests).toBe(2);
+    const bounds = await first.evaluate(p => {
+      const canvas = p.querySelector('canvas').getBoundingClientRect();
+      const layer = p.querySelector('.textLayer').getBoundingClientRect();
+      return ['top','left','width','height'].map(key => Math.abs(canvas[key] - layer[key]));
+    });
+    expect(Math.max(...bounds)).toBeLessThanOrEqual(1);
+    expect(await text.evaluate(el => {
+      const range = document.createRange(); range.selectNodeContents(el);
+      const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      return selection.toString();
+    })).toBe('Open the reference');
+  });
+
+  test(kind + ': CSS を取得できない間は本文を二重に描かず，復旧した接続で PDF を再表示する', async ({ page }) => {
+    await openHarness(page, kind, { stylesheetFailures: 2 });
+    const stage = page.locator(kind === 'pdf' ? '#pdf-stage' : '#asset-pdf-stage');
+    const message = page.locator(kind === 'pdf' ? '#pdf-empty' : '#asset-message');
+    await expect(message).toContainText(/stylesheet|PDF の表示設定/);
+    await expect(stage.locator('.textLayer span')).toHaveCount(0);
+    if (kind === 'pdf') await page.evaluate(() => window.preview.retry());
+    else await page.locator('#asset-reload').click();
+    await expect(stage.locator('.textLayer span').filter({hasText: 'Open the reference'}).first()).toHaveCSS('color', 'rgba(0, 0, 0, 0)');
+  });
+
   test(`${kind}: 820 px，500 px と狭いペインで PDF の操作欄を 1 行に収める`, async ({ page }, testInfo) => {
     await openHarness(page, kind, { pdf: linkedPDF(108) });
     await expect.poll(() => page.evaluate(() => window.preview.ready)).toBe(true);
