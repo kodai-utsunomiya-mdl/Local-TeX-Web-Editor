@@ -1,5 +1,5 @@
 import { getLanguage, onLanguageChange } from './i18n.js';
-import { buildFailureHint, extractLogIssues } from './log-issues-data.js';
+import { buildFailureHint, extractLogIssues, issueGuidance } from './log-issues-data.js';
 
 const labels = {
   all: ['すべて', 'All'], error: ['エラー', 'Errors'], reference: ['相互参照', 'References'], citation: ['文献', 'Citations'], box: ['本文のはみ出しなど', 'Overfull / underfull boxes'], warning: ['その他の警告', 'Other warnings'],
@@ -40,7 +40,13 @@ export function createLogIssues({ container, onOpen }) {
       }
       row.dataset.category = item.category; row.dataset.severity = item.severity;
       const location = document.createElement('strong'); location.textContent = item.path ? `${item.path}${item.line ? `:${item.line}` : ''}` : `${label('log')} ${item.logLine}`;
-      const message = document.createElement('span'); message.textContent = item.message; row.append(location, message); list.append(row);
+      const message = document.createElement('span'); message.textContent = item.message; row.append(location, message);
+      const advice = issueGuidance(item, getLanguage());
+      if (advice && advice !== guidance.textContent) {
+        const help = document.createElement('span'); help.className = 'log-issue-help';
+        help.textContent = advice; row.append(help);
+      }
+      list.append(row);
     }
   }
   const unsubscribe = onLanguageChange(render);

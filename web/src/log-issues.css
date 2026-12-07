@@ -17,3 +17,5 @@
 .log-title { flex-wrap: wrap; height: auto; min-height: 32px; }
 
 .log-guidance { margin: 0; color: var(--text); font-weight: 600; }
+
+.log-issue-help { flex-basis: 100%; color: var(--secondary); font-size: 12px; }

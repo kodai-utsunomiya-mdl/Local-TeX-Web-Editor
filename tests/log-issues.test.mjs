@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFailureHint, extractLogIssues } from '../web/src/log-issues-data.js';
+import { buildFailureHint, extractLogIssues, issueGuidance } from '../web/src/log-issues-data.js';
 
 test('the final TeX pass removes reference warnings that a later pass resolves', () => {
   const log = String.raw`This is pdfTeX, Version 1
@@ -48,4 +48,14 @@ test('errors from installed packages explain an engine mismatch and preserve the
   assert.match(buildFailureHint(log, 'ja'), /upLaTeX/);
   assert.equal(extractLogIssues(log, ['main.tex'])[0].severity, 'error');
   assert.match(buildFailureHint("! LaTeX Error: File 'myfig.pdf' not found.", 'en'), /myfig\.pdf/);
+});
+
+test('the font-size warning from the manuscript offers a PDF check and keeps the original message', () => {
+  const message = "LaTeX Font Warning: Font shape \x60U/rsfs/m/n' in size <5.475> not available size <5> substituted on input line 107.";
+  const [issue] = extractLogIssues(message, ['main.tex'], '', {main:'main.tex'});
+  assert.equal(issue.line, 107);
+  assert.equal(issue.message, message);
+  assert.match(issueGuidance(issue, 'ja'), /サイズ.*PDF/);
+  assert.match(issueGuidance({category:'box', message:'Overfull \\vbox'}, 'en'), /bottom/);
+  assert.equal(issueGuidance({category:'warning', message:'Unknown warning'}, 'en'), '');
 });

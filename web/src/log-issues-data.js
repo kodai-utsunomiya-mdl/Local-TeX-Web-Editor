@@ -94,3 +94,35 @@ export function buildFailureHint(log, language = 'en') {
   const first = source.match(/^(?:!\s+|.*?\.(?:tex|sty|cls):\d+:\s+)([^\r\n]*(?:Error:|Missing |Runaway argument|Emergency stop)[^\r\n]*)/im);
   return first ? first[0].trim() : '';
 }
+
+export function issueGuidance(issue, language = 'en') {
+  const message = issue.message;
+  const localized = (ja, en) => language === 'ja' ? ja : en;
+  if (issue.severity === 'error') {
+    const hint = buildFailureHint(message, language);
+    return hint && hint !== message ? hint : '';
+  }
+  if (/Font Warning:.*size .*not available.*size .*substituted/i.test(message))
+    return localized('指定サイズの字形がなく，TeX が別のサイズを使いました．PDF で添字や数式の大きさを確認してください．見た目に問題があれば，そのサイズに対応するフォントか数式サイズに変更します．',
+      'TeX substituted another size for the requested font. Check subscripts and formulas in the PDF. If they look wrong, choose a font that supports this size or adjust the math size.');
+  if (/Font Warning:.*Font shape .*undefined|Some font shapes were not available/i.test(message))
+    return localized('指定した太さや書体の代わりに別の字形を使いました．PDF の強調や斜体を確認し，必要なら対応するフォントを選んでください．',
+      'TeX used a fallback font shape. Check bold or italic text in the PDF and choose a font with the requested shape if needed.');
+  if (/multiply.defined|Repeated entry|duplicate entry/i.test(message))
+    return issue.category === 'citation'
+      ? localized('同じ文献キーが複数あります．文献データベースの該当項目を確認し，別の文献であればキーと引用箇所を変更してください．','A bibliography key occurs more than once. Check the entries and give different works distinct keys in both the bibliography and citations.')
+      : localized('同じラベル名が複数箇所で定義されています．それぞれに別の名前を付け，対応する参照も変更してください．','A label is defined more than once. Give each target a distinct label and update the matching references.');
+  if (issue.category === 'citation' && /undefined|not found|database entry/i.test(message))
+    return localized('引用キーと文献データベースの項目名が一致するか，その .bib ファイルを原稿が読み込んでいるかを確認し，再度コンパイルしてください．','Check the citation key against the entry in the .bib file and confirm that the document loads that bibliography, then compile again.');
+  if (issue.category === 'reference' && /undefined/i.test(message))
+    return localized('参照先のラベルが見つかりません．参照と定義の綴り，定義を含むファイルの読み込みを確認して再度コンパイルしてください．','The reference has no matching label. Check the spelling and that the file defining the label is included, then compile again.');
+  if (/Rerun to get cross-references right|Label\(s\) may have changed/i.test(message))
+    return localized('ラベルの番号が変わりました．コンパイル終了後にもこの警告が残る場合は，再度コンパイルしてください．','Label numbers changed. If this remains after the final pass, compile again.');
+  if (/Overfull\s+\\hbox/i.test(message))
+    return localized('行の内容が本文幅を超えています．PDF の右端を確認し，長い数式・URL・表などの改行や幅を調整してください．','A line extends beyond the text width. Check the right margin and adjust the breaks or width of long formulas, URLs or tables.');
+  if (/Overfull\s+\\vbox/i.test(message))
+    return localized('内容が縦方向の余白を超えています．PDF でページや枠の下端を確認し，図表の高さや改ページ位置を調整してください．','Content extends below its box. Check the bottom of the page or frame and adjust figure heights or page breaks.');
+  if (/Underfull\s+\\[hv]box/i.test(message))
+    return localized('文字間や縦方向の空きが大きくなった箇所です．PDF で不自然な空きがあれば，強制改行や段落・図表の配置を見直してください．','TeX had to stretch the spacing. If the gap looks distracting in the PDF, review forced breaks or the placement of paragraphs, tables and figures.');
+  return '';
+}
