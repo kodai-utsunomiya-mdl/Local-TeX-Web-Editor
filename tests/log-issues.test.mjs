@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFailureHint, extractLogIssues, issueGuidance } from '../web/src/log-issues-data.js';
+import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle } from '../web/src/log-issues-data.js';
 
 test('the final TeX pass removes reference warnings that a later pass resolves', () => {
   const log = String.raw`This is pdfTeX, Version 1
@@ -55,7 +55,8 @@ test('the font-size warning from the manuscript offers a PDF check and keeps the
   const [issue] = extractLogIssues(message, ['main.tex'], '', {main:'main.tex'});
   assert.equal(issue.line, 107);
   assert.equal(issue.message, message);
-  assert.match(issueGuidance(issue, 'ja'), /サイズ.*PDF/);
+  assert.match(issueGuidance(issue, 'ja'), /そのままで大丈夫/);
+  assert.match(issueTitle(issue, 'ja'), /5\.475 pt.*5 pt/);
   assert.match(issueGuidance({category:'box', message:'Overfull \\vbox'}, 'en'), /bottom/);
   assert.equal(issueGuidance({category:'warning', message:'Unknown warning'}, 'en'), '');
 });
@@ -66,4 +67,17 @@ test('a nested latexmkrc resolves duplicate filenames against the actual working
   const items = extractLogIssues(log, files, 'C:\\Thesis', { main: 'paper/main.tex' });
   assert.deepEqual(items.slice(0, 2).map(({path,line}) => [path,line]), [['paper/parts/a.tex',9],['paper/parts/a.tex',13]]);
   assert.equal(items.at(-1).path, '');
+});
+
+test('one undefined command identifies the command, input, remedy and stopped PDF', () => {
+  const log = './main.tex:5: Undefined control sequence.\nl.5 Example \\MethodName\n./main.tex:5:  ==> Fatal error occurred, no output PDF file produced!';
+  const issues = extractLogIssues(log, ['main.tex']);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].stopped, true);
+  assert.match(buildFailureHint(log, 'ja'), /main\.tex:5.*MethodName/);
+  assert.equal(issues[0].excerpt, 'Example \\MethodName');
+  assert.match(issueTitle(issues[0], 'ja'), /\\MethodName が定義/);
+  assert.match(issueGuidance(issues[0], 'ja'), /\\newcommand/);
+  const expanded = extractLogIssues('! Undefined control sequence.\n<recently read> \\Unknown\nl.7 \\KnownMacro', ['main.tex'], '', {main:'main.tex'});
+  assert.equal(expanded[0].command, '\\Unknown');
 });

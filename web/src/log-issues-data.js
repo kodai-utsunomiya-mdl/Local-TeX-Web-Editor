@@ -7,6 +7,24 @@ function category(message, error = false) {
   return error ? 'error' : 'warning';
 }
 
+// TeX shows the input it was processing immediately after a diagnostic. A
+// macro expansion may name the offending command before the source-line echo.
+function errorContext(rows, at) {
+  let expansion = '';
+  for (let j = at + 1; j < Math.min(rows.length, at + 12); j++) {
+    const row = rows[j];
+    if (/^!|^This is |^.*\.(?:tex|sty|cls):\d+:/.test(row)) break;
+    const source = /^l\.(\d+)\s*(.*)$/.exec(row);
+    if (source) {
+      const excerpt = source[2].trim().slice(0, 280);
+      const lastCommand = /\\(?:[a-zA-Z@:_]+|[^\s])\s*$/.exec(expansion || source[2]);
+      return { sourceLine: Number(source[1]), excerpt, command: lastCommand?.[0].trim() || '' };
+    }
+    if (/<(?:recently read|argument|inserted text)>|->/.test(row)) expansion = row;
+  }
+  return {};
+}
+
 export function extractLogIssues(log, files = [], projectRoot = '', { main = '', workingDirectory = '', limit = 500 } = {}) {
   const rows = String(log || '').replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/);
   const known = files.map(file => typeof file === 'string' ? file : file.path).filter(Boolean);
@@ -28,6 +46,10 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
   const add = (row, message, { path = '', line = 0, severity = 'warning', bib = false } = {}) => {
     if (row < (bib ? lastBib : lastTeX)) return;
     message = message.replace(/\s+/g, ' ').trim().slice(0, 1200);
+    if (severity === 'error' && /Fatal error occurred,\s*no output PDF file produced|^!?\s*Emergency stop\.$/i.test(message)) {
+      const cause = result.findLast(item => item.severity === 'error');
+      if (cause) { cause.stopped = true; return; }
+    }
     const type = category(message, severity === 'error');
     const key = `${type}:${path}:${line}:${message}`;
     if (!message || seen.has(key) || limit < 1) return;
@@ -37,7 +59,8 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       if (lastWarning < 0) return;
       result.splice(lastWarning, 1);
     }
-    seen.add(key); result.push({ category: type, severity, path, line, message, logLine: row + 1 });
+    const context = severity === 'error' ? errorContext(rows, row) : {};
+    seen.add(key); result.push({ category: type, severity, path, line: line || context.sourceLine || 0, message, logLine: row + 1, ...context });
   };
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
@@ -90,8 +113,17 @@ export function buildFailureHint(log, language = 'en') {
     return ja ? 'この原稿には日本語用の TeX エンジンが必要です．設定で「upLaTeX + dvipdfmx」を選び，再度コンパイルしてください．' : 'This document needs a Japanese TeX engine. Select upLaTeX + dvipdfmx in Settings and compile again.';
   const missing = /(?:LaTeX Error: File|I can't find file)\s+['"\x60]([^'"\x60\r\n]+)['"]/i.exec(source);
   if (missing) return ja ? '必要なファイル「' + missing[1] + '」が見つかりません．ファイルの場所と TeX パッケージのインストール状況を確認してください．' : 'TeX could not find ' + missing[1] + '. Check its path or install the corresponding TeX package.';
-  if (/Undefined control sequence/.test(source))
+  if (/Undefined control sequence/.test(source)) {
+    const lines = source.split(/\r?\n/);
+    const at = lines.findLastIndex(row => /(?:^!|:\d+:)\s*Undefined control sequence/.test(row));
+    const context = at >= 0 ? errorContext(lines, at) : {};
+    const location = at >= 0 ? /^\s*(.+?\.(?:tex|sty|cls|ltx)):(\d+):/.exec(lines[at]) : null;
+    const where = location ? location[1].replace(/^\.\//,'') + ':' + location[2] : '';
+    if (context.command) return ja
+      ? (where ? where + ' の ' : '') + context.command + ' を TeX が認識できません．該当行を開き，命令名の綴りと定義を確認してください．'
+      : 'TeX did not recognize ' + context.command + (where ? ' at ' + where : '') + '. Open the reported line and check its spelling and definition.';
     return ja ? 'TeX が認識できない命令があります．表示された行の命令名と必要なパッケージを確認してください．' : 'TeX did not recognize a command. Check the command spelling and required packages at the reported line.';
+  }
   if (/Missing \$ inserted/.test(source))
     return ja ? '数式モードの区切りを確認してください．本文中の下線やドル記号を文字として表示する場合は，直前にバックスラッシュを付けます．' : 'Check the math delimiters. To print a literal underscore or dollar sign in text, escape it with a backslash.';
   if (/Runaway argument|File ended while scanning use of|Missing } inserted|Too many }|Extra }, or forgotten/.test(source))
@@ -102,16 +134,37 @@ export function buildFailureHint(log, language = 'en') {
   return first ? first[0].trim() : '';
 }
 
+export function issueTitle(issue, language = 'en') {
+  const ja = language === 'ja', msg = issue.message;
+  if (/Undefined control sequence/.test(msg)) return issue.command
+    ? (ja ? '命令 ' + issue.command + ' が定義されていません' : 'Unknown command: ' + issue.command)
+    : (ja ? 'TeX が認識できない命令があります' : 'TeX encountered an unknown command');
+  const font = /Font shape\s+['\x60]([^']+)'\s+in size\s*<([\d.]+)>\s*not available\s+size\s*<([\d.]+)>\s*substituted/i.exec(msg);
+  if (font) return ja
+    ? 'フォント ' + font[1] + ' の ' + font[2] + ' pt がなく，' + font[3] + ' pt で組版しました'
+    : 'Font ' + font[1] + ' is unavailable at ' + font[2] + ' pt; TeX used ' + font[3] + ' pt';
+  const ref = /(?:Reference|Citation)\s+['\x60]([^']+)'[^\r\n]*undefined/i.exec(msg);
+  if (ref) return issue.category === 'citation'
+    ? (ja ? '文献キー「' + ref[1] + '」に対応する文献が見つかりません' : 'No bibliography entry for ' + ref[1])
+    : (ja ? '「' + ref[1] + '」を参照していますが，参照先が見つかりません' : 'No target for the reference ' + ref[1]);
+  return '';
+}
+
 export function issueGuidance(issue, language = 'en') {
   const message = issue.message;
   const localized = (ja, en) => language === 'ja' ? ja : en;
+  if (/Undefined control sequence/.test(message)) {
+    const name = issue.command || (language === 'ja' ? '該当の命令' : 'the command');
+    return localized('該当行を開き，' + name + ' の綴りを確認してください．追加パッケージの命令なら，その説明にある \\usepackage を \\begin{document} の前に書きます．自作の命令なら，使用前に \\newcommand などで定義してください．',
+      'Open the reported line and check the spelling of ' + name + '. For a package command, add its documented \\usepackage before \\begin{document}. For your own command, define it before use, for example with \\newcommand.');
+  }
   if (issue.severity === 'error') {
     const hint = buildFailureHint(message, language);
     return hint && hint !== message ? hint : '';
   }
   if (/Font Warning:.*size .*not available.*size .*substituted/i.test(message))
-    return localized('指定サイズの字形がなく，TeX が別のサイズを使いました．PDF で添字や数式の大きさを確認してください．見た目に問題があれば，そのサイズに対応するフォントか数式サイズに変更します．',
-      'TeX substituted another size for the requested font. Check subscripts and formulas in the PDF. If they look wrong, choose a font that supports this size or adjust the math size.');
+    return localized('PDF で添字や数式の大きさを確認してください．意図した見た目なら，そのままで大丈夫です．大きさが気になる場合は，該当箇所の数式サイズを調整するか，そのサイズに対応するフォントを選んでください．',
+      'Check the size of subscripts and formulas in the PDF. If it looks as intended, you can leave it as it is. Otherwise, adjust the math size there or choose a font that supports the requested size.');
   if (/Font Warning:.*Font shape .*undefined|Some font shapes were not available/i.test(message))
     return localized('指定した太さや書体の代わりに別の字形を使いました．PDF の強調や斜体を確認し，必要なら対応するフォントを選んでください．',
       'TeX used a fallback font shape. Check bold or italic text in the PDF and choose a font with the requested shape if needed.');

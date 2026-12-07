@@ -1,5 +1,5 @@
 import { getLanguage, onLanguageChange } from './i18n.js';
-import { buildFailureHint, extractLogIssues, issueGuidance } from './log-issues-data.js';
+import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle } from './log-issues-data.js';
 
 const labels = {
   all: ['すべて', 'All'], error: ['エラー', 'Errors'], reference: ['相互参照', 'References'], citation: ['文献', 'Citations'], box: ['本文のはみ出しなど', 'Overfull / underfull boxes'], warning: ['その他の警告', 'Other warnings'],
@@ -45,11 +45,22 @@ export function createLogIssues({ container, onOpen, onLogLine }) {
       }
       row.dataset.category = item.category; row.dataset.severity = item.severity;
       const location = document.createElement('strong'); location.textContent = item.path ? `${item.path}${item.line ? `:${item.line}` : ''}` : `${label('log')} ${item.logLine}`;
-      const message = document.createElement('span'); message.textContent = item.message; row.append(location, message);
+      const title = issueTitle(item, getLanguage());
+      const message = document.createElement('span'); message.textContent = title || item.message; row.append(location, message);
+      if (item.excerpt) { const code = document.createElement('code'); code.className = 'log-excerpt'; code.textContent = item.excerpt; row.append(code); }
       const advice = issueGuidance(item, getLanguage());
       if (advice && advice !== guidance.textContent) {
         const help = document.createElement('span'); help.className = 'log-issue-help';
         help.textContent = advice; row.append(help);
+      }
+      if (item.stopped) {
+        const stopped = document.createElement('span'); stopped.className = 'log-issue-help';
+        stopped.textContent = getLanguage() === 'ja' ? 'このエラーで組版が止まり，新しい PDF は作成されませんでした．' : 'Compilation stopped at this error and no new PDF was produced.';
+        row.append(stopped);
+      }
+      if (title) {
+        const original = document.createElement('span'); original.className = 'log-original';
+        original.textContent = (getLanguage() === 'ja' ? 'TeX の原文: ' : 'TeX: ') + item.message; row.append(original);
       }
       list.append(row);
     }

@@ -19,3 +19,7 @@
 .log-guidance { margin: 0; color: var(--text); font-weight: 600; }
 
 .log-issue-help { flex-basis: 100%; color: var(--secondary); font-size: 12px; }
+
+.log-excerpt, .log-original { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.log-excerpt { padding: 3px 6px; border-left: 2px solid var(--border); }
+.log-original { color: var(--muted); font-size: 11px; }
