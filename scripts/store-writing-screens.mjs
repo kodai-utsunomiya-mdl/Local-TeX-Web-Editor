@@ -57,7 +57,10 @@ export async function captureWritingScreens({ page, temporary, output, setLangua
     await expect(page.locator('#project-name')).toContainText(path.basename(target));
     await expect(page.locator('#project-dialog')).toBeHidden();
   };
-  const openFile = (name) => page.getByTestId('file-' + name).click();
+  const openFile = async (name) => {
+    await page.getByTestId('file-' + name).click();
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-path', name);
+  };
   const history = page.getByTestId('edit-history-dialog');
   const openHistory = async () => {
     await page.locator('#writing-menu > summary').click();

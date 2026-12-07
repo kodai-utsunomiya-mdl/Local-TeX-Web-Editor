@@ -18,7 +18,7 @@ Local TeX Web Editor is a free editor for documents and code on your computer. I
 
 Compilation runs on your computer. The app sets no time limit, so papers with many figures or bibliography passes can finish using your own TeX installation.
 
-- On a new computer, install TeX with Japanese typesetting support from the app and start with a template. For an existing project, keep using TeX Live or MacTeX and the manuscript’s `latexmkrc`.
+- If TeX is not installed, set up TinyTeX from the app and start with an English or Japanese document template. If you already use TeX Live or MacTeX, select that installation and use the manuscript’s `latexmkrc`.
 - Use command and citation completion while writing, then move between corresponding passages in the source and PDF while proofreading. Hover over a citation or equation number to inspect the reference in place. Compilation messages provide a suggested fix and a link to the affected source line when available.
 - Edit two files side by side and search across chapters, including unsaved text. Preview replacements before choosing which matches to change. Use revision history to restore individual passages.
 - Edit Markdown with headings, tables and equations in view. Paste cells from a spreadsheet, switch to the markup or save the formatted document as a PDF.
