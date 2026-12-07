@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>エラーや接続の問題を解決する — Local TeX Web Editor</title>
+    <meta name="description" content="組版のエラーを直す，接続を戻す，履歴から原稿を復元するときに．" />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/help/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/help/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="エラーや接続の問題を解決する — Local TeX Web Editor" />
+    <meta property="og:description" content="組版のエラーを直す，接続を戻す，履歴から原稿を復元するときに．" />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/help/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="原稿と PDF を並べた編集画面" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="メニュー"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">メニュー</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="メニュー">
+          <a href="/Local-TeX-Web-Editor/ja/#guides">使い方</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/ja/#download">ダウンロード</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="ダークモード"
+            aria-pressed="false"
+            title="ダークモード"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">ダークモード</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/help/" lang="en">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/help/" lang="ja" aria-current="page">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/ja/#guides">使い方</a>
+        <h1>エラーや接続の問題を解決する</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="このページの目次">
+            <strong>このページの目次</strong><a href="#errors">コンパイルが止まったとき</a
+            ><a href="#tex-packages">ファイルやパッケージが見つからないとき</a
+            ><a href="#browser-restore">編集タブの接続を戻す</a
+            ><a href="#application-updates">アプリの更新を確認する</a
+            ><a href="#settings-reset">草稿や設定を整理する</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="errors">
+            <h2>コンパイルが止まったとき</h2>
+            <p>
+              ログの「エラーと警告」を開き，まずエラーの案内を読みます．ファイル名と行番号のある項目を押すと，拡大表示中も原稿の該当行が開きます．原稿の位置が分からない項目は，元のログの該当行を表示します．
+            </p>
+            <p>
+              前回の組版に成功していれば，プレビューにはその PDF が残ります．修正後に再コンパイルして，新しい PDF
+              を確認します．
+            </p>
+            <details class="screen">
+              <summary>原稿の行番号とエラーの表示例を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png"
+                  alt="原稿の行番号とエラーの表示例を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="tex-packages">
+            <h2>ファイルやパッケージが見つからないとき</h2>
+            <p>
+              自分で用意した図や参考文献なら，ファイル名と原稿からの相対パスを確認します．TeX
+              のパッケージなら，「設定 → TeX を管理…」で選択中の環境を確認してから必要なものを追加します．
+            </p>
+            <p>
+              原稿のエンジンが合わない場合は「設定 → コンパイラー」で指定できます．プロジェクトにある
+              <code>latexmkrc</code> も確認してください．
+            </p>
+          </section>
+          <section id="browser-restore">
+            <h2>編集タブの接続を戻す</h2>
+            <p>
+              「PC
+              上のアプリに接続できません」と表示されたら，編集中のタブを開いたまま「再接続」を押します．ブラウザがアプリの起動を確認したら「開く」を選びます．Store
+              版と ZIP 版の両方がある場合は，そのタブを開いた版を起動します．
+            </p>
+            <p>
+              接続が戻ると，タブに残っている草稿と編集位置を自動で再送します．接続を戻せないまま作業を終える場合は，「終了」の画面から未保存の原稿をダウンロードできます．
+            </p>
+          </section>
+          <section id="application-updates">
+            <h2>アプリの更新を確認する</h2>
+            <p>
+              「設定 → アプリの更新」に現在の版と更新の状態が表示されます．Store 版は Microsoft Store
+              で公開された更新を使います．ZIP 版と Mac
+              版はアプリ内で更新できます．更新前には開いている原稿を保存します．
+            </p>
+          </section>
+          <section id="settings-reset">
+            <h2>草稿や設定を整理する</h2>
+            <p>
+              設定の「設定と記憶した情報を初期化…」では，草稿，編集履歴，自作テンプレート，PDF
+              のキャッシュを個別に選べます．初期化する前に必要な草稿をプロジェクトの原稿へ保存してください．
+            </p>
+            <p>
+              問い合わせには「ヘルプ → アプリの情報 → 環境情報をコピー」を利用できます．再現手順を添えて
+              <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">GitHub Issues</a>
+              へ送ってください．
+            </p>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md"
+              >全機能の操作説明 (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="関連リンク">
+          <a href="/Local-TeX-Web-Editor/ja/privacy/">プライバシー</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

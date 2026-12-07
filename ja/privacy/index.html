@@ -1,96 +1,193 @@
 <!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>プライバシーポリシー — Local TeX Web Editor</title>
-  <meta name="description" content="Local TeX Web Editor における原稿，PC に保存するデータ，TeX の導入，パッケージの取得，外部リンクの扱い．">
-  <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/">
-  <link rel="alternate" hreflang="en" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/">
-  <link rel="alternate" hreflang="ja" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Local TeX Web Editor">
-  <meta property="og:title" content="プライバシーポリシー — Local TeX Web Editor">
-  <meta property="og:description" content="Local TeX Web Editor における原稿，PC に保存するデータ，TeX の導入，パッケージの取得，外部リンクの扱い．">
-  <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/">
-  <meta property="og:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Local TeX Web Editor のアイコンとアプリ名，TeX の編集画面と PDF のプレビュー">
-  <meta property="og:locale" content="ja_JP">
-  <meta property="og:locale:alternate" content="en_US">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="プライバシーポリシー — Local TeX Web Editor">
-  <meta name="twitter:description" content="Local TeX Web Editor における原稿，PC に保存するデータ，TeX の導入，パッケージの取得，外部リンクの扱い．">
-  <meta name="twitter:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta name="twitter:image:alt" content="Local TeX Web Editor のアイコンとアプリ名，TeX の編集画面と PDF のプレビュー">
-  <link rel="icon" href="../../assets/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../styles.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">本文へ移動</a>
-  <header class="site-header"><div class="wrap header-inner">
-    <a class="brand" href="../"><img src="../../assets/app-icon.svg" alt="" width="32" height="32"><span>Local TeX Web Editor</span></a>
-    <nav class="header-nav" aria-label="メニュー">
-      <a href="../">ダウンロードと使い方</a>
-      <div class="languages" aria-label="言語">
-        <a href="../../privacy/" lang="en">EN</a>
-        <a href="../../ja/privacy/" lang="ja" aria-current="page">日本語</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>プライバシーポリシー — Local TeX Web Editor</title>
+    <meta name="description" content="原稿の保存先，外部との通信，データを削除する方法．" />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="プライバシーポリシー — Local TeX Web Editor" />
+    <meta property="og:description" content="原稿の保存先，外部との通信，データを削除する方法．" />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="原稿と PDF を並べた編集画面" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="メニュー"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">メニュー</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="メニュー">
+          <a href="/Local-TeX-Web-Editor/ja/#guides">使い方</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/ja/#download">ダウンロード</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="ダークモード"
+            aria-pressed="false"
+            title="ダークモード"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">ダークモード</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/privacy/" lang="en">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/privacy/" lang="ja" aria-current="page">日本語</a></span
+          >
+        </nav>
       </div>
-    </nav>
-  </div></header>
-  <main id="main" class="wrap privacy-page"><h1>Local TeX Web Editor のプライバシーポリシー</h1>
-<p>更新日: 2026 年 11 月 26 日</p>
-<p>Local TeX Web Editor は，PC にある文書を編集し，PC の TeX でコンパイルするアプリです．原稿をアップロードするサービス，広告，利用状況の解析，自動で送信するクラッシュレポートはありません．アプリ用のアカウントも不要です．</p>
-<h2>原稿と PC に保存するデータ</h2>
-<p>アプリは，選んだプロジェクトフォルダーの文書を読み書きします．ファイル一覧，アウトライン，検索結果，引用・相互参照の定義と使用箇所，画像と PDF のプレビューを表示するためにも，プロジェクト内のファイルを読み込みます．コンパイルには PC 上のファイルを使います．</p>
-<p>保存や作業の再開のため，次の情報を PC に記録します．</p>
-<ul>
-<li>プロジェクトと TeX の場所，最近開いたプロジェクト，コンパイルの設定．</li>
-<li>表示言語，テーマ，文字サイズ，自動保存の設定．</li>
-<li>原稿のファイルへまだ保存していない文章を含む草稿．</li>
-<li>開いている文書，タブの並び順，編集欄の配置，カーソルの位置，プレビューの表示位置．</li>
-<li>編集履歴がオンの場合，過去の原稿を圧縮した内容と，版に付けた名前．</li>
-<li>テンプレートへの登録時に選んだプロジェクトのファイルのコピーと，テンプレートの名前・説明．</li>
-<li>コンパイルした PDF のコピー，SyncTeX のデータ，対応する原稿の情報．</li>
-<li>TeX のセットアップや管理を使った場合は，導入先とその記録，パッケージの情報とログ．セットアップでは，取得した TeX のプログラムとパッケージも保存します．</li>
-</ul>
-<p>これらはエディタの動作と前回の作業の再開に使います．アプリを通じて開発者へ内容を送る処理はありません．</p>
-<p>設定，草稿，編集履歴，自分のテンプレート，プレビューのコピーは，アプリのユーザーデータフォルダーに保存します．その中の <code>history</code> フォルダーに編集履歴， <code>templates</code> フォルダーに自分のテンプレートを置きます．Windows の Microsoft Store 版では，そのパッケージの <code>LocalState</code> フォルダーを使います．ZIP 版の既定の場所は <code>%APPDATA%\LocalTeXEditor</code>，Mac では <code>~/Library/Application Support/LocalTeXEditor</code> です．コンパイル中のファイルとログは，プロジェクト内の <code>.local-tex-editor/build</code> または TeX の設定で指定した出力先にも書き込みます．</p>
-<p>アプリから導入する TeX の既定の保存先は，Windows の ZIP 版では <code>%LOCALAPPDATA%\LocalTeXEditor\tex</code>，Store 版ではパッケージ内の <code>LocalState\LocalTeXEditor\tex</code>，Mac では <code>~/Library/Application Support/LocalTeXEditor/tex</code> です．この下に導入ごとのフォルダーを作ります．セットアップの開始前に，自分のユーザーフォルダー内の別の場所へ変更できます．</p>
-<p>コンピューターからファイルを追加するときや，貼り付け，ドロップ，ファイル選択で画像を取り込むときは，選んだファイルを読み，プロジェクトフォルダーへコピーを書き込みます．ファイル追加の画面では，同名のファイルを置き換えるか，別名で追加するか，スキップするかを選べます．これらの操作には PC 内の接続を使います．</p>
-<p>Store 版の初回起動時には，既存の ZIP 版にある設定，草稿，表示位置などを Store 版のユーザーデータフォルダーへコピーできます．ZIP 版の元のデータはその場所に残ります．原稿のファイルも，ユーザーが置いた場所にあります．</p>
-<p>ブラウザにも外観の設定のコピーと表示言語を保存します．草稿をアプリのフォルダーへ書き込む間は，ブラウザに一時的な草稿のコピーを置く場合があります．アプリが保存の完了を返すと，そのコピーを削除します．PC 内の接続に使うトークンは，ブラウザのサイトデータにも記録し，タブを復元したときの再接続に使います．アプリのユーザーデータフォルダーには，接続先のポートと同じトークンを保存します．ブラウザには接続を待つための小さなページも保存し，アプリが起動すると編集画面を読み直します．この待機用のキャッシュには，原稿やファイルの API 応答を保存しません．</p>
-<h2>PC 内の通信</h2>
-<p>起動すると， <code>127.0.0.1</code> などの loopback アドレスでサーバーを動かし，同じ PC のブラウザで開きます．編集，保存，コンパイル，プレビューの操作には，この PC 内の接続を使います．ファイルとコンパイルの API へ接続する際には，初回に生成して PC に記録したトークンが必要です．</p>
-<p>エディタのプログラム，フォント，PDF の表示に使うファイルはアプリに含まれています．編集やプレビューのために，これらを外部サービスから読み込む必要はありません．</p>
-<p><strong>「ログイン時の起動」</strong> を有効にすると，OS にアプリの起動先を登録し，次回のログイン時にバックグラウンドで起動します．新しいブラウザのタブは開きません．設定から無効にでき， <strong>「設定と記憶した操作」</strong> の初期化でもこの登録を無効にします．</p>
-<h2>TeX の導入とパッケージの取得</h2>
-<p>TeX のセットアップは，取得元，導入先，パッケージを確認して「ダウンロードしてインストール」を選ぶと始まります．GitHub から公式の TinyTeX の配布物をダウンロードして SHA-256 を照合し，追加の TeX パッケージは CTAN のミラー，または TeX Live の年度に合う過去の配布元から取得します．後でパッケージを追加する際も，内容を確認して開始します．既存の TeX Live，MacTeX，TinyTeX へ追加する場合は，その環境の <code>tlmgr</code> に設定された取得先を使います． <code>tlmgr</code> が導入済みの年度と CTAN の現行年度の不一致を報告した場合は，導入済みの年度の公式 <code>tlnet-final</code> へ再試行し，環境に保存された取得先の設定はそのまま使います．独自の取得先，ローカルの取得先，複数の取得先が設定された場合は，その設定で実行します．オンラインの配布元からのダウンロードにはインターネット接続を使い，通常の原稿の編集には前述の PC 内の接続を使います．</p>
-<p>取得先には，IP アドレスと，取得する配布物やパッケージのパスなど，ダウンロードのための通信内容が伝わります．TeX の導入やパッケージ管理のために，原稿，草稿，PDF，参考文献の内容を取得先へ送信する処理はありません．GitHub の通信には <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub のプライバシーステートメント</a> が適用されます．パッケージの配布元とミラーは，それぞれの運営者と方針に従います． <a href="https://github.com/rstudio/tinytex-releases/releases/tag/v2026.11">TinyTeX の配布ページ</a> と <a href="https://ctan.org/mirrors">CTAN のミラー一覧</a> で取得先を確認できます．</p>
-<p>パッケージの追加には，アプリの確認画面と進捗の画面を使います．パッケージ名と選択中の環境を確認してから，ダウンロードを開始します．導入済みのパッケージの一覧と削除の確認には，PC にある導入先の情報を使います．アプリから公式の TeX 管理ツールを開いた場合は，そのツールの取得先と通信の設定が使われます．</p>
-<p>他のアプリと共用する TeX を変更する際には，OS の承認が必要な場合があります．承認画面は Windows または macOS が表示し，このアプリが管理者のパスワードを求めたり受け取ったりすることはありません．Store 版では，管理者権限が必要な操作には既存の公式 TeX 管理ツール，または Windows のアプリ設定を開きます．</p>
-<h2>外部リンクと他のソフトウェア</h2>
-<p>文書やヘルプにある外部リンクを選ぶと，ブラウザでリンク先のサイトを開きます．そのアクセスには，リンク先のプライバシーポリシーが適用されます．Markdown の外部画像はリンクとして表示し，プレビューから自動で取得しません．プロジェクト内の画像は PC から読み込みます．</p>
-<p>TeX のエンジン，文献処理のプログラム，プロジェクトで指定したコマンドは，別のプログラムとして動作します．ファイルやネットワークへのアクセスは，それらの設定によります．</p>
-<p>OneDrive，iCloud などの同期・バックアップ用のフォルダーへ原稿やアプリのデータを置いた場合は，そのサービスの設定に従ってファイルがコピーされることがあります．</p>
-<p>Microsoft Store から導入した場合は，Microsoft が Store のインストールと更新を管理し， <a href="https://www.microsoft.com/ja-jp/privacy/privacystatement">Microsoft のプライバシーステートメント</a> が適用されます．ブラウザと OS にもそれぞれのプライバシー設定があります．このアプリが Microsoft アカウントの認証情報を求めたり受け取ったりすることはありません．</p>
-<h2>データを管理する</h2>
-<p>原稿のファイルは，アプリや普段使うファイル操作で編集・コピー・削除できます．アプリでフォルダーを削除するときは，中身と未保存の原稿を確認します．ホームでは，ファイルと草稿を確認し，フォルダー名を正確に入力してプロジェクト全体を削除できます．選んだフォルダーとその中身，最近使ったプロジェクトの登録，草稿，編集位置，表示用に保存した PDF を消去します．</p>
-<p>草稿を確認する画面からは，その草稿を削除できます．設定で自動保存をオン／オフにできますが，PC への草稿の記録は自動保存の設定とは別に行います．</p>
-<p>編集履歴の画面では，不要な版を複数選択し，名前と日時を確認してその記録を削除できます．「編集の操作 → 編集履歴を開く → 履歴の設定」で，履歴を保存する日数と容量を変更したり，新しい版の記録を止めたりできます．初期値は 30 日・全プロジェクトで合計 50 MiB で，1 ファイルにつき最大 50 版，全体で最大 2000 版を記録します．2 MiB を超える原稿は履歴の対象外です．上限に達すると，名前を付けた版を含めて古い履歴から削除します．記録をオフにした後も，既存の履歴には同じ上限を適用します．全ての履歴をアプリから削除する場合は，「設定 → 設定と記憶した情報を初期化…」を開き，「編集履歴」を選びます．</p>
-<p>自分のテンプレートへ登録するファイルは，ユーザーが選びます．「編集の操作 → テンプレートを管理 → 選んだテンプレートを編集する」で名前と説明を変更でき，登録を削除することもできます．テンプレートを削除した後も，元の原稿と，そのテンプレートから作成したプロジェクトは，それぞれのフォルダーに残ります．</p>
-<p>「設定 → アプリに保存した情報 → 設定と記憶した情報を初期化…」で，初期化する内容を選べます．画面にはアプリの保存先と，種類ごとのファイル数・容量を表示します．最初は「設定と記憶した操作」だけが選ばれています．「未保存の草稿」「編集履歴」「自作テンプレート」「PDF と SyncTeX のキャッシュ」は，最初はオフです．対象を選び，確認のチェックを入れてから「選んだ内容を初期化」を押します．</p>
-<p>設定を選ぶと，外観，編集の設定，最近開いたプロジェクト，タブと編集位置，TeX の選択を初期値へ戻し，ログイン時の自動起動も無効にします．それ以外の項目では，対応する記録やコピーを削除します．初期化の対象は，画面に表示されたデータフォルダーです．Store 版で初期化した場合，移行時に ZIP 版の保存先へ残した元のデータは，その場所に残ります．プロジェクトのファイルと導入した TeX は引き続き使え，アプリのデータフォルダー内に導入した TeX も残ります．</p>
-<p>未保存の原稿がある場合は，初期化の前にファイルへ保存するか，草稿に残すかを選べます．草稿も削除する場合は，保存するか，変更を破棄するかを選びます．成功すると画面を読み込み直します．別に開いているタブは，次に接続したときに再読み込みを案内し，そのタブにある未保存の原稿を先にダウンロードできます．草稿の削除を選んだ場合は，ブラウザ内に残った以前の草稿のコピーも，タブの再接続や草稿の読み込み時に削除します．</p>
-<p>ブラウザのサイトデータの設定からは，外観，残っている草稿のコピー，接続用のトークン，接続を待つページを削除できます．その後はアプリから画面を開き直すと再接続できます．プロジェクトの原稿は，元のフォルダーで管理できます．</p>
-<p>「設定 → TeX を管理…」には，選択中の TeX の環境とパッケージを表示します．アプリから導入した TeX と，既存の TeX Live，MacTeX，TinyTeX が対象です．パッケージは削除する内容を確認してから実行します．アプリ内から環境全体の削除を開始する場合は，実際の保存先と中身，他のアプリへの影響を確認し，フォルダー名を入力します．アプリが導入したファイルの削除，Windows の公式アンインストーラーの起動，選んだフォルダーをごみ箱へ移す操作のうち，使う方法を確認画面に表示します．Store 版で共用の環境を扱う場合は Windows のアプリ設定を開き，Windows 側で削除を選びます．設定画面を開く段階では削除を始めず，アプリでのフォルダー名の入力も不要です．TinyTeX の削除時には，その環境を指す PATH などの登録も解除します．公式アンインストーラーが設定などを残す場合には，そのファイルをアプリのログに表示します．プロジェクトの原稿は，それぞれの保存先で引き続き使えます．</p>
-<h2>問い合わせとプロジェクトのサイト</h2>
-<p>紹介ページ，ダウンロード，Issue は GitHub 上にあります．これらを開く際のアクセスは， <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub のプライバシーステートメント</a> に従って扱われます．</p>
-<p>公開リポジトリの Issue，コメント，添付ファイルとして自分で送った内容は，GitHub に保存され，他の人にも表示されます．報告に含める文章，スクリーンショット，ファイルは，ユーザーが選びます．</p>
-<p>アプリのデータの扱いに関する質問は，プロジェクトの <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Issue</a> へ送れます．同じリポジトリで <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">ソースコード</a> も公開しています．</p>
-</main>
-  <footer class="site-footer"><div class="wrap footer-inner"><p>Local TeX Web Editor</p><nav class="footer-links" aria-label="プロジェクト"><a href="../">ダウンロードと使い方</a><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a></nav></div></footer>
-</body>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/ja/">← トップ</a>
+        <h1>プライバシーポリシー</h1>
+        <p>更新日 2026 年 12 月 8 日</p>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="このページの目次">
+            <strong>このページの目次</strong><a href="#local">原稿と編集データの保存先</a
+            ><a href="#browser">ブラウザとの通信</a><a href="#downloads">外部と通信する場合</a
+            ><a href="#control">保存した情報を管理する</a><a href="#contact">公式サイトと問い合わせ</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="local">
+            <h2>原稿と編集データの保存先</h2>
+            <p>
+              選んだフォルダーに原稿，図，参考文献を保存します．編集，検索，プレビュー，組版は PC
+              上で行い，原稿を開発者へ送信する機能，広告，アクセス解析，自動で送信するクラッシュレポートはありません．アプリのアカウントやパスワードも不要です．
+            </p>
+            <p>
+              作業を再開するため，アプリは最近使ったフォルダー，設定，未保存の草稿，開いているファイルや編集位置を記録します．編集履歴，自作テンプレートに選んだファイル，PDF
+              と SyncTeX のコピーも PC に保存します．異常終了時に Go が出力した情報はローカルのログに記録します．
+            </p>
+            <dl class="locations">
+              <dt>Windows · Microsoft Store</dt>
+              <dd><code>LocalState&#92;LocalTeXEditor</code></dd>
+              <dt>Windows · ZIP</dt>
+              <dd><code>%APPDATA%&#92;LocalTeXEditor</code></dd>
+              <dt>macOS</dt>
+              <dd><code>~/Library/Application Support/LocalTeXEditor</code></dd>
+            </dl>
+            <p>Store 版の初回起動時には，既存の ZIP 版から利用可能な設定や草稿をコピーする場合があります．</p>
+          </section>
+          <section id="browser">
+            <h2>ブラウザとの通信</h2>
+            <p>
+              編集画面とアプリは，<code>127.0.0.1</code> などの同じ PC
+              内のアドレスで通信します．ファイルや組版の操作には，PC
+              上に生成した接続用トークンを使います．編集画面のプログラム，フォント，PDF
+              ビューアーはアプリに同梱しています．
+            </p>
+            <p>
+              ブラウザには配色，言語，接続用の情報，接続を待つページを保存します．草稿をアプリへ保存する間はブラウザにも一時コピーを置き，保存を確認してから消去します．
+            </p>
+          </section>
+          <section id="downloads">
+            <h2>外部と通信する場合</h2>
+            <ul>
+              <li>
+                <strong>TeX の導入・更新．</strong>選択した TeX の取得には GitHub，CTAN ミラー，または該当する年の
+                TeX Live の配布元を使います．取得先には IP
+                アドレスや要求したパッケージ名が伝わります．原稿や草稿は送りません．導入先，パッケージ情報，ログは
+                PC に保存します．
+              </li>
+              <li>
+                <strong>アプリの更新．</strong>Store 版の更新は Microsoft Store が扱います．Windows ZIP 版と Mac
+                版は新しい版の情報と更新ファイルを配布元から取得します．自動更新は設定で変更できます．<a
+                  href="https://privacy.microsoft.com/privacystatement"
+                  >Microsoft のプライバシーステートメント</a
+                >
+              </li>
+              <li>
+                <strong>リンクと外部ツール．</strong>外部サイトは利用者がリンクを開いたときに接続します．Markdown
+                内の外部画像はリンクとして表示します．TeX
+                のエンジン，プロジェクトが実行するコマンド，クラウド同期フォルダーには，各ツールやサービスの通信設定が適用されます．管理者権限を要する操作の承認は
+                OS が扱います．
+              </li>
+            </ul>
+          </section>
+          <section id="control">
+            <h2>保存した情報を管理する</h2>
+            <p>
+              「設定 → 設定と記憶した情報を初期化…」で，草稿，履歴，テンプレート，PDF
+              キャッシュなどを選んで削除できます．原稿はプロジェクトフォルダーで管理します．ホームの「一覧から外す」は最近の登録を外し，「削除…」は選んだプロジェクトフォルダーと中身を対象にします．
+            </p>
+            <p>
+              編集履歴の初期値は 30 日，全プロジェクト合計 50 MiB です．「編集履歴を開く →
+              履歴の設定」で期間・容量を変更し，記録を止めることもできます．ログイン時の起動は設定で切り替えられます．ブラウザに残った接続情報や草稿のコピーは，ブラウザのサイトデータの設定からも削除できます．
+            </p>
+          </section>
+          <section id="contact">
+            <h2>公式サイトと問い合わせ</h2>
+            <p>
+              公式サイト，配布ファイル，問い合わせ窓口は GitHub 上にあります．アクセスの扱いは
+              <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+                >GitHub のプライバシーステートメント</a
+              >をご覧ください．<a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues"
+                >GitHub Issues</a
+              >
+              に自分で投稿した文章，画像，添付ファイルは公開されます．
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="関連リンク">
+          <a href="/Local-TeX-Web-Editor/ja/privacy/">プライバシー</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
 </html>

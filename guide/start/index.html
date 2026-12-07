@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Compile your first PDF — Local TeX Web Editor</title>
+    <meta name="description" content="Install the app, choose a TeX environment and typeset a sample paper." />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/start/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/start/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/start/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/start/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Compile your first PDF — Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="Install the app, choose a TeX environment and typeset a sample paper."
+    />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/start/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A manuscript and its typeset PDF in the editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">Menu</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="Navigation">
+          <a href="/Local-TeX-Web-Editor/#guides">Guides</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/#download">Download</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">Dark mode</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/start/" lang="en" aria-current="page">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/start/" lang="ja">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/#guides">User guides</a>
+        <h1>Compile your first PDF</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="On this page">
+            <strong>On this page</strong><a href="#get-started">Install the app</a
+            ><a href="#tex-install">Set up TeX</a><a href="#tex-first-compile">Typeset a first document</a
+            ><a href="#requirements">System requirements</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="get-started">
+            <h2>Install the app</h2>
+            <ol>
+              <li>
+                Choose a version on the <a href="/Local-TeX-Web-Editor/#download">download page</a>. On Windows,
+                install from Microsoft Store or extract the ZIP and open <code>local-tex-web-editor.exe</code>. On
+                Mac, extract the ZIP, move the app to Applications and open it.
+              </li>
+              <li>
+                Home opens in your browser. To change the interface language, choose
+                <strong>Settings → Language / 言語設定</strong>, then save the setting.
+              </li>
+            </ol>
+            <details id="first-launch">
+              <summary>If Windows or macOS asks for confirmation on first launch</summary>
+              <p>
+                Check that the ZIP and its filename match the official release. On Windows, choose More info on the
+                SmartScreen prompt to see the Run option. On Mac, after the first attempt, open System Settings →
+                Privacy &amp; Security and choose Open Anyway.
+              </p>
+            </details>
+          </section>
+          <section id="tex-install">
+            <h2>Set up TeX</h2>
+            <p>
+              If TeX is not installed, choose <strong>Set up TeX…</strong> on Home, review the destination and
+              choose Download and install. The initial download is about 250 MB on Windows or 300 MB on Mac. The
+              editor selects the new installation when setup finishes.
+            </p>
+            <details class="screen">
+              <summary>View the TeX setup screen</summary>
+              <a href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                  alt="View the TeX setup screen"
+              /></a>
+            </details>
+            <details id="tex-existing" open>
+              <summary>If you already have TeX Live or MacTeX</summary>
+              <p>
+                Check the TeX Live bin folder in Settings. If automatic detection does not find it, select the
+                folder containing <code>latexmk</code> and save the setting.
+              </p>
+            </details>
+          </section>
+          <section id="tex-first-compile">
+            <h2>Typeset a first document</h2>
+            <ol>
+              <li>
+                On Home, choose Create from a template, select English article or Japanese document, then name the
+                project and choose its folder. To continue an existing paper, choose Open project folder instead.
+              </li>
+              <li>
+                Open the main <code>.tex</code> file and choose Compile. The shortcut is <kbd>Ctrl</kbd> +
+                <kbd>Enter</kbd> on Windows or <kbd>⌘</kbd> + <kbd>Enter</kbd> on Mac.
+              </li>
+              <li>Double-click a passage in the PDF to return to its source line.</li>
+            </ol>
+          </section>
+
+          <section id="requirements">
+            <h2>System requirements</h2>
+            <p>
+              Use a Windows 10 (build 19041 or later) or Windows 11 x64 PC, or a Mac running macOS 12 or later on
+              Apple Silicon or Intel. Use a current Edge or Chrome browser.
+            </p>
+            <table>
+              <caption>
+                v0.1.24 download and application sizes
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Edition</th>
+                  <th scope="col">ZIP</th>
+                  <th scope="col">Extracted app</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Windows x64</th>
+                  <td>9.89 MB</td>
+                  <td>18.94 MB</td>
+                </tr>
+                <tr>
+                  <th scope="row">macOS Universal</th>
+                  <td>18.96 MB</td>
+                  <td>40.47 MB</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Allow about 2 GB of free space and an internet connection if you need to install TeX. Markdown
+              editing is available as soon as the app opens.
+            </p>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md"
+              >Full reference manual (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="Project links">
+          <a href="/Local-TeX-Web-Editor/privacy/">Privacy</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Support</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

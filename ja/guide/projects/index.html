@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>プロジェクトを開く・渡す — Local TeX Web Editor</title>
+    <meta name="description" content="Overleaf から原稿を取り込み，原稿のファイルを ZIP にまとめます．" />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/projects/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/projects/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="プロジェクトを開く・渡す — Local TeX Web Editor" />
+    <meta property="og:description" content="Overleaf から原稿を取り込み，原稿のファイルを ZIP にまとめます．" />
+    <meta
+      property="og:url"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/projects/"
+    />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="原稿と PDF を並べた編集画面" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="メニュー"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">メニュー</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="メニュー">
+          <a href="/Local-TeX-Web-Editor/ja/#guides">使い方</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/ja/#download">ダウンロード</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="ダークモード"
+            aria-pressed="false"
+            title="ダークモード"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">ダークモード</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/projects/" lang="en">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/projects/" lang="ja" aria-current="page">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/ja/#guides">使い方</a>
+        <h1>プロジェクトを開く・渡す</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="このページの目次">
+            <strong>このページの目次</strong><a href="#project-open">フォルダーを開く・切り替える</a
+            ><a href="#project-zip">Overleaf の ZIP を開く</a
+            ><a href="#project-zip-export">一つの原稿を ZIP にまとめる</a
+            ><a href="#files">ファイルの移動と参照の更新</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="project-open">
+            <h2>フォルダーを開く・切り替える</h2>
+            <p>
+              原稿，図，参考文献を含むフォルダーを「開く」で選びます．複数の原稿を行き来するときは「新しいタブで開く」を選ぶと，プロジェクトごとに原稿と
+              PDF を表示できます．
+            </p>
+            <p>
+              編集画面左上の名前を押すと，PC
+              上のプロジェクトフォルダーを改名できます．ホームの「最近開いたプロジェクト」からも変更できます．
+            </p>
+          </section>
+          <section id="project-zip">
+            <h2>Overleaf の ZIP を開く</h2>
+            <ol>
+              <li>Overleaf からプロジェクトのソースを ZIP でダウンロードします．</li>
+              <li>
+                アプリのホームで「ZIP
+                を読み込む…」を押し，ファイル，保存先の親フォルダー，新しいプロジェクト名を選びます．
+              </li>
+              <li>「読み込んで開く」を押し，メイン原稿を開いて組版します．</li>
+            </ol>
+            <details class="screen">
+              <summary>ZIP を読み込む画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/project-zip-import-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/project-zip-import-ja.png"
+                  alt="ZIP を読み込む画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="project-zip-export">
+            <h2>一つの原稿を ZIP にまとめる</h2>
+            <p>
+              「ZIP → 原稿を選んで ZIP
+              に書き出す…」でメイン原稿を指定します．共通のプリアンブルや参考文献が上の階層にある場合は，共通の親フォルダーをプロジェクトとして開きます．
+            </p>
+            <ol>
+              <li>
+                一度組版すると，TeX
+                が実際に読み込んだ入力も一覧に反映されます．必要に応じて追加ファイルや，書き出すコピーからのコメント除去を選びます．
+              </li>
+              <li>「含めるファイルを確認」で原稿，図，参考文献を見直します．</li>
+              <li>展開したコピーを組版する設定で書き出すと，書き出す ZIP をその場で試せます．</li>
+            </ol>
+            <p>
+              プロジェクト全体を他の PC や Overleaf に移すときは，「プロジェクトを ZIP でダウンロード」を使います．
+            </p>
+            <details class="screen">
+              <summary>ZIP に含めるファイルの確認画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/manuscript-archive-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="720"
+                  height="594"
+                  src="/Local-TeX-Web-Editor/assets/manuscript-archive-ja.png"
+                  alt="ZIP に含めるファイルの確認画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="files">
+            <h2>ファイルの移動と参照の更新</h2>
+            <p>
+              ファイル一覧で項目をフォルダーの中央にドロップすると，そのフォルダーへ移動します．ファイル名は右クリックメニューから変更できます．移動前に認識できた
+              TeX や Markdown
+              の参照が表示されるので，新旧のパスを確認して更新する原稿を選びます．マクロで組み立てたファイル名は個別に確認します．
+            </p>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md"
+              >全機能の操作説明 (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="関連リンク">
+          <a href="/Local-TeX-Web-Editor/ja/privacy/">プライバシー</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

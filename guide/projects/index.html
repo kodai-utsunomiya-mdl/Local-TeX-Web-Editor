@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Open and share projects — Local TeX Web Editor</title>
+    <meta
+      name="description"
+      content="Bring in an Overleaf project or package a manuscript for a collaborator or publisher."
+    />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/projects/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Open and share projects — Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="Bring in an Overleaf project or package a manuscript for a collaborator or publisher."
+    />
+    <meta
+      property="og:url"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/projects/"
+    />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A manuscript and its typeset PDF in the editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">Menu</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="Navigation">
+          <a href="/Local-TeX-Web-Editor/#guides">Guides</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/#download">Download</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">Dark mode</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/projects/" lang="en" aria-current="page">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/projects/" lang="ja">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/#guides">User guides</a>
+        <h1>Open and share projects</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="On this page">
+            <strong>On this page</strong><a href="#project-open">Open a project folder</a
+            ><a href="#project-zip">Import an Overleaf project</a
+            ><a href="#project-zip-export">Export one manuscript as ZIP</a
+            ><a href="#files">Move files with their references</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="project-open">
+            <h2>Open a project folder</h2>
+            <p>
+              Choose Open and select the folder containing your manuscripts, figures and bibliography. Choose Open
+              in a new tab to keep different projects, their source and their PDFs open independently.
+            </p>
+            <p>
+              Click the name at the top left of the editor to rename the project folder on disk. You can also
+              rename it from recent projects on Home.
+            </p>
+          </section>
+          <section id="project-zip">
+            <h2>Import an Overleaf project</h2>
+            <ol>
+              <li>Download the project source as a ZIP from Overleaf.</li>
+              <li>
+                Choose Import ZIP… on Home. Select the archive, its destination parent folder and a new project
+                name.
+              </li>
+              <li>Choose Import and open, then open the main manuscript and compile it.</li>
+            </ol>
+            <details class="screen">
+              <summary>View the project import screen</summary>
+              <a href="/Local-TeX-Web-Editor/assets/project-zip-import-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/project-zip-import-en.png"
+                  alt="View the project import screen"
+              /></a>
+            </details>
+          </section>
+          <section id="project-zip-export">
+            <h2>Export one manuscript as ZIP</h2>
+            <p>
+              Under ZIP, choose Export a manuscript as ZIP… and select the main document. If shared figures,
+              preambles or bibliography files live above it, open their common parent folder as the project.
+            </p>
+            <ol>
+              <li>
+                Compile once to record inputs that TeX discovers at run time. Choose any extra files or the option
+                to strip ordinary TeX comments from the copy.
+              </li>
+              <li>Choose Review included files and check the manuscript, figures and bibliography.</li>
+              <li>Leave the option to compile an extracted copy selected to test the ZIP before sending it.</li>
+            </ol>
+            <p>
+              To move the entire project to another computer or to Overleaf, use Download project as ZIP instead.
+            </p>
+            <details class="screen">
+              <summary>View the files included in a manuscript ZIP</summary>
+              <a href="/Local-TeX-Web-Editor/assets/manuscript-archive-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="720"
+                  height="594"
+                  src="/Local-TeX-Web-Editor/assets/manuscript-archive-en.png"
+                  alt="View the files included in a manuscript ZIP"
+              /></a>
+            </details>
+          </section>
+          <section id="files">
+            <h2>Move files with their references</h2>
+            <p>
+              Drop an entry on a folder to move it there, or right-click to rename it. Review the recognized TeX
+              and Markdown paths and choose which documents to update. Check file names generated by custom macros
+              separately.
+            </p>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md"
+              >Full reference manual (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="Project links">
+          <a href="/Local-TeX-Web-Editor/privacy/">Privacy</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Support</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

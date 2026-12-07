@@ -1,511 +1,513 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local TeX Web Editor — TeX, Markdown and text in your browser</title>
-  <meta name="description" content="A completely free TeX, Markdown and text editor for Windows and macOS. Use a small local app and your existing browser, set up TeX easily, and compile on your computer.">
-  <meta name="theme-color" content="#f7f8f5">
-  <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <link rel="alternate" hreflang="en" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <link rel="alternate" hreflang="ja" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/">
-  <link rel="alternate" hreflang="x-default" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Local TeX Web Editor">
-  <meta property="og:title" content="Local TeX Web Editor">
-  <meta property="og:description" content="Write TeX, Markdown and text in your browser. All features are free, with no in-app purchases or paid upgrades. Set up TeX from the app and compile on your computer.">
-  <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <meta property="og:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Local TeX Web Editor's icon and name beside its TeX source editor and PDF preview">
-  <meta property="og:locale" content="en_US">
-  <meta property="og:locale:alternate" content="ja_JP">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Local TeX Web Editor">
-  <meta name="twitter:description" content="Write TeX, Markdown and text in your browser. All features are free, with no in-app purchases or paid upgrades. Set up TeX from the app and compile on your computer.">
-  <meta name="twitter:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta name="twitter:image:alt" content="Local TeX Web Editor's icon and name beside its TeX source editor and PDF preview">
-  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./" aria-label="Local TeX Web Editor home">
-        <img src="assets/app-icon.svg" alt="" width="32" height="32">
-        <span>Local TeX Web Editor</span>
-      </a>
-      <nav class="header-nav" aria-label="Main navigation">
-        <a href="#get-started">Get started</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
-        <div class="languages" aria-label="Language">
-          <a href="./" lang="en" aria-current="page">EN</a>
-          <a href="ja/" lang="ja" hreflang="ja">日本語</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Local TeX Web Editor</title>
+    <meta
+      name="description"
+      content="Edit local documents and code in your browser and compile TeX on your PC without a time limit. Free for Windows and macOS."
+    />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/" />
+    <link rel="alternate" hreflang="ja" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/" />
+    <link rel="alternate" hreflang="en" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="Edit local documents and code in your browser and compile TeX on your PC without a time limit. Free for Windows and macOS."
+    />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A manuscript and its typeset PDF in the editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body class="home-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">Menu</span>
+          </button>
         </div>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main" class="wrap">
-    <section class="intro" aria-labelledby="app-title">
-      <div class="intro-grid">
-        <div class="intro-copy">
-          <h1 id="app-title">Local TeX Web Editor</h1>
-          <p>A completely free editor for TeX, Markdown and plain text, in the browser you already use. Write a paper with its PDF beside the source, edit rendered Markdown directly, or work on notes and text files in the same app.</p>
-          <p class="local-note">Launching the app opens a <code>localhost</code> page. Documents stay in the project folder on your computer.</p>
+        <nav id="site-nav" aria-label="Navigation">
+          <a href="#features">Features</a><a href="/Local-TeX-Web-Editor/#guides">Guides</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/#download">Download</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">Dark mode</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/" lang="en" aria-current="page">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/" lang="ja">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-text">
+            <h1 id="app-title">Local TeX Web Editor</h1>
+            <p class="desktop-intro">
+              A free local editor for working on documents and code in your usual browser. Compile TeX on your own
+              computer without a time limit and read the PDF beside your source. Edit Markdown notes with equations
+              and tables in view.
+            </p>
+            <p class="mobile-intro">
+              A free editor for local documents and code on Windows and macOS. Write in your browser and compile
+              TeX on your computer without a time limit.
+            </p>
+            <details class="download-choices" id="download" open>
+              <summary>Download for Windows or macOS</summary>
+              <div class="platform-downloads">
+                <a class="download store" href="https://apps.microsoft.com/detail/9P6QF32N19HG"
+                  ><span>Microsoft Store</span><small>Get the Windows x64 app</small></a
+                ><a
+                  class="download"
+                  href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-macos-universal.zip"
+                  ><span>Download for Mac</span><small>Apple Silicon / Intel</small></a
+                >
+              </div>
+              <div class="secondary-download">
+                <a
+                  class="download"
+                  href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-windows-x64.zip"
+                  ><span>Download the Windows ZIP</span><small>x64</small></a
+                >
+              </div>
+              <p class="release-note">
+                <span class="version-badge">v0.1.24</span> ·
+                <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.24"
+                  >Release notes</a
+                >
+                · <a href="/Local-TeX-Web-Editor/guide/start/#requirements">System requirements</a>
+              </p>
+            </details>
+          </div>
+          <div class="demo">
+            <div class="demo-controls" hidden>
+              <label for="example-select">Screenshots</label>
+              <select id="example-select">
+                <option
+                  value="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  data-caption="Double-click a passage in the PDF to edit the corresponding source line."
+                >
+                  Manuscript and PDF
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  data-caption="Edit the note with its headings, equations and table cells in view. Switch to source mode to edit the markup."
+                >
+                  Visual Markdown editing
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/source-editors-en.png"
+                  data-caption="The calculation script and manuscript are open side by side, with the typeset PDF available for reference."
+                >
+                  Side-by-side source files
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/pdf-reference-en.png"
+                  data-caption="Hovering over a citation in the PDF shows the title and authors on the page you are reading."
+                >
+                  Citations in the PDF
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/project-search-en.png"
+                  data-caption="The multiline equation was found in two files. Compare the replacements and select the occurrences to change."
+                >
+                  Project-wide find and replace
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/compile-guidance-en.png"
+                  data-caption="A misspelled command stopped compilation. The log explains the error and opens the line to correct."
+                >
+                  Compiler guidance and source line
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/edit-history-en.png"
+                  data-caption="Compare a named revision with the current document and choose which passages to restore."
+                >
+                  Revision history
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                  data-caption="Review the TeX programs and packages to install, or choose an existing installation in Settings."
+                >
+                  TeX installation
+                </option>
+              </select>
+              <div class="demo-navigation">
+                <button id="example-previous" type="button">Previous</button
+                ><button id="example-next" type="button">Next</button>
+              </div>
+            </div>
+            <figure class="demo-panel">
+              <a id="example-original" href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                ><img
+                  id="example-image"
+                  width="1600"
+                  height="1000"
+                  fetchpriority="high"
+                  decoding="async"
+                  src="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  alt="Manuscript and PDF"
+              /></a>
+              <figcaption>
+                <span id="example-caption" aria-live="polite"
+                  >Double-click a passage in the PDF to edit the corresponding source line.</span
+                >
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
         </div>
-        <div class="download-options" aria-label="Install or download the app">
-          <a class="download download-store" href="https://apps.microsoft.com/detail/9P6QF32N19HG">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 4.4 10.7 3v8.2H2zm9.7-1.6L22 1.2v10H11.7zM2 12.3h8.7v8.2L2 19.1zm9.7 0H22v10l-10.3-1.6z"/></svg>
-            <span><span class="download-label">Get it from Microsoft Store</span><small>Windows x64 · Free · Store updates</small></span>
-            <span class="download-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="download" href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-windows-x64.zip">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 4.4 10.7 3v8.2H2zm9.7-1.6L22 1.2v10H11.7zM2 12.3h8.7v8.2L2 19.1zm9.7 0H22v10l-10.3-1.6z"/></svg>
-            <span><span class="download-label">Download the Windows ZIP</span><small>v0.1.23 · x64 · ZIP</small></span>
-            <span class="download-arrow" aria-hidden="true">↓</span>
-          </a>
-          <a class="download" href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-macos-universal.zip">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.4"/><path d="M8 21h8M12 16v5M3 12.5h18"/></svg>
-            <span><span class="download-label">Download for macOS</span><small>v0.1.23 · Apple Silicon + Intel · ZIP</small></span>
-            <span class="download-arrow" aria-hidden="true">↓</span>
-          </a>
-          <p class="release-note"><span class="version-badge">v0.1.23</span> <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">Release notes and downloads</a></p>
-          <p class="store-release-note">Download v0.1.23 using the ZIP buttons above. Microsoft Store manages updates for the Store edition.</p>
+      </section>
+      <section id="features" class="product-section wrap">
+        <h2>Write in the browser and compile locally</h2>
+        <div class="feature-lead">
+          <div>
+            <p>
+              Papers with many figures or bibliography passes can take time to compile. The browser editor runs TeX
+              on your computer, so compilation can finish without a plan-dependent time limit or an account. With
+              the required packages installed, you can write and compile offline.
+            </p>
+            <p>
+              Keep using your TeX Live or MacTeX installation and the project’s <code>latexmkrc</code>. If TeX is
+              missing, use the app to install TinyTeX with Japanese typesetting support, fonts and bibliography
+              tools.
+            </p>
+            <p>
+              <a href="/Local-TeX-Web-Editor/guide/start/#tex-install"
+                >Set up TeX and compile your first document</a
+              >
+            </p>
+          </div>
+          <figure class="feature-example">
+            <a href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+              ><span
+                class="detail-clip"
+                style="--area: 1070/685; --scale: 149.533%; --left: -27.57%; --top: -19.708%"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                  alt="Review the TeX programs and packages before installing them." /></span
+            ></a>
+            <figcaption>
+              Review the TeX programs and packages before installing them.
+              <a class="image-link" href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png">Full size</a>
+            </figcaption>
+          </figure>
         </div>
+      </section>
+      <section id="editing-workflow" class="product-section wrap">
+        <h2>Review the PDF and correct the source</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>Read citations and equations in place</h3>
+            <p>
+              Hover over a citation to read the title and authors, or inspect the destination of an equation,
+              theorem, assumption, figure, table or section link. Double-click the PDF text to return to the source
+              line.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/equation-preview-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="789"
+                  height="310"
+                  src="/Local-TeX-Web-Editor/assets/equation-preview-en.png"
+                  alt="Reading the formula on page 2 from an equation number on page 1."
+              /></a>
+              <figcaption>
+                Reading the formula on page 2 from an equation number on page 1.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/equation-preview-en.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>Act on errors and warnings</h3>
+            <p>
+              The log explains a problem and suggests what to check. For an unresolved citation it points to the
+              citation key and bibliography. Click an item with a file and line number to edit the affected line,
+              including from the expanded log.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/compile-guidance-en.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1230/230; --scale: 130.081%; --left: -26.504%; --top: -319.565%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/compile-guidance-en.png"
+                    alt="The source location and suggested correction for a misspelled TeX command." /></span
+              ></a>
+              <figcaption>
+                The source location and suggested correction for a misspelled TeX command.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/compile-guidance-en.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="project-edits" class="product-section wrap">
+        <h2>Revise across files and recover earlier text</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>Preview replacements across the project</h3>
+            <p>
+              Paste a passage or an equation environment with its line breaks. Search the current file or the
+              entire project, including unsaved edits. Compare the before and after text and select the matches to
+              replace.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/project-search-en.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1045/810; --scale: 153.11%; --left: -26.507%; --top: -11.728%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/project-search-en.png"
+                    alt="The equation appears in two files. Only one replacement is selected." /></span
+              ></a>
+              <figcaption>
+                The equation appears in two files. Only one replacement is selected.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/project-search-en.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>Restore individual passages</h3>
+            <p>
+              Name a revision before rewriting. Later, compare it with the current text and restore a passage while
+              keeping your other edits. If another application modifies the file on disk, compare that version with
+              your unsaved text before saving.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/edit-history-en.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1045/656; --scale: 153.11%; --left: -26.507%; --top: -26.372%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/edit-history-en.png"
+                    alt="Compare the revision named “Before analysis” with the current observations." /></span
+              ></a>
+              <figcaption>
+                Compare the revision named “Before analysis” with the current observations.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/edit-history-en.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="notes-and-files" class="product-section wrap">
+        <h2>Work with notes, code and manuscripts</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>Edit formatted Markdown</h3>
+            <p>
+              Select a formula to edit its TeX or paste a spreadsheet range and edit individual cells. Switch to
+              the Markdown source in the same file. To share a formatted note, save it as a PDF from the browser’s
+              print dialog.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  alt="Edit a note containing equations, a table and a task list."
+              /></a>
+              <figcaption>
+                Edit a note containing equations, a table and a task list.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>Edit two files side by side</h3>
+            <p>
+              Keep the manuscript in one editor and another chapter or an analysis script in the other. Open
+              different projects in separate browser tabs to keep each manuscript and its compilation result
+              together.
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/source-editors-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/source-editors-en.png"
+                  alt="The analysis script, manuscript and typeset PDF side by side."
+              /></a>
+              <figcaption>
+                The analysis script, manuscript and typeset PDF side by side.
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/source-editors-en.png">Full size</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="archives" class="product-section wrap">
+        <h2>Package the files a manuscript needs</h2>
+        <div class="feature-lead">
+          <div>
+            <p>
+              When several papers share figures, a bibliography or a preamble, choose one main document and package
+              the inputs it needs. Review the file list and compile an extracted copy before moving the ZIP to
+              another computer or sharing it with a collaborator.
+            </p>
+            <p>
+              Export the whole folder when the recipient needs the full project, or import a source ZIP downloaded
+              from Overleaf. When moving a file, review the references to its old path and choose which documents
+              to update.
+            </p>
+            <p>
+              <a href="/Local-TeX-Web-Editor/guide/projects/#project-zip-export"
+                >Export a manuscript and its inputs</a
+              >
+            </p>
+          </div>
+          <figure class="feature-example">
+            <a href="/Local-TeX-Web-Editor/assets/manuscript-archive-en.png"
+              ><img
+                loading="lazy"
+                decoding="async"
+                width="720"
+                height="594"
+                src="/Local-TeX-Web-Editor/assets/manuscript-archive-en.png"
+                alt="Review the main file, shared preamble, figure and bibliography alongside their paths in the archive."
+            /></a>
+            <figcaption>
+              Review the main file, shared preamble, figure and bibliography alongside their paths in the archive.
+              <a class="image-link" href="/Local-TeX-Web-Editor/assets/manuscript-archive-en.png">Full size</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="product-section wrap" id="requirements">
+        <h2>System requirements</h2>
+        <p>
+          Use Edge or Chrome on a Windows 10 (build 19041 or later) or Windows 11 x64 PC, or on a Mac with macOS 12
+          or later. No app account is required.
+        </p>
+        <p>
+          The Windows ZIP is 9.89 MB and the Mac ZIP is 18.96 MB. Installing TeX from the app needs an internet
+          connection and about 2 GB of free space. You can start editing Markdown before installing TeX.
+        </p>
+      </section>
+      <section class="guide-directory wrap" id="guides">
+        <h2>User guides</h2>
+        <div class="guide-grid">
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/guide/start/">Installation and first compilation</a></h3>
+            <ul>
+              <li>
+                <a href="/Local-TeX-Web-Editor/guide/start/#requirements">Requirements and download sizes</a>
+              </li>
+              <li><a href="/Local-TeX-Web-Editor/guide/start/#tex-install">Install TeX</a></li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/guide/start/#tex-existing">Use an existing TeX installation</a>
+              </li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/guide/writing/">Writing and reviewing PDFs</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/guide/writing/#pdf">Move between source and PDF</a></li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/guide/writing/#markdown-editing"
+                  >Edit Markdown tables and equations</a
+                >
+              </li>
+              <li><a href="/Local-TeX-Web-Editor/guide/writing/#writing">Restore an earlier passage</a></li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/guide/projects/">Projects and ZIP files</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/guide/projects/#project-zip">Import an Overleaf project</a></li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/guide/projects/#project-zip-export">Export one manuscript as ZIP</a>
+              </li>
+              <li><a href="/Local-TeX-Web-Editor/guide/projects/#files">Update references to moved files</a></li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/guide/help/">Errors, connections and updates</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/guide/help/#errors">Find the source of a compiler error</a></li>
+              <li><a href="/Local-TeX-Web-Editor/guide/help/#browser-restore">Reconnect a tab</a></li>
+              <li><a href="/Local-TeX-Web-Editor/guide/help/#application-updates">Update the app</a></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+    </main>
+    <script src="/Local-TeX-Web-Editor/home.js" defer></script>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="Project links">
+          <a href="/Local-TeX-Web-Editor/privacy/">Privacy</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Support</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
       </div>
-
-      <figure class="screenshot primary-shot">
-        <a href="assets/editor-tex-dark.png" aria-label="Open the TeX editor screenshot at full size">
-          <img src="assets/editor-tex-dark.png" width="1600" height="1000" alt="TeX source on the left and its compiled PDF on the right in dark mode. The PDF toolbar shows Back, Forward, the page number, zoom buttons, Download and the actions menu." fetchpriority="high">
-        </a>
-        <figcaption><span>TeX source and its compiled PDF, with navigation and PDF actions in the toolbar.</span><span>Click the image to view it at full size.</span></figcaption>
-      </figure>
-      <div class="intro-meta" aria-label="App information">
-        <span>Windows &amp; macOS</span><span>Free and open source · MIT</span><span>English &amp; Japanese interface</span>
-      </div>
-    </section>
-
-    <div class="guide-layout">
-      <nav class="contents" aria-label="On this page">
-        <p>On this page</p>
-        <ul>
-          <li><a href="#features">Why use this editor</a></li>
-          <li><a href="#requirements">Requirements &amp; size</a></li>
-          <li><a href="#get-started">Get the app and open it</a></li>
-          <li><a href="#tex">Prepare TeX &amp; create a PDF</a></li>
-          <li><a href="#projects">Open &amp; manage projects</a></li>
-          <li><a href="#editing">Editing &amp; preview</a></li>
-          <li><a href="#writing">Search, compare &amp; reuse</a></li>
-          <li><a href="#updates">Updates &amp; help</a></li>
-        </ul>
-      </nav>
-      <div class="guide">
-        <section id="features" aria-labelledby="features-title">
-          <h2 id="features-title">Why use this editor</h2>
-          <div class="usage-block">
-            <h3>Every feature is free</h3>
-            <p>There are no in-app purchases, paid upgrades or subscriptions. All features are available for free in the Windows and macOS editions.</p>
-          </div>
-          <div class="usage-block">
-            <h3>A lightweight app that uses your browser</h3>
-            <p>The editor runs as a small Go application with the browser already on your computer. The <a href="https://code.visualstudio.com/docs/editor/whyvscode">VS Code desktop app uses Electron</a>; this app serves its editor and PDF viewer to your existing browser, keeping its download small. You can start writing without installing VS Code or configuring TeX extensions.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Set up TeX from the app</h3>
-            <p>Choose <strong>Set up TeX…</strong> on Home to install the programs and packages needed for writing and compilation. When setup finishes, the app selects the new environment automatically, so you can open a sample and compile it straight away. You can also use an existing TeX installation. Follow the <a href="#tex-install">illustrated setup guide</a> to get started.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Compile without a service timeout</h3>
-            <p>Overleaf's free plan has a <a href="https://docs.overleaf.com/getting-started/free-and-premium-plans/plan-limits">compilation time limit</a>. Here, TeX runs on your computer, and the app sets no compilation time limit. Work on long documents using your local TeX installation and stop a running compilation whenever needed.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Write Markdown and everyday text too</h3>
-            <p>Use the app for notes, README files, code and configuration files as well as TeX manuscripts. Markdown supports direct editing of rendered text and a source view. Plain text and supported code files use the same saving, search, drafts and edit history. Markdown and text editing work before you install TeX.</p>
-          </div>
-        </section>
-
-        <section id="requirements" aria-labelledby="requirements-title">
-          <h2 id="requirements-title">Requirements and app size</h2>
-          <p>Use a current version of Chrome or Edge on one of the systems below. After opening the app, follow <a href="#tex-install">TeX setup in the app</a>. If TeX already works on your computer, go directly to <a href="#tex-existing">selecting that installation</a>. Markdown editing and preview work without TeX.</p>
-          <div class="table-scroll">
-            <table class="requirements-table">
-              <thead><tr><th scope="col">Platform</th><th scope="col">Operating system</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Windows</th><td>Windows 10 / 11, x64</td></tr>
-                <tr><th scope="row">macOS</th><td>macOS 12 or later,<br>Apple Silicon or Intel</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small-note">The Microsoft Store edition requires Windows 10 version 2004 (build 19041) or later, or Windows 11, on an x64 PC.</p>
-          <div class="table-scroll">
-            <table class="size-table">
-              <thead><tr><th scope="col">v0.1.23</th><th scope="col">ZIP download</th><th scope="col">App after extraction</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Windows x64</th><td>9.73 MB</td><td>18.73 MB</td></tr>
-                <tr><th scope="row">macOS, both CPUs</th><td>18.72 MB</td><td>40.06 MB</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small-note">Sizes are shown to two decimal places; see the <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">v0.1.23 release assets</a> for the downloads. 1 MB = 1,000,000 bytes. TeX Live, documents, drafts, edit history, templates and compilation files use additional space. The app includes its editor and PDF viewer; it runs without installing Python, Node.js, Go or VS Code.</p>
-        </section>
-
-        <section id="get-started" aria-labelledby="get-started-title">
-          <h2 id="get-started-title">Get the app and open it</h2>
-          <p><strong>Windows (Microsoft Store):</strong> install the app from <a href="https://apps.microsoft.com/detail/9P6QF32N19HG">Microsoft Store</a>, then open <strong>Local TeX Web Editor</strong> from the Start menu.</p>
-          <p><strong>Windows (ZIP):</strong> extract the ZIP and double-click <code>local-tex-web-editor.exe</code>. The first launch creates Start menu and desktop shortcuts. You can also create them from the app’s Settings.</p>
-          <p><strong>Mac:</strong> extract the ZIP, move <code>Local TeX Web Editor.app</code> to Applications, then open it from Finder or Spotlight.</p>
-          <details id="first-launch">
-            <summary>If Windows or macOS blocks an app downloaded as a ZIP</summary>
-            <p>If SmartScreen shows <strong>Windows protected your PC</strong> when opening the Windows ZIP edition, choose <strong>More info</strong>, check the app name, then choose <strong>Run anyway</strong>.</p>
-            <p>For details, see the <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md#windows">Windows launch instructions</a> and <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/publish-first-app">Microsoft's guidance</a>.</p>
-            <p>On Mac, see the <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md#macos">macOS launch instructions</a> and <a href="https://support.apple.com/en-us/102445">Apple's guide to opening an app</a>.</p>
-          </details>
-          <p class="file-note" style="margin-top: 1.2rem;">The app opens Home in your default browser.</p>
-          <p class="file-note">The first launch uses English and Dark mode. Open <strong>Settings → Language / 言語設定</strong> and select <strong>日本語</strong> to see it change immediately. Choose <strong>設定を保存して反映 (Save and apply settings)</strong> to use Japanese next time, or <strong>キャンセル (Cancel)</strong> to return to the saved language. Choose another theme in <strong>Settings → Appearance</strong>.</p>
-          <p><strong>If TeX is not installed:</strong> continue with the <a href="#tex-install">illustrated setup steps</a>. The app downloads and installs TeX, then selects it automatically when setup finishes.</p>
-          <p><strong>If TeX is already installed:</strong> go to <a href="#tex-existing">selecting that installation in Settings</a>.</p>
-          <p>For Markdown only, choose <strong>Create from a template → Markdown notes</strong> on Home and create a project, or <a href="#project-open">open an existing folder</a>. You can then <a href="#markdown-editing">edit Markdown directly</a>.</p>
-        </section>
-
-        <section id="tex" aria-labelledby="tex-title">
-          <h2 id="tex-title">Prepare TeX and create your first PDF</h2>
-          <p>If TeX is not installed, use the app’s setup to download and install it; the app selects it automatically on completion. If TeX is already installed, <a href="#tex-existing">select your current installation</a>. You can then create a document from a template and compile it.</p>
-          <div class="usage-block" id="tex-install">
-            <h3>If TeX is not installed: use the app’s setup</h3>
-            <p>The following screens show the English interface. You can select Japanese in <strong>Settings → Language / 言語設定</strong>. Each image opens at full size.</p>
-            <ol class="steps setup-steps">
-              <li>
-                <h4>Open Set up TeX… on Home</h4>
-                <p>Click the <strong>TeX logo</strong> to open Home, then choose <strong>Set up TeX…</strong> under <strong>TeX installation and management</strong>, above the recent projects list. The same button is available in Settings. <strong>Manage TeX…</strong> becomes available when a TeX environment is selected.</p>
-                <figure class="screenshot secondary-shot">
-                  <a href="assets/tex-setup-home.png" aria-label="Open the Home screen with the TeX setup buttons at full size">
-                    <img src="assets/tex-setup-home.png" width="1600" height="1000" alt="Home with the TeX installation and management area and the Set up TeX… and Manage TeX… buttons." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>Start a new installation with Set up TeX…. Use Manage TeX… for the selected environment.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>Review the programs and packages</h4>
-                <p><strong>Current TeX environment</strong> shows the tools found on your computer. Under <strong>What will be installed</strong>, review TinyTeX and the package list. The standard selection includes <code>latexmk</code>, SyncTeX, Japanese typesetting, mathematics, figures, theorems and bibliography tools.</p>
-                <p>This screen is the review step. The download starts when you choose <strong>Download and install</strong> after checking the destination in the next step.</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="assets/tex-setup-plan.png" aria-label="Open the TeX programs and packages review at full size">
-                    <img src="assets/tex-setup-plan.png" width="1600" height="1000" alt="The upper part of Set up TeX, showing the current programs and the TinyTeX packages to install." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>Read the available programs and the packages included in the new installation.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>Check the download and choose the destination</h4>
-                <p>Scroll down inside the setup dialog to <strong>Download sources</strong> and <strong>Parent folder for installation</strong>. The app uses the official <a href="https://github.com/rstudio/tinytex-releases/releases/tag/v2026.11">TinyTeX v2026.11</a> archive and TeX Live packages. Use the proposed parent folder, or choose <strong>Browse…</strong> to select another location. The app creates its TeX folder inside that parent folder with your normal user permissions.</p>
-                <p>Allow about 250 MB of downloads on Windows or 300 MB on Mac, about 1 GB installed, and about 2 GB of free space during setup. The version and additional packages can change these estimates. Check the displayed location, then choose <strong>Download and install</strong>.</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="assets/tex-setup-location.png" aria-label="Open the TeX download sources, size and destination at full size">
-                    <img src="assets/tex-setup-location.png" width="1600" height="1000" alt="The lower part of Set up TeX, with download sources, size estimates, the parent folder and the Download and install button." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>Scroll within the dialog to review the download and destination before starting.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>Follow the progress or continue editing</h4>
-                <p>The app shows the download amount, then the current stage as it extracts files, adds packages and checks the available programs. Expand <strong>Setup log</strong> to read the details.</p>
-                <p><strong>Close and continue editing</strong> lets you edit and save Markdown while setup runs. Return through <strong>View setup progress</strong> on Home or in Settings, or the status indicator at the bottom of the editor. To interrupt the installation, choose <strong>Stop setup</strong>. After a stopped or failed attempt, <strong>Review and try again…</strong> reopens the setup review.</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="assets/tex-setup-progress.png" aria-label="Open the TeX setup progress at full size">
-                    <img src="assets/tex-setup-progress.png" width="1600" height="1000" alt="TeX setup in progress, with the current stage, installation location, log and controls for stopping setup or continuing to edit." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>The stage and log show what the app is doing while setup continues.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>Check that TeX setup is complete</h4>
-                <p>Wait for <strong>TeX setup is complete.</strong> The app selects the installed environment and checks its programs, so you can compile immediately. The destination and setup log remain available on this screen.</p>
-                <p>When you started from Home without a project, click <strong>Create a sample…</strong> to open <strong>Start from a template</strong>.</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="assets/tex-setup-complete.png" aria-label="Open the completed TeX setup at full size">
-                    <img src="assets/tex-setup-complete.png" width="1600" height="1000" alt="The completed TeX setup, showing the completion message, installation location and the next available actions." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>The completed setup is selected for compilation in this app.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-              <li id="tex-first-compile">
-                <h4>Create your first document from a template and compile</h4>
-                <p>For a first document, select <strong>English article</strong> or <strong>Japanese document</strong> in the template chooser. You can also open this chooser from <strong>Home → Create from a template</strong>. Click <strong>Choose a folder</strong> beside <strong>Destination folder</strong> and choose a parent folder, such as Documents. Enter an unused name, such as <code>my-first-paper</code>, in <strong>New project folder name</strong>, then click <strong>Create and open</strong>. The project opens with its compiler selected. Choose <code>main.tex</code> in the file list.</p>
-                <p>Click <strong>Compile</strong> in the top toolbar. You can also use <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span> on Windows or <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Enter</kbd></span> on Mac. The app saves the document and runs TeX.</p>
-                <p>The PDF appears beside the source. Double-click text in the PDF to move to its source line with SyncTeX. If compilation reports a missing package, <a href="#tex-packages">add it from the app</a> and compile again. Continue with <a href="#editing">Editing and preview</a> for the next steps.</p>
-                <figure class="screenshot secondary-shot">
-                  <a href="assets/editor-tex-dark.png" aria-label="Open the compiled TeX document and PDF at full size">
-                    <img src="assets/editor-tex-dark.png" width="1600" height="1000" alt="A TeX document open in the editor with its successfully compiled PDF beside the source." loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>Open a TeX document and choose Compile to see its PDF beside the source.</span><span>Click to view at full size.</span></figcaption>
-                </figure>
-              </li>
-            </ol>
-            <p class="small-note">Setup and later package downloads use an internet connection. The app checks the TinyTeX archive's SHA-256 before extraction. Project documents stay on your computer; the <a href="privacy/">privacy policy</a> explains download requests and stored data.</p>
-          </div>
-          <div class="usage-block" id="tex-existing">
-            <h3>If TeX is already installed: select it in Settings</h3>
-            <p>Open <strong>Settings</strong> and check <strong>TeX Live bin folder</strong>. An empty field lets the app search automatically. If TeX already works in another editor, enter the same program folder here: for example, <code>C:\texlive\2025\bin\windows</code> on Windows or <code>/Library/TeX/texbin</code> on Mac. Use the folder containing programs such as <code>latexmk</code>.</p>
-            <p>Choose <strong>Save and apply settings</strong>, then open Settings again to check the displayed <code>latexmk</code> and SyncTeX paths. <strong>Manage TeX…</strong> opens the selected environment and its installed packages. Continue by <a href="#tex-first-compile">creating a document from a template</a> or <a href="#project-open">opening an existing project</a>. If a required tool is missing, use <strong>Add SyncTeX…</strong> or <strong>Add TeX packages</strong> in Settings to continue with the app's available operations.</p>
-          </div>
-          <div class="usage-block" id="tex-packages">
-            <h3>Manage packages in the selected installation</h3>
-            <p>Choose <strong>Manage TeX…</strong> on Home or in Settings to see the actual TeX folder and installed packages. Under <strong>Packages to add</strong>, enter TeX Live package names separated by spaces, such as <code>siunitx cleveref</code>. Choose <strong>Review packages to add…</strong>, check the package list and destination, then choose <strong>Add these packages</strong>. When files need replacing, select the option to download those packages again before opening the review.</p>
-            <p><strong>Settings → Add TeX packages</strong> also offers shortcuts for <strong>latexmk and SyncTeX</strong> and <strong>Japanese typesetting</strong>. If SyncTeX is missing, <strong>Add SyncTeX…</strong> takes you to the available installation action. After adding packages, return to the document and compile again.</p>
-            <p>To remove packages, select them and choose <strong>Remove selected packages…</strong>. Review the proposed changes and dependency information, then choose <strong>Remove the displayed packages</strong>. The app checks the package database again before proceeding.</p>
-            <p>This screen works with TeX installed by the app and existing TeX Live, MacTeX and TinyTeX. Existing installations use their configured repository. When a CTAN year mismatch occurs, the app can retry with the installed TeX Live year's archive. Custom repositories use their existing settings.</p>
-            <p>The Windows ZIP and Mac editions request operating system approval when a shared installation needs administrator access. In the Microsoft Store edition, choose <strong>Open the TeX management tool</strong> for a shared installation that needs that access. Add packages in the official tool, then choose <strong>Refresh packages</strong> in the editor. You can also use <strong>Install TeX for this app…</strong> to prepare a new environment in your user folder.</p>
-            <figure class="screenshot secondary-shot">
-              <a href="assets/editor-tex-management.png" aria-label="Open the TeX management screenshot at full size">
-                <img src="assets/editor-tex-management.png" width="1600" height="1000" alt="The Manage TeX dialog in dark mode, with the installation folder, a search for math packages, the installed package list and a field for packages to add." loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>Search installed packages and review changes from the TeX management screen.</span><span>Click to view at full size.</span></figcaption>
-            </figure>
-          </div>
-          <details>
-            <summary>Remove an entire TeX environment</summary>
-            <p>In <strong>Manage TeX…</strong>, choose <strong>Remove the entire TeX environment…</strong>. Review the actual folder, file count, size and effect on other applications. To start removal inside the app, select the acknowledgment and enter the displayed folder name.</p>
-            <p>For TeX installed by the app, additional files beyond its recorded installation stop removal for review. Existing installations use the official Windows uninstaller or the operating system's Trash or Recycle Bin. For a shared installation requiring administrator access, the Store edition opens <strong>Uninstall in Windows Settings…</strong>; choose removal in Windows and refresh the environment afterward.</p>
-            <p>Other editors using the same environment will need another TeX installation or the restored environment. Keep manuscripts and personal files in their project folders. See the <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md#manage-tex-packages-and-installations">README's TeX management instructions</a> for the available operations.</p>
-          </details>
-        </section>
-
-        <section id="projects" aria-labelledby="projects-title">
-          <h2 id="projects-title">Open and manage projects</h2>
-          <div class="usage-block" id="project-open">
-            <h3>Open an existing project</h3>
-            <p>If the setup completion screen is still open, choose <strong>Close</strong> to return to Home.</p>
-            <p>Choose <strong>Open project folder</strong> on Home, then use <strong>Browse…</strong> or enter the path to the folder containing your <code>.tex</code>, <code>.md</code>, <code>.txt</code> and <code>.bib</code> files, images and project settings. Click <strong>Open</strong>. For a ZIP downloaded from Overleaf or another editor, follow <a href="#project-zip">Import a project from ZIP</a> below.</p>
-        <p>You can open a project containing up to 100,000 files (200,000 entries including directories). Expand a folder to see its files. Open the main <code>.tex</code> file and click <strong>Compile</strong>. The editor starts at the manuscript’s folder and uses the nearest <code>latexmkrc</code> or <code>.latexmkrc</code> up to the project root. If none is found, the editor checks the manuscript for a TeX engine directive or an upLaTeX preamble. Otherwise it uses pdfLaTeX. To choose a different engine for this project, open <strong>Settings → Compiler</strong> and save your selection.</p>
-            <p>Select the TeX document in the file list and click <strong>Compile</strong>, or press <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span> on Windows or <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Enter</kbd></span> on Mac. The resulting PDF appears on the right.</p>
-            <p>For a Markdown document, select its <code>.md</code> or <code>.markdown</code> file to start <a href="#markdown-editing">editing it directly</a>.</p>
-          </div>
-          <div class="usage-block" id="project-zip">
-            <h3>Import a project from ZIP</h3>
-            <ol>
-              <li>Choose <strong>Import ZIP…</strong> on Home, or <strong>ZIP → Import ZIP…</strong> at the top of the editor.</li>
-              <li>Select the project's <code>.zip</code> file under <strong>ZIP file</strong>.</li>
-              <li>Under <strong>Destination parent folder</strong>, enter a folder path or click <strong>Choose a folder</strong>. Enter an unused <strong>New project name</strong>; the app suggests one from the ZIP filename.</li>
-              <li>Check <strong>New project folder</strong>, then choose <strong>Import and open</strong>. The app extracts the source, bibliography, images and other files into that new folder and opens the project.</li>
-            </ol>
-            <figure class="screenshot secondary-shot project-zip-import-shot">
-              <a href="assets/project-zip-import-en.png" aria-label="Open the ZIP import screenshot at full size">
-                <img src="assets/project-zip-import-en.png" width="1600" height="1000" alt="Create a project from ZIP, with a selected ZIP file, destination parent folder, new project name, and Import and open button." loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>Choose the ZIP file and check where the new project will be created.</span><span>Click to view the full screen.</span></figcaption>
-            </figure>
-            <p>Japanese filenames and folders for images or chapters can be included. If the destination already exists, choose another project name. After importing a TeX project, select its main document and <a href="#project-open">set the compiler</a> before compiling.</p>
-          </div>
-          <div class="usage-block" id="project-zip-export">
-            <h3>Download a project ZIP or save it to another folder</h3>
-            <ol>
-              <li>Open the project and choose <strong>ZIP → Download project as ZIP</strong>. The app saves the documents you are editing and creates the archive.</li>
-              <li>Your browser saves <code>&lt;project name&gt;.zip</code> according to its download settings.</li>
-              <li>To choose any destination folder and filename, select <strong>ZIP → Save project ZIP as…</strong> instead. Choose the folder and a name ending in <code>.zip</code> in the Windows or Mac save dialog, then click <strong>Save</strong>. The dialog asks before replacing an existing file.</li>
-            </ol>
-            <figure class="screenshot secondary-shot project-zip-menu-shot">
-              <a href="assets/project-zip-menu-en.png" aria-label="Open the project ZIP menu screenshot at full size">
-                <img src="assets/project-zip-menu-en.png" width="1600" height="1000" alt="The ZIP menu above the editor, offering Import ZIP…, Download project as ZIP, and Save project ZIP as…." loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>Download the project, or use Save project ZIP as… to choose its destination.</span><span>Click to view the full screen.</span></figcaption>
-            </figure>
-            <p>Each recent project on Home also has a <strong>ZIP</strong> menu with both export actions. For the current project, the app saves edited documents first. For another project, it exports the files saved in that folder. You can continue editing the current project after the export.</p>
-            <figure class="screenshot secondary-shot project-home-zip-shot">
-              <a href="assets/project-home-zip-en.png" aria-label="Open the Home project ZIP menu screenshot at full size">
-                <picture>
-                  <source media="(max-width: 1000px)" srcset="assets/project-home-zip-en-narrow.png" width="390" height="844">
-                  <img src="assets/project-home-zip-en.png" width="1600" height="1000" alt="A recent project's ZIP menu on Home, with Download project as ZIP and Save project ZIP as… available." loading="lazy" decoding="async">
-                </picture>
-              </a>
-              <figcaption><span>Use ZIP beside a recent project to download it or choose a destination.</span><span>Click to view the full screen.</span></figcaption>
-            </figure>
-            <p>The file-list context menu offers both ZIP actions too. The archive includes the project's relative folders, bibliography, images, fonts, custom <code>.sty</code> and <code>.cls</code> files, and <code>latexmkrc</code>. PDF figures and files used as inputs, including <code>.aux</code>, <code>.bbl</code> and <code>.ist</code>, are included. The app's cache, Git metadata, and compilation logs and intermediate files associated with TeX documents are omitted.</p>
-            <p>To open the result on Overleaf, choose <strong>New project → Existing project (.zip)</strong> and select the ZIP. Choose the main document and compiler required by the project. See <a href="https://docs.overleaf.com/managing-projects-and-files/uploading-a-project">Overleaf's upload guide</a>.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Manage projects from Home</h3>
-            <p>Click the <strong>TeX logo</strong> to open Home. The list shows the current and recent projects with their full folder paths. Each project has a <strong>ZIP</strong> menu for downloading an archive or choosing where to save it. <strong>Return to editing</strong> resumes the same workspace, including unsaved text, open tabs, and cursor positions.</p>
-            <p>Opening Home or returning to the browser window checks the folders again. Missing or unreadable locations show an explanation and <strong>Check again</strong>. Choose a moved project's new folder from the project picker. For another project, <strong>Remove from recent</strong> removes the entry while its files, settings, and drafts stay on your computer. If the current folder is unavailable, you can continue editing and recording drafts; saving and compilation resume when it is available again. Saved PDF previews remain readable.</p>
-            <p>Choose <strong>Delete…</strong> for a project to review its files, folders, hidden items, and saved drafts. Check the acknowledgment and enter the exact folder name, then choose <strong>Delete project</strong> to delete the folder and its contents from your computer.</p>
-            <p>If files or drafts change after the review, the app asks you to review the updated list. Deletion also removes the project's recent entry, saved drafts, editing session, and saved PDF previews.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Return to the editor and finish a session</h3>
-            <p>The local app keeps running when its browser tab sleeps, is discarded, or closes. Returning to the tab reconnects to the same local address. Launching the same version again opens the existing editor.</p>
-            <p>To finish, choose <strong>Quit</strong> in the app and follow the save prompt. This stops the local app and its background work.</p>
-            <p class="small-note" style="margin-top: 1.2rem;">The Microsoft Store installation adds the app to the Windows Start menu. The Windows ZIP edition creates Start menu and desktop shortcuts on its first launch. The app's Settings can also create them. On Mac, open the app from Applications or Spotlight.</p>
-          </div>
-          <div class="usage-block" id="browser-restore">
-            <h3>Restore the editor after restarting your computer</h3>
-            <p><strong>Start at login is enabled by default.</strong> The app remembers its local address and starts in the background when you sign in, so restored browser tabs can reconnect.</p>
-            <ol>
-              <li>Open <strong>Settings → Start at login</strong>.</li>
-              <li>Choose <strong>Disable</strong> to turn it off, or <strong>Enable start at login</strong> to turn it back on. Use <strong>Open system startup settings…</strong> when needed.</li>
-              <li>After restarting your computer, restore your previous browser tabs. If the browser opens first, select <strong>Start the app and reconnect</strong> on the waiting page and approve the browser prompt. The tab reconnects to the same edition. For a Windows ZIP installation, run the updated executable once to register it. If other editor tabs are connected, Quit lets you close just this tab. After quitting the whole app, select Reconnect in a remaining tab to start it again. Before closing an offline tab, you can download any unsaved manuscripts.</li>
-            </ol>
-            <figure class="screenshot"><a href="assets/bookmarked-waiting-en.png"><img loading="lazy" width="1400" height="840" src="assets/bookmarked-waiting-en.png" alt="The bookmarked waiting page offers to start the local app."></a></figure>
-            <figure class="screenshot"><a href="assets/close-tabs-en.png"><img loading="lazy" width="1400" height="840" src="assets/close-tabs-en.png" alt="When two tabs are open, Quit lets you close the current tab or the whole application."></a></figure>
-            <p>Start at login runs the app in the background without opening another browser tab. <strong>Disable</strong> turns it off for later logins. You can also open the app yourself before returning to a restored tab.</p>
-            <p>After updating from v0.1.14 or earlier, open the new app once and use the newly opened tab for future restores. Your project and its recorded tabs and editing positions return.</p>
-          </div>
-        </section>
-
-        <section id="editing" aria-labelledby="editing-title">
-          <h2 id="editing-title">Editing and preview</h2>
-          <p>Files open in tabs. When the preview is showing a PDF, compiling an independent TeX document switches it to that document's PDF. Switching between TeX tabs alone leaves the last compiled PDF visible. For a chapter included by another file, use the default main document or a <code>% !TeX root = ../main.tex</code> comment.</p>
-          <p>Use a mouse wheel, a horizontal trackpad gesture, or touch to move through a long tab strip. <strong>Close all tabs</strong> above the editor clears the strip and offers <strong>Save</strong>, <strong>Discard</strong>, or <strong>Cancel</strong> for unsaved edits. The next session restores your chosen tabs and order, including a strip with no open tabs.</p>
-          <p>Right-click inside a TeX or Markdown document to insert at that position, or within selected text to use that selection. TeX offers images and tables; Markdown also offers a new page, a link, math, and a code block in both Visual editing and Source. Press <span class="shortcut"><kbd>Shift</kbd> + <kbd>F10</kbd></span> or the context-menu key to open the tools at the cursor. <kbd>Shift</kbd> + right-click opens the browser's standard menu for copying, pasting, and other actions.</p>
-          <p>In <strong>Outline</strong>, choose <strong>Current file</strong> for the headings in the active tab. For a split TeX manuscript, choose <strong>Whole document</strong> to include headings from <code>\input</code> and <code>\include</code> files in reading order. Click a heading to open that file at its source line. Use the arrows to expand or collapse sections.</p>
-          <p>Drag the right edge of the files and outline sidebar, the divider between the editor and preview, or the top edge of the log to adjust the space you use. You can also focus a divider and use the arrow keys, or double-click it to restore its default position. Your chosen widths and log height are saved for the next launch.</p>
-          <p><strong>Show preview / Hide preview</strong> opens or closes the preview. Closing it gives the editor the available width; reopening it restores the previous divider position. The preview starts closed for visual Markdown editing and open for Markdown source and TeX. Manual changes are remembered for each mode.</p>
-          <p>In <strong>Settings → Appearance</strong>, choose system, light, or dark mode, then select from seven color schemes, eight accent colors, and ten editor fonts. The first launch uses <strong>Dark</strong> mode, the Gray color scheme, a Blue accent, and the Consolas font. An appearance you previously saved is used when available. For a black background, choose <strong>Dark</strong> mode and the <strong>Black</strong> color scheme. System mode follows your computer's light/dark preference; another monospace font is used when the chosen font is unavailable.</p>
-          <p>Set the background, text, and accent colors with a color picker or hexadecimal code. Light and dark modes save their colors independently. Clear a code, or choose <strong>Use the color scheme for this mode</strong>, to return to the selected scheme. Changes appear immediately: choose <strong>Save appearance</strong> to use them next time, or <strong>Cancel</strong> to return to the previous appearance.</p>
-          <p>Notifications and floating menus use their own backgrounds, borders, and shadows. Text, secondary labels, and highlighted items adjust to light and dark modes and custom colors, so messages remain readable over the document.</p>
-
-          <div class="usage-block">
-            <h3>Manage files and edit code</h3>
-            <p>Below <strong>Find files</strong>, choose names in ascending or descending order, modification dates with newest or oldest first, or a manual order. Name and date sorting put folders first at each level; filtering uses the selected order. Dates come from the operating system for each file and folder. Saving updates the list immediately, and refreshing it or returning to the tab reads changes from other apps. Your choice is saved for the next launch. Hover over an entry to see its path and modification date.</p>
-            <p>Drag an entry between other entries to switch to <strong>Manual order</strong> and arrange the list, or use <span class="shortcut"><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></span> on the focused entry. Drop onto the center of a folder to move it there. Open tabs and unsaved edits follow the new path; an existing name at the destination stops the move. Choose name or date sorting to return to that order.</p>
-            <p>Right-click a file, a folder, or an empty area in the file list to create a file or folder at that location. The menu also offers copying paths, renaming, and <strong>Delete…</strong>. From the keyboard, focus the entry and press <span class="shortcut"><kbd>Shift</kbd> + <kbd>F10</kbd></span> or the context-menu key. Use <kbd>F2</kbd> to rename and <kbd>Delete</kbd> to open the deletion confirmation. For a folder, review its contents and unsaved documents before deleting the folder and its contents.</p>
-            <p>Right-click a file and choose <strong>Download</strong> to save it according to your browser’s download settings. Choose <strong>Save as…</strong> to select any folder and filename in the standard Windows or Mac save dialog; an existing file prompts for confirmation before it is replaced. Both actions export the current text, including unsaved edits, so you can continue editing the original project file.</p>
-            <p>Choose <strong>Add files from your computer…</strong> from the toolbar beside <strong>＋</strong> or from the context menu. Select one or more files, choose the destination project folder, and review any existing names: replace the file, add it under another name, or skip it. Files are copied from their original locations, with a limit of <strong>128 MiB per file</strong>. Before replacing a file that has an open tab or saved drafts, close the tab or review those drafts. The new-file dialog also accepts a project-relative path.</p>
-            <p>Renaming updates the open tabs and their unsaved text. After a rename, update any links to that path in your documents.</p>
-            <p>Regular refreshes and returning to the browser window also check open documents. A document without unsaved edits loads changes from disk; a document being edited offers a comparison. If another app deletes a file, its open text and draft remain available, and the comparison dialog lets you confirm creating it again from the editor's contents.</p>
-            <p><strong>Create a copy…</strong> in the context menu copies a file or folder to a project path you review. It uses the contents saved on disk, and the original tabs remain available with their unsaved text. Choose another name or folder if the destination exists.</p>
-            <p>In <strong>Add a file</strong>, use <strong>Starting content</strong> to choose <strong>Empty file</strong> or a built-in or custom template. For a template, select one text file under <strong>File in the template</strong>, preview its contents, and choose <strong>Create</strong>. The initial destination is the folder used to open the context menu; you can change the project-relative path. To create a new project with all the template's files, use <strong>Create from a template</strong> on Home.</p>
-            <p>Python, JavaScript/TypeScript, C/C++, Java, Kotlin, C#, Go, Rust, R, Ruby, shell, PowerShell, HTML, CSS, XML, SQL, JSON, YAML, TOML, and Lua files have syntax highlighting. Other supported text files open as plain text; notebooks with the <code>.ipynb</code> extension open as JSON. Use the same saving, search, drafts, and history tools while editing these files.</p>
-          </div>
-
-          <div class="usage-block">
-            <h3>Complete TeX and fold sections</h3>
-            <p>Type <code>\b</code> and accept <code>\begin</code>, then type <code>i</code> inside its braces to choose an <code>itemize</code> block. Completion inserts the item and its matching ending. Press <kbd>Enter</kbd> to accept a candidate and <span class="shortcut"><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></span> to move between inserted fields. Citation keys and labels also appear in the list; read the title, authors and file location beside or below it.</p>
-            <p>In <strong>Settings</strong>, use <strong>Enable TeX completion</strong> and <strong>Show suggestions while typing</strong> to choose when suggestions appear. With automatic suggestions off, <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Space</kbd></span> still opens the list.</p>
-            <p>Click an arrow beside the line numbers to fold a section or environment. Markdown headings and code blocks can also be folded in Source mode. Use <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>[</kbd> / <kbd>]</kbd></span> on Windows, or <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Alt</kbd> + <kbd>[</kbd> / <kbd>]</kbd></span> on Mac, to fold or unfold at the cursor.</p>
-          </div>
-
-          <div class="usage-block">
-            <h3>Read the PDF and move to the source</h3>
-            <p><strong>Compiled PDFs</strong> in the file list shows the latest successful result for each TeX document, with its actual PDF name and the TeX path. Select an entry to open it in the preview while keeping the manuscript tabs in place. Its context menu offers <strong>Open</strong>, <strong>Download</strong>, <strong>Save as…</strong>, <strong>Copy into project…</strong>, and <strong>Delete…</strong>. Download and Save as… work the same way as they do for files in the project. The list returns when you reopen the project, and a failed compilation leaves the previous successful PDF available.</p>
-            <p><strong>Delete…</strong> shows the PDF name, its TeX document, and the files to remove. Confirm to delete that document's build output, auxiliary files, and cached results from earlier builds. Source files and ordinary PDF copies stay in place. Deleting the displayed result opens the newest remaining PDF, or clears the preview when the list is empty. Compiling again creates a new result.</p>
-            <p>Scroll continuously through pages, select PDF text and search. The <strong>＋</strong> / <strong>−</strong> buttons and zoom selector use the PDF position at the center of the preview; <kbd>Ctrl</kbd> + wheel and pinch zoom around the pointer or gesture position. SyncTeX connects the PDF to the source used to compile it.</p>
-            <dl class="shortcut-list">
-              <div><dt>PDF → source</dt><dd>Double-click text in the PDF to open its corresponding source line.</dd></div>
-              <div><dt>Source → PDF</dt><dd><kbd>Ctrl</kbd> + click a source line on Windows, or <kbd>Cmd</kbd> + click on Mac.</dd></div>
-              <div><dt>Source text size</dt><dd>Use <kbd>Ctrl</kbd> + wheel over the editor, pinch, or change the font size in Settings.</dd></div>
-            </dl>
-            <p>Use the <strong>← / →</strong> buttons above the editor or preview to go back and forward through visited locations. After following a citation or section link within the PDF, <strong>←</strong> returns to the page and position you were reading.</p>
-            <p>The toolbar stays on one row. <strong>Back</strong>, <strong>Forward</strong>, <strong>＋</strong>, <strong>−</strong>, <strong>Download</strong>, and the page-number field stay visible at every preview width. The <strong>… (PDF actions)</strong> menu is always available and shows the PDF's file name and, for a compiled preview, the project-relative path of its TeX document and its update status. Choose <strong>Save as…</strong> in this menu to select a destination folder and filename. As the preview narrows, the zoom selector, dark view, search, preview type, and previous/next page buttons move into that menu.</p>
-            <p>Hover over a PDF citation link, or focus it with <kbd>Tab</kbd>, to read the title, author, and year from the project's <code>.bib</code> files. Hyperref, natbib, and biblatex citation links work in the compiled preview and in PDF files opened from the file list. Click the link to follow the citation, or press <kbd>Esc</kbd> to close its details.</p>
-            <p>Choose <strong>Dark PDF view</strong> to change the PDF colors on screen, including figures and photographs. Saved PDFs use their original colors.</p>
-          </div>
-
-          <div class="usage-block" id="markdown-editing">
-            <h3>Edit Markdown directly or work in its source</h3>
-            <p>Opening a <code>.md</code> or <code>.markdown</code> file starts in <strong>Visual editing</strong>. Edit rendered headings, paragraphs, lists, table cells, and code; tick task checkboxes; or select an equation to edit its TeX. The result is saved as Markdown.</p>
-            <figure class="screenshot secondary-shot">
-              <a href="assets/editor-markdown-light.png" aria-label="Open the Markdown visual editor screenshot at full size">
-                <img src="assets/editor-markdown-light.png" width="1600" height="1000" alt="Markdown being edited directly in light mode, with headings, equations, task checkboxes and a table in the document." loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>Edit Markdown directly, with equations, task lists and tables in the document.</span><span>Click to view at full size.</span></figcaption>
-            </figure>
-            <p>Choose <strong>Visual editing / Source</strong> above the document to switch to the Markdown notation. Both modes share saving, autosave, drafts, and Undo. Switching modes leaves the text unchanged; visual edits rewrite the affected blocks and keep the original Markdown of the other blocks. Each pane remembers its mode, so the same document can be shown visually and as source side by side.</p>
-            <p>Use the formatting toolbar in either mode for headings, bold, italics, strikethrough, lists, quotes, inline code, links, and code blocks. In Visual editing, the buttons show the formatting at the cursor, including formatting selected before typing. They also indicate when only part of a selection has a particular format, and update as you move the cursor or use keyboard shortcuts. Japanese italics and strikethrough display in both Visual editing and the Markdown preview.</p>
-            <p>The <strong>∑ (Insert math)</strong> button opens a dialog in both modes. Choose <strong>Inline math</strong> or <strong>Display math</strong>, enter TeX, and check the rendered equation and <strong>Markdown to insert</strong>. Inline math offers GitHub's <code class="notation">$`…`$</code>, <code class="notation">$…$</code>, and <code class="notation">\(…\)</code>; the initial choice is the GitHub notation. Display math uses <code class="notation">$$</code>. In a table cell in Visual editing, use inline math. The dialog remembers your chosen form while the editor is open.</p>
-            <p>In Visual editing, you can also type an inline equation with any of those three forms. Entering the closing delimiter renders the equation, and the saved Markdown uses the form you typed. Type <code class="notation">---</code> in its own paragraph, then press <kbd>Enter</kbd> or a space to insert a horizontal rule. Equations and formatting work next to Japanese text; text in code and escaped delimiters stays as written. These edits work with Undo and Redo.</p>
-            <p>Icon buttons for <strong>Insert an image</strong>, <strong>Insert a table</strong>, and <strong>New Markdown page</strong> open their dialogs directly; hover over an icon to see its name. Visual editing also lets you add or remove table rows and columns.</p>
-            <p>Pinch over the document or use <kbd>Ctrl</kbd> + wheel (<kbd>Cmd</kbd> + wheel on Mac also works) to resize its text in Visual editing. The 8–40 px setting is shared with Source, updates both panes, and is saved for the next session.</p>
-            <p>Open <strong>Show preview</strong> when you want another view beside the document. Set it to <strong>PDF</strong> to read the compiled paper while editing notes, <strong>Markdown</strong> to keep your notes visible, or <strong>Auto</strong> to follow the file being edited. In visual editing, use <kbd>Ctrl</kbd> + click on Windows or <kbd>Cmd</kbd> + click on Mac to follow a link.</p>
-            <p>In Source mode, use that same click shortcut, or the navigation button above the editor, to move to the corresponding preview passage. Double-click a paragraph or heading in the preview to return to its source line. <strong>Sync scrolling</strong> in the Markdown preview toolbar links scrolling in both directions; it starts enabled and saves your choice for future sessions.</p>
-            <p>Choose the <strong>New Markdown page</strong> icon or <strong>Editing tools → New Markdown page</strong> to add another page. Enter its title and a path in an existing project folder, review the relative link, and choose whether to open the new page. The file starts with its title as a heading, and the link replaces the current selection. Undo in the original document removes the inserted link; the new page remains in the project.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Save Markdown as PDF and extract PDF text</h3>
-            <p>Open <strong>Editing tools → Save Markdown as PDF</strong> to review the current Markdown, including unsaved edits, mathematics, tables, and project images. Choose <strong>Print / Save as PDF</strong>, then select the browser's PDF destination. Markdown export works without TeX Live.</p>
-            <p>To extract text, display a compiled PDF or open a PDF from the file list, then choose <strong>Editing tools → Convert PDF to text</strong>. Review the text and choose <strong>Download TXT</strong>. Progress is shown while reading the pages, and you can cancel the operation. The preview shows the first 20,000 characters; the download contains all extracted text, up to 16 MiB.</p>
-            <p class="small-note">Text follows the PDF's page order. Scanned images require OCR. Columns, equations, and font mappings in the PDF can affect the resulting text and its order.</p>
-          </div>
-          <p style="margin-top: 1.5rem;">Search accepts pasted text across multiple lines. Autosave, local drafts, light and dark themes, and a saved place in each document support everyday editing. See the <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md#edit-documents">editing guide</a> for shortcuts and details.</p>
-        </section>
-
-        <section id="writing" aria-labelledby="writing-title">
-          <h2 id="writing-title">Search, compare and reuse</h2>
-          <p>Under <strong>Find and replace</strong> above the editor, choose <strong>Current file</strong> or <strong>Entire project</strong>. Open <strong>Editing tools</strong> for references, history, images, tables, templates, Markdown pages, and document export.</p>
-          <div class="usage-block">
-            <h3>Search the whole project and follow references</h3>
-            <p><strong>Entire project</strong> searches the text in project files, including unsaved edits in open tabs. Use <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span> on Windows or <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span> on Mac. Review the before-and-after text, select the matches to replace, and apply the changes. Selecting a result opens its source location.</p>
-            <p><strong>Editing tools → References and citations</strong> lists citation keys and labels with their definitions and uses. Search by key, title or author, jump to a location, or enter a new key and preview its changes before saving. The tool handles standard TeX citation and reference commands.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Keep two documents open and revisit earlier drafts</h3>
-            <p>Choose <strong>Open two source editors</strong> above the tabs, then select a document for each pane. The panes have their own cursor, scroll position, and Markdown editing mode; edits to the same document appear in both. Drag the divider to adjust their widths. Drag tabs to reorder them. Open tabs, their order and the editor layout are restored when you reopen the project.</p>
-            <p><strong>Editing tools → Document history</strong> compares an earlier version with the current text. Select several passages and restore them together; the resulting edit supports Undo. You can also name and record the current text before a larger revision. Select unwanted versions and review their names and dates before deleting them. Both lists show the selection count and support select-all and <kbd>Shift</kbd>-click.</p>
-            <p class="small-note">History is compressed and stored on your computer. The default limits are 30 days and 50 MiB in total, with up to 50 versions per file. Automatic records are at least a minute apart, and documents over 2 MiB are excluded. Change the days and capacity, or stop new records, under <strong>History settings</strong>.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Insert images and tables</h3>
-            <p>Paste or drop an image into the editor, or choose <strong>Editing tools → Insert an image</strong>. Check its destination and caption before importing. PNG, JPEG and PDF files up to 8 MiB are supported. An existing filename gets a new numbered name, and the inserted TeX or Markdown uses a path relative to the source document. TeX figures also have label and width fields.</p>
-            <p><strong>Insert a table</strong> accepts tab- or comma-delimited text copied from a spreadsheet, including quoted cells and line breaks. You can instead choose the row and column counts to create a new table. Edit the preview cells and choose TeX or Markdown before inserting the source.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Start from a template you can customize</h3>
-            <p>Choose <strong>Create from a template</strong> on Home or <strong>Editing tools → Manage templates</strong> in a project. The built-in choices are a Japanese LuaLaTeX document, an English article, Beamer slides and Markdown notes. A new project is created in a new folder.</p>
-            <p>To reuse your own setup, open its project, choose the source files and images to include, and save it as a template. Templates have editable names and descriptions, and can be deleted when you no longer need them. Generated PDFs, compilation files and edit history are omitted. You can register up to 20 templates, each with up to 200 files and 32 MiB of content.</p>
-          </div>
-          <div class="usage-block">
-            <h3>Read compilation errors and warnings by type</h3>
-            <p><strong>Errors and warnings</strong> opens first. Errors appear above warnings, with guidance for common TeX failures. Choose <strong>Expand</strong> to use the full workspace or <strong>Raw log</strong> to inspect the original compiler output.</p>
-            <p>Open the log to filter errors, unresolved references, citations, overfull or underfull boxes, and other warnings. When a source location is available, select it to open the corresponding line. Items without a location in the project open the corresponding line of the raw log. For a missing file, you can copy the relative path of a matching file already in the project. Engine and package errors can take you to the relevant settings.</p>
-            <figure class="screenshot"><a href="assets/compile-issues-v023-en.png"><img loading="lazy" width="1400" height="840" src="assets/compile-issues-v023-en.png" alt="Expanded compilation diagnostics showing source lines, a missing reference, and a font substitution."></a></figure>
-          </div>
-        </section>
-
-        <section id="updates" aria-labelledby="updates-title">
-          <h2 id="updates-title">Updates and help</h2>
-          <p>Click the app's <strong>? (Help)</strong> button or press <kbd>F1</kbd> for the user guide, keyboard shortcuts, release notes, and troubleshooting steps. Help also opens the compilation log, Settings, and the update page for your edition.</p>
-          <div class="usage-block" id="application-updates">
-            <h3>Update the app</h3>
-            <p><strong>Automatic app updates are enabled by default.</strong> The app checks after startup and downloads new versions in the background. It waits for saved documents, completed compilation and TeX operations, and a pause in activity across all open editors before updating and restarting. Your browser tabs reconnect to the updated app.</p>
-            <ol>
-              <li>Open <strong>Settings → App updates</strong> to see the current version, update status and release notes. Choose <strong>Check now</strong> to check immediately.</li>
-              <li>When an update is ready, choose <strong>Save, update and restart</strong> to apply it. Choose <strong>Update in one hour</strong> in the notification if you want to postpone it.</li>
-              <li>You can change the automatic update setting in the same section. With it disabled, <strong>Check now</strong> still checks for and downloads an update.</li>
-            </ol>
-            <p>The Microsoft Store edition receives versions available from the Store after review and publication, following Windows update settings and connection conditions. The Windows ZIP and macOS editions download and verify updates through their included updaters.</p>
-            <p>For a ZIP installation of v0.1.16 or earlier, install a version with automatic updates once from <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">GitHub Releases</a>. On Windows, extract the ZIP and run its <code>.exe</code>, then follow the prompt to save your work and exit the older version. On Mac, save your work, quit the app and replace the copy in Applications. The app checks for later updates.</p>
-          </div>
-          <p>App updates use the same settings and drafts for each edition. The first Store launch copies valid settings and drafts from an existing Windows ZIP installation. Your documents stay in their project folders.</p>
-          <p>Use the app's <strong>Quit</strong> action to finish a session. Closing browser tabs leaves the local app running so you can reopen the editor later.</p>
-          <p>For a problem or suggestion, choose <strong>Open GitHub Issues</strong> in Help. Under <strong>About the app</strong>, use <strong>Copy environment information</strong> to copy the app version, operating system, architecture, edition, and available TeX programs. Include the steps to reproduce a problem; a short log excerpt or a small sample project can help explain a compilation problem.</p>
-          <div class="usage-block" id="settings-reset">
-            <h3>Reset settings and remembered information</h3>
-            <p>Open <strong>Settings</strong> and scroll to <strong>Information saved by the app</strong> near the bottom. Choose <strong>Reset settings and remembered information…</strong> to review the available items, file counts and sizes.</p>
-            <p><strong>Settings and remembered actions</strong> resets appearance, editing preferences, recent projects, tabs, editing positions and the selected TeX installation, and enables start at login. You can also select <strong>Unsaved drafts</strong>, <strong>Edit history</strong>, <strong>Your templates</strong>, or the <strong>PDF and SyncTeX cache</strong>. Review these choices, select the confirmation checkbox, then choose <strong>Reset selected information</strong>.</p>
-            <p>If you have unsaved text, the app offers the relevant save or draft options before proceeding. Project files and installed TeX remain on your computer. The app reloads after the reset; open your project and select the TeX environment again when needed. To remove TeX itself, use the environment removal action in <a href="#tex-packages">Manage TeX…</a>.</p>
-          </div>
-          <ul class="reading-links">
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">Downloads and release notes</a></li>
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Report an issue</a></li>
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md">Full README</a></li>
-          </ul>
-        </section>
-      </div>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>Local TeX Web Editor · Free and open source</p>
-      <nav class="footer-links" aria-label="Project links">
-        <a href="privacy/">Privacy policy</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">Source on GitHub</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/LICENSE">MIT license</a>
-        <a href="#main">Back to top ↑</a>
-      </nav>
-    </div>
-  </footer>
-</body>
+    </footer>
+  </body>
 </html>

@@ -1,511 +1,499 @@
 <!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Local TeX Web Editor — TeX / Markdown / テキストをブラウザで編集</title>
-  <meta name="description" content="Windows と macOS で使える完全無料の TeX / Markdown / テキストエディタ．小さな本体と普段のブラウザで動き，アプリから TeX を導入して，PC で原稿をコンパイルできます．">
-  <meta name="theme-color" content="#f7f8f5">
-  <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/">
-  <link rel="alternate" hreflang="en" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <link rel="alternate" hreflang="ja" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/">
-  <link rel="alternate" hreflang="x-default" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Local TeX Web Editor">
-  <meta property="og:title" content="Local TeX Web Editor">
-  <meta property="og:description" content="TeX，Markdown，テキストを普段のブラウザで編集．全機能が無料で，アプリ内購入や有料アップグレードはありません．アプリから TeX を導入し，自分の PC でコンパイルできます．">
-  <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/">
-  <meta property="og:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="Local TeX Web Editor のアイコンとアプリ名，TeX の編集画面と PDF のプレビュー">
-  <meta property="og:locale" content="ja_JP">
-  <meta property="og:locale:alternate" content="en_US">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Local TeX Web Editor">
-  <meta name="twitter:description" content="TeX，Markdown，テキストを普段のブラウザで編集．全機能が無料で，アプリ内購入や有料アップグレードはありません．アプリから TeX を導入し，自分の PC でコンパイルできます．">
-  <meta name="twitter:image" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png">
-  <meta name="twitter:image:alt" content="Local TeX Web Editor のアイコンとアプリ名，TeX の編集画面と PDF のプレビュー">
-  <link rel="icon" href="../assets/app-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../styles.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">本文へ移動</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./" aria-label="Local TeX Web Editor のトップ">
-        <img src="../assets/app-icon.svg" alt="" width="32" height="32">
-        <span>Local TeX Web Editor</span>
-      </a>
-      <nav class="header-nav" aria-label="メインナビゲーション">
-        <a href="#get-started">使い始める</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
-        <div class="languages" aria-label="言語">
-          <a href="../" lang="en" hreflang="en">EN</a>
-          <a href="./" lang="ja" aria-current="page">日本語</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Local TeX Web Editor</title>
+    <meta
+      name="description"
+      content="PC 上の文書やコードをブラウザで編集し，TeX を手元で時間制限なく組版できる無料のエディタ．Windows と macOS に対応．"
+    />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/" />
+    <link rel="alternate" hreflang="ja" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/" />
+    <link rel="alternate" hreflang="en" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/" />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="PC 上の文書やコードをブラウザで編集し，TeX を手元で時間制限なく組版できる無料のエディタ．Windows と macOS に対応．"
+    />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="原稿と PDF を並べた編集画面" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body class="home-page">
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="メニュー"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">メニュー</span>
+          </button>
         </div>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main" class="wrap">
-    <section class="intro" aria-labelledby="app-title">
-      <div class="intro-grid">
-        <div class="intro-copy">
-          <h1 id="app-title">Local TeX Web Editor</h1>
-          <p>TeX，Markdown，テキストを普段のブラウザで編集できる，完全無料のエディタです．原稿と PDF を並べて確認したり，Markdown の本文を直接編集したり，同じアプリでメモやテキストファイルを扱えます．</p>
-          <p class="local-note">アプリを起動すると <code>localhost</code> のページが開きます．原稿は PC のプロジェクトフォルダーへ保存します．</p>
+        <nav id="site-nav" aria-label="メニュー">
+          <a href="#features">機能</a><a href="/Local-TeX-Web-Editor/ja/#guides">使い方</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/ja/#download">ダウンロード</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="ダークモード"
+            aria-pressed="false"
+            title="ダークモード"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">ダークモード</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/" lang="en">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/" lang="ja" aria-current="page">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div class="hero-text">
+            <h1 id="app-title">Local TeX Web Editor</h1>
+            <p class="desktop-intro">
+              PC 上の文書やコードを普段のブラウザで編集する，無料のローカルエディタです．TeX
+              原稿は手元で時間制限なく組版し，隣の PDF を読みながら推敲できます．Markdown
+              のノートでは，表や数式を表示したまま書き進められます．
+            </p>
+            <p class="mobile-intro">
+              手元の文書やコードをブラウザで編集できる，Windows・macOS 用の無料エディタです．TeX 原稿は PC
+              で時間制限なく組版できます．
+            </p>
+            <details class="download-choices" id="download" open>
+              <summary>Windows・macOS 版をダウンロード</summary>
+              <div class="platform-downloads">
+                <a class="download store" href="https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&amp;gl=JP"
+                  ><span>Microsoft Store</span><small>Windows x64 版を入手</small></a
+                ><a
+                  class="download"
+                  href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-macos-universal.zip"
+                  ><span>macOS 版</span><small>Apple Silicon / Intel</small></a
+                >
+              </div>
+              <div class="secondary-download">
+                <a
+                  class="download"
+                  href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-windows-x64.zip"
+                  ><span>Windows 版を ZIP で入手</span><small>x64</small></a
+                >
+              </div>
+              <p class="release-note">
+                <span class="version-badge">v0.1.24</span> ·
+                <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.24"
+                  >変更内容</a
+                >
+                · <a href="/Local-TeX-Web-Editor/ja/guide/start/#requirements">動作環境と容量</a>
+              </p>
+            </details>
+          </div>
+          <div class="demo">
+            <div class="demo-controls" hidden>
+              <label for="example-select">画面例</label>
+              <select id="example-select">
+                <option
+                  value="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  data-caption="PDF の本文をダブルクリックすると，原稿の対応する行が開きます．"
+                >
+                  原稿と PDF
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  data-caption="見出し，数式，表を表示したままノートを編集できます．記法を直すときはソース表示に切り替えます．"
+                >
+                  Markdown の直接編集
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/source-editors-ja.png"
+                  data-caption="計算に使うスクリプトと論文の本文を並べた例．表示中の PDF もそのまま参照できます．"
+                >
+                  二つのファイルを並べて編集
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/pdf-reference-ja.png"
+                  data-caption="PDF の引用にカーソルを合わせると，読んでいたページに論文の題名と著者が表示されます．"
+                >
+                  引用した文献の確認
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/project-search-ja.png"
+                  data-caption="改行を含む数式を二つの原稿から検索し，変更前後を見て置換する箇所を選んでいます．"
+                >
+                  プロジェクト全体の検索・置換
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png"
+                  data-caption="コマンドの綴りを間違えた例．ログで対処を読み，該当行を開いて修正できます．"
+                >
+                  エラーの対処と原稿の行
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/edit-history-ja.png"
+                  data-caption="名前を付けた版と編集中の本文を比較し，戻したい変更箇所を選んでいます．"
+                >
+                  以前の版との比較
+                </option>
+                <option
+                  value="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                  data-caption="新しく導入する TeX とパッケージをアプリ上で確認できます．既存の環境も設定から選べます．"
+                >
+                  TeX の導入
+                </option>
+              </select>
+              <div class="demo-navigation">
+                <button id="example-previous" type="button">前へ</button
+                ><button id="example-next" type="button">次へ</button>
+              </div>
+            </div>
+            <figure class="demo-panel">
+              <a id="example-original" href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                ><img
+                  id="example-image"
+                  width="1600"
+                  height="1000"
+                  fetchpriority="high"
+                  decoding="async"
+                  src="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  alt="原稿と PDF"
+              /></a>
+              <figcaption>
+                <span id="example-caption" aria-live="polite"
+                  >PDF の本文をダブルクリックすると，原稿の対応する行が開きます．</span
+                >
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
         </div>
-        <div class="download-options" aria-label="アプリのインストール・ダウンロード">
-          <a class="download download-store" href="https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&amp;gl=JP">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 4.4 10.7 3v8.2H2zm9.7-1.6L22 1.2v10H11.7zM2 12.3h8.7v8.2L2 19.1zm9.7 0H22v10l-10.3-1.6z"/></svg>
-            <span><span class="download-label">Microsoft Store で入手</span><small>Windows x64 · 無料 · Store で更新</small></span>
-            <span class="download-arrow" aria-hidden="true">↗</span>
-          </a>
-          <a class="download" href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-windows-x64.zip">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 4.4 10.7 3v8.2H2zm9.7-1.6L22 1.2v10H11.7zM2 12.3h8.7v8.2L2 19.1zm9.7 0H22v10l-10.3-1.6z"/></svg>
-            <span><span class="download-label">Windows の ZIP を入手</span><small>v0.1.23 · x64 · ZIP</small></span>
-            <span class="download-arrow" aria-hidden="true">↓</span>
-          </a>
-          <a class="download" href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-macos-universal.zip">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="1.4"/><path d="M8 21h8M12 16v5M3 12.5h18"/></svg>
-            <span><span class="download-label">macOS 版をダウンロード</span><small>v0.1.23 · Apple Silicon + Intel · ZIP</small></span>
-            <span class="download-arrow" aria-hidden="true">↓</span>
-          </a>
-          <p class="release-note"><span class="version-badge">v0.1.23</span> <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">変更内容とダウンロード</a></p>
-          <p class="store-release-note">上のボタンから v0.1.23 の ZIP をダウンロードできます．Store 版は Microsoft Store から更新できます．</p>
+      </section>
+      <section id="features" class="product-section wrap">
+        <h2>ブラウザで書き，手元で組版する</h2>
+        <div class="feature-lead">
+          <div>
+            <p>
+              図や文献の多い論文では，コンパイルに時間がかかることがあります．このエディタは PC の TeX
+              を使うため，アカウント登録やプランごとの時間制限を気にせず，手元のファイルで組版を続けられます．必要なパッケージを導入済みなら，オフラインでも執筆・組版できます．
+            </p>
+            <p>
+              既存の TeX Live や MacTeX，原稿に付属する <code>latexmkrc</code> を使えます．TeX
+              が入っていない場合は，アプリから
+              TinyTeX，日本語の組版に必要なフォント，文献処理のツールを導入できます．
+            </p>
+            <p><a href="/Local-TeX-Web-Editor/ja/guide/start/#tex-install">TeX の準備と最初の組版</a></p>
+          </div>
+          <figure class="feature-example">
+            <a href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+              ><span
+                class="detail-clip"
+                style="--area: 1070/685; --scale: 149.533%; --left: -27.57%; --top: -19.708%"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
+                  alt="導入するエンジンとパッケージを確認してからインストールできます．" /></span
+            ></a>
+            <figcaption>
+              導入するエンジンとパッケージを確認してからインストールできます．
+              <a class="image-link" href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png">原寸で見る</a>
+            </figcaption>
+          </figure>
         </div>
+      </section>
+      <section id="editing-workflow" class="product-section wrap">
+        <h2>PDF を読みながら原稿を直す</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>引用と数式の参照</h3>
+            <p>
+              引用にカーソルを合わせると文献の題名と著者を読めます．式番号，定理，仮定，図表，節のリンクでは参照先付近を表示します．PDF
+              をダブルクリックすれば原稿の行へ戻れます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/equation-preview-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="752"
+                  height="308"
+                  src="/Local-TeX-Web-Editor/assets/equation-preview-ja.png"
+                  alt="1 ページ目の式番号から，2 ページ目の数式を表示した例．"
+              /></a>
+              <figcaption>
+                1 ページ目の式番号から，2 ページ目の数式を表示した例．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/equation-preview-ja.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>エラーや警告の対処</h3>
+            <p>
+              ログには原因の手掛かりと対処が表示されます．例えば未解決の引用なら，引用キーと文献データベースを照合するよう案内します．行番号がある項目を押すと，ログを拡大して読んでいるときも，原稿の該当行が開きます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1230/230; --scale: 130.081%; --left: -26.504%; --top: -319.565%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png"
+                    alt="綴りの誤った TeX コマンドについて，原稿の行と修正の案内を確認できます．" /></span
+              ></a>
+              <figcaption>
+                綴りの誤った TeX コマンドについて，原稿の行と修正の案内を確認できます．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/compile-guidance-ja.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="project-edits" class="product-section wrap">
+        <h2>複数の原稿の修正と，過去の版からの復元</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>変更箇所を選んで置換</h3>
+            <p>
+              段落や数式環境を改行ごと貼り付けて検索できます．検索範囲はファイル内かプロジェクト全体を選べ，編集中の未保存の本文も対象です．一致した箇所の変更前後を見て，必要なものだけを置換できます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/project-search-ja.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1045/810; --scale: 153.11%; --left: -26.507%; --top: -11.728%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/project-search-ja.png"
+                    alt="二つの原稿から同じ数式を見つけ，一方の変更だけを選択．" /></span
+              ></a>
+              <figcaption>
+                二つの原稿から同じ数式を見つけ，一方の変更だけを選択．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/project-search-ja.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>必要な段落だけを戻す</h3>
+            <p>
+              推敲前の版に名前を付けておくと，現在の本文との違いをあとで読み比べられます．文書全体を巻き戻さず，戻したい箇所を選んで反映できます．編集中にほかのソフトがファイルを書き換えた場合も，ディスクと手元の本文を見比べてから保存できます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/edit-history-ja.png"
+                ><span
+                  class="detail-clip"
+                  style="--area: 1045/656; --scale: 153.11%; --left: -26.507%; --top: -26.372%"
+                  ><img
+                    loading="lazy"
+                    decoding="async"
+                    width="1600"
+                    height="1000"
+                    src="/Local-TeX-Web-Editor/assets/edit-history-ja.png"
+                    alt="「Before analysis」と現在の記録を比べ，戻したい変更箇所を選択．" /></span
+              ></a>
+              <figcaption>
+                「Before analysis」と現在の記録を比べ，戻したい変更箇所を選択．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/edit-history-ja.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="notes-and-files" class="product-section wrap">
+        <h2>ノート，コード，原稿を同じフォルダーで扱う</h2>
+        <div class="feature-pair">
+          <div class="feature-item">
+            <h3>Markdown の直接編集</h3>
+            <p>
+              数式を選んで TeX
+              の記法を直し，表計算ソフトから貼り付けた表はセルごとに編集できます．必要なときは同じファイルのソース表示に切り替え，配布するノートはブラウザの印刷画面から
+              PDF に保存できます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  alt="数式，表，チェック項目を含むノートを，表示したまま編集．"
+              /></a>
+              <figcaption>
+                数式，表，チェック項目を含むノートを，表示したまま編集．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="feature-item">
+            <h3>二つのファイルを並べて編集</h3>
+            <p>
+              一方に本文，もう一方に別の章や計算用のコードを開き，タブを切り替えずに修正できます．プロジェクトを別のブラウザタブに開けば，それぞれの原稿とコンパイル結果を行き来できます．
+            </p>
+            <figure class="feature-example">
+              <a href="/Local-TeX-Web-Editor/assets/source-editors-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/source-editors-ja.png"
+                  alt="測定値を集計する Python スクリプト，論文の本文，PDF を並べた例．"
+              /></a>
+              <figcaption>
+                測定値を集計する Python スクリプト，論文の本文，PDF を並べた例．
+                <a class="image-link" href="/Local-TeX-Web-Editor/assets/source-editors-ja.png">原寸で見る</a>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+      <section id="archives" class="product-section wrap">
+        <h2>必要なファイルをまとめて持ち運ぶ</h2>
+        <div class="feature-lead">
+          <div>
+            <p>
+              複数の論文が図や参考文献を共有しているフォルダーから，一つのメイン原稿を選び，組版に必要なファイルを
+              ZIP にまとめられます．含めるファイルを見て，展開先で試しに組版すれば，別の PC
+              に移す前や共著者に渡す前に中身を確認できます．
+            </p>
+            <p>
+              プロジェクト全体を渡す場合はフォルダー単位の ZIP，Overleaf から移す場合は ZIP
+              の読み込みを使えます．ファイルを移動するときは参照元のパスを見直し，更新する原稿を選べます．
+            </p>
+            <p>
+              <a href="/Local-TeX-Web-Editor/ja/guide/projects/#project-zip-export"
+                >原稿と関連ファイルを書き出す</a
+              >
+            </p>
+          </div>
+          <figure class="feature-example">
+            <a href="/Local-TeX-Web-Editor/assets/manuscript-archive-ja.png"
+              ><img
+                loading="lazy"
+                decoding="async"
+                width="720"
+                height="594"
+                src="/Local-TeX-Web-Editor/assets/manuscript-archive-ja.png"
+                alt="メイン原稿，共通プリアンブル，図，参考文献を，ZIP 内のパスとともに確認．"
+            /></a>
+            <figcaption>
+              メイン原稿，共通プリアンブル，図，参考文献を，ZIP 内のパスとともに確認．
+              <a class="image-link" href="/Local-TeX-Web-Editor/assets/manuscript-archive-ja.png">原寸で見る</a>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="product-section wrap" id="requirements">
+        <h2>動作環境と容量</h2>
+        <p>
+          Windows 10 (build 19041 以降)・11 の x64 PC，または macOS 12 以降の Apple Silicon・Intel Mac で，Edge か
+          Chrome を使います．アプリのアカウント登録は不要です．
+        </p>
+        <p>
+          本体の ZIP は Windows 版が 9.89 MB，Mac 版が 18.96 MB です． TeX
+          をアプリから新規に導入する場合は，インターネット接続と約 2 GB の空き容量が必要です．Markdown の編集は TeX
+          の導入前から使えます．
+        </p>
+      </section>
+      <section class="guide-directory wrap" id="guides">
+        <h2>使い方</h2>
+        <div class="guide-grid">
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/ja/guide/start/">インストールと最初の組版</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/start/#requirements">動作環境と容量</a></li>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/start/#tex-install">TeX を導入する</a></li>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/start/#tex-existing">既存の TeX を使う</a></li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/ja/guide/writing/">執筆と PDF の確認</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/writing/#pdf">原稿と PDF を行き来する</a></li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/ja/guide/writing/#markdown-editing"
+                  >Markdown の表や数式を編集する</a
+                >
+              </li>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/writing/#writing">以前の文章を復元する</a></li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/ja/guide/projects/">プロジェクトと ZIP</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/projects/#project-zip">Overleaf の ZIP を開く</a></li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/ja/guide/projects/#project-zip-export"
+                  >一つの原稿を ZIP にまとめる</a
+                >
+              </li>
+              <li>
+                <a href="/Local-TeX-Web-Editor/ja/guide/projects/#files">移動したファイルの参照を更新する</a>
+              </li>
+            </ul>
+          </section>
+          <section class="guide-topic">
+            <h3><a href="/Local-TeX-Web-Editor/ja/guide/help/">エラー・接続・更新</a></h3>
+            <ul>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/help/#errors">エラーが出た原稿の行を開く</a></li>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/help/#browser-restore">切断されたタブに戻る</a></li>
+              <li><a href="/Local-TeX-Web-Editor/ja/guide/help/#application-updates">アプリを更新する</a></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+    </main>
+    <script src="/Local-TeX-Web-Editor/home.js" defer></script>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="関連リンク">
+          <a href="/Local-TeX-Web-Editor/ja/privacy/">プライバシー</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
       </div>
-
-      <figure class="screenshot primary-shot">
-        <a href="../assets/editor-tex-dark.png" aria-label="TeX の編集画面を元のサイズで開く">
-          <img src="../assets/editor-tex-dark.png" width="1600" height="1000" alt="ダークモードで左に TeX の原稿，右にコンパイルした PDF を表示した画面．PDF の操作欄に戻る・進む，ページ番号，拡大・縮小，ダウンロードと PDF の操作メニューが見える．" fetchpriority="high">
-        </a>
-        <figcaption><span>TeX の原稿とコンパイルした PDF．移動と PDF の操作は上部の欄に表示します．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-      </figure>
-      <div class="intro-meta" aria-label="アプリの情報">
-        <span>Windows / macOS</span><span>無料・オープンソース · MIT</span><span>日本語・英語の UI</span>
-      </div>
-    </section>
-
-    <div class="guide-layout">
-      <nav class="contents" aria-label="このページの目次">
-        <p>このページの内容</p>
-        <ul>
-          <li><a href="#features">このアプリの特徴</a></li>
-          <li><a href="#requirements">必要な環境と容量</a></li>
-          <li><a href="#get-started">アプリを入手して起動する</a></li>
-          <li><a href="#tex">TeX の準備と最初の PDF</a></li>
-          <li><a href="#projects">プロジェクトを開く・管理</a></li>
-          <li><a href="#editing">編集とプレビュー</a></li>
-          <li><a href="#writing">検索・比較・素材の再利用</a></li>
-          <li><a href="#updates">更新・使い方・問い合わせ</a></li>
-        </ul>
-      </nav>
-      <div class="guide">
-        <section id="features" aria-labelledby="features-title">
-          <h2 id="features-title">このアプリの特徴</h2>
-          <div class="usage-block">
-            <h3>すべての機能を無料で使う</h3>
-            <p>アプリ内購入，有料アップグレード，サブスクリプションはありません．Windows 版と macOS 版のすべての機能を無料で使えます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>普段のブラウザで動く軽量なアプリ</h3>
-            <p>Go で作られた小さなアプリと，PC に入っているブラウザを組み合わせて動きます．<a href="https://code.visualstudio.com/docs/editor/whyvscode">VS Code のデスクトップ版は Electron を使います</a>．本アプリはエディタと PDF ビューアーを既存のブラウザへ提供するため，配布物を小さくできます．VS Code や TeX 用の拡張機能を追加せずに，原稿を書き始められます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>TeX もアプリから導入する</h3>
-            <p>ホームの <strong>Set up TeX… (TeX をセットアップ…)</strong> から，執筆とコンパイルに使うプログラムやパッケージを導入できます．完了するとその環境が自動で選ばれ，サンプルの原稿を開いてそのままコンパイルできます．すでにある TeX の環境も使えます．<a href="#tex-install">画面付きの導入手順</a> から始められます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>サービスの時間制限を気にせずコンパイルする</h3>
-            <p>Overleaf の無料プランには <a href="https://docs.overleaf.com/getting-started/free-and-premium-plans/plan-limits">コンパイル時間の上限</a> があります．本アプリでは手元の TeX を使い，アプリ側にもコンパイル時間の上限を設けていません．長い原稿も自分の PC で処理でき，必要なときに実行中のコンパイルを停止できます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>Markdown や普段のテキスト編集にも使う</h3>
-            <p>メモや README，コード，設定ファイルの編集にも使えます．Markdown は本文の直接編集とソース編集を切り替えられ，テキストファイルにも保存，検索，草稿，履歴の機能を使えます．Markdown とテキストの編集は，TeX の導入前から始められます．</p>
-          </div>
-        </section>
-
-        <section id="requirements" aria-labelledby="requirements-title">
-          <h2 id="requirements-title">必要な環境と容量</h2>
-          <p>以下の PC で，現在の Chrome または Edge を使います．TeX はアプリを開いてから <a href="#tex-install">アプリ内のセットアップ</a> で準備できます．すでに TeX を使っている場合は， <a href="#tex-existing">その環境を選ぶ手順</a> へ直接進めます．Markdown の編集とプレビューは TeX がなくても使えます．</p>
-          <div class="table-scroll">
-            <table class="requirements-table">
-              <thead><tr><th scope="col">プラットフォーム</th><th scope="col">対応環境</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Windows</th><td>Windows 10 / 11，x64</td></tr>
-                <tr><th scope="row">macOS</th><td>macOS 12 以降，<br>Apple Silicon / Intel</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small-note">Microsoft Store 版は，Windows 10 version 2004 (build 19041) 以降，または Windows 11 の x64 PC に対応しています．</p>
-          <div class="table-scroll">
-            <table class="size-table">
-              <thead><tr><th scope="col">v0.1.23</th><th scope="col">ZIP の容量</th><th scope="col">展開後のアプリ本体</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Windows x64</th><td>9.73 MB</td><td>18.73 MB</td></tr>
-                <tr><th scope="row">macOS，両 CPU 共通</th><td>18.72 MB</td><td>40.06 MB</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small-note">容量は小数点以下 2 桁で表示しています．対象のファイルは <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">v0.1.23 の配布ファイル</a> から取得できます．1 MB = 1,000,000 bytes．TeX Live，原稿，草稿，編集履歴，テンプレート，コンパイル中のファイルにも容量を使います．アプリにはエディタと PDF ビューアーが含まれており，Python，Node.js，Go，VS Code の導入は不要です．</p>
-        </section>
-
-        <section id="get-started" aria-labelledby="get-started-title">
-          <h2 id="get-started-title">アプリを入手して起動する</h2>
-          <p><strong>Windows (Microsoft Store):</strong> <a href="https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&amp;gl=JP">Microsoft Store</a> からインストールし，スタートメニューの <strong>Local TeX Web Editor</strong> を開きます．</p>
-          <p><strong>Windows (ZIP):</strong> ZIP を展開し， <code>local-tex-web-editor.exe</code> をダブルクリックします．初回の起動時に，スタートメニューとデスクトップへショートカットが作成されます．アプリの設定からも作成できます．</p>
-          <p><strong>Mac:</strong> ZIP を展開し， <code>Local TeX Web Editor.app</code> を「アプリケーション」へ移して，Finder または Spotlight から開きます．</p>
-          <details id="first-launch">
-            <summary>ZIP から取得したアプリの初回起動が止まる場合</summary>
-            <p>Windows ZIP 版で SmartScreen の <strong>「Windows によって PC が保護されました」</strong> が表示された場合は， <strong>「詳細情報」</strong> でアプリ名を確認し， <strong>「実行」</strong> を選びます．</p>
-            <p>詳しくは <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md#windows">Windows の起動手順</a> と <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/publish-first-app">Microsoft の案内</a> を参照してください．</p>
-            <p>Mac については， <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md#macos">macOS の起動手順</a> と <a href="https://support.apple.com/ja-jp/102445">Apple の案内</a> があります．</p>
-          </details>
-          <p class="file-note" style="margin-top: 1.2rem;">普段使うブラウザにホームが開きます．</p>
-          <p class="file-note">初回は英語とダークモードで表示します． <strong>Settings → Language / 言語設定</strong> で <strong>日本語</strong> を選ぶと，その場で表示が切り替わります． <strong>「設定を保存して反映」</strong> で次回にも使い， <strong>キャンセル</strong> すると保存済みの言語へ戻ります．配色は <strong>Settings → Appearance (設定 → 外観)</strong> で変更できます．</p>
-          <p><strong>TeX がない場合:</strong> 下の <a href="#tex-install">画面付きの導入手順</a> へ進みます．アプリが TeX をダウンロード・インストールし，完了するとその環境が自動で選ばれます．</p>
-          <p><strong>TeX がすでにある場合:</strong> <a href="#tex-existing">設定でその環境を選ぶ手順</a> へ進みます．</p>
-          <p>Markdown だけを使う場合は，ホームの <strong>Create from a template (テンプレートから作成)</strong> で <strong>Markdown notes (Markdown のメモ)</strong> を選んで新しいプロジェクトを作るか， <a href="#project-open">既存のフォルダーを開きます</a>．その後は <a href="#markdown-editing">本文を直接編集</a> できます．</p>
-        </section>
-
-        <section id="tex" aria-labelledby="tex-title">
-          <h2 id="tex-title">TeX の準備と最初の PDF</h2>
-          <p>TeX がない場合は，アプリからダウンロード・インストールします．完了するとその環境が自動で選ばれます．すでに TeX がある場合は， <a href="#tex-existing">既存の環境を選びます</a>．その後はテンプレートから原稿を作り，コンパイルして PDF を確認できます．</p>
-          <div class="usage-block" id="tex-install">
-            <h3>TeX がない場合: アプリから導入する</h3>
-            <p>以下の画面は，初回と同じ英語表示です． <strong>Settings → Language / 言語設定</strong> で日本語へ切り替えられます．本文には画面の英語ラベルと日本語ラベルを併記しています．各画像を押すと元のサイズで開きます．</p>
-            <ol class="steps setup-steps">
-              <li>
-                <h4>ホームからセットアップを開く</h4>
-                <p><strong>TeX のロゴ</strong> を押してホームを開き， <strong>TeX installation and management (TeX の導入と管理)</strong> の <strong>Set up TeX… (TeX をセットアップ…)</strong> を選びます．設定にも同じボタンがあります． <strong>Manage TeX… (TeX を管理…)</strong> は，TeX の環境が選ばれると使えるようになります．</p>
-                <figure class="screenshot secondary-shot">
-                  <a href="../assets/tex-setup-home.png" aria-label="TeX の導入と管理のボタンがあるホーム画面を元のサイズで開く">
-                    <img src="../assets/tex-setup-home.png" width="1600" height="1000" alt="ホームの TeX installation and management．Set up TeX… と Manage TeX… のボタンが並んでいる．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>新しく導入するときは Set up TeX…，選択中の環境を管理するときは Manage TeX… を使います．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>現在のプログラムと導入する内容を確認する</h4>
-                <p><strong>Current TeX environment (現在の TeX)</strong> には，PC で見つかったプログラムを表示します． <strong>What will be installed (インストールするもの)</strong> で，TinyTeX と追加するパッケージを確認します．標準の構成には <code>latexmk</code>，SyncTeX，日本語の組版，数式，図，定理，文献処理などのパッケージが含まれます．</p>
-                <p>この画面では導入する内容を確認します．次の手順で保存先を確認し， <strong>Download and install (ダウンロードしてインストール)</strong> を押すと取得が始まります．</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="../assets/tex-setup-plan.png" aria-label="TeX のプログラムと導入するパッケージの画面を元のサイズで開く">
-                    <img src="../assets/tex-setup-plan.png" width="1600" height="1000" alt="Set up TeX の上部．現在のプログラムと，新しく導入する TinyTeX のパッケージ一覧が見える．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>現在使えるプログラムと，新しい環境へ導入するパッケージを確認します．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>取得元と保存先を確認して開始する</h4>
-                <p>セットアップの画面内を下へスクロールし， <strong>Download sources (ダウンロードの取得元)</strong> と <strong>Parent folder for installation (インストール先の親フォルダー)</strong> を確認します．公式の <a href="https://github.com/rstudio/tinytex-releases/releases/tag/v2026.11">TinyTeX v2026.11</a> と TeX Live のパッケージを使います．表示された親フォルダーを使うか， <strong>Browse… (参照…)</strong> で別の場所を選びます．その中にアプリ用の TeX フォルダーを作り，通常のユーザー権限で導入します．</p>
-                <p>標準の構成では，Windows で約 250 MB，Mac で約 300 MB のダウンロード，導入後に約 1 GB，導入中に約 2 GB の空き容量が目安です．取得する版や追加パッケージによって増減します．保存先を確認し， <strong>Download and install (ダウンロードしてインストール)</strong> を押します．</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="../assets/tex-setup-location.png" aria-label="TeX の取得元と容量，保存先の画面を元のサイズで開く">
-                    <img src="../assets/tex-setup-location.png" width="1600" height="1000" alt="Set up TeX の下部．取得元，容量の目安，親フォルダー，Download and install のボタンが見える．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>画面内を下へスクロールし，取得元と保存先を確認してから開始します．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>進捗を確認し，必要に応じて編集を続ける</h4>
-                <p>取得した容量に続き，ファイルの展開，パッケージの追加，プログラムの確認など，進んでいる段階が表示されます． <strong>Setup log (セットアップのログ)</strong> を開くと詳しい内容を読めます．</p>
-                <p><strong>Close and continue editing (閉じて編集を続ける)</strong> で，導入中も Markdown を編集して保存できます．ホームや設定の <strong>View setup progress (セットアップの進捗を見る)</strong>，または編集画面の下にある進捗表示から戻れます．中断する場合は <strong>Stop setup (セットアップを停止)</strong> を選びます．停止や失敗の後は， <strong>Review and try again… (内容を確認して再試行…)</strong> から導入内容を確認し直せます．</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="../assets/tex-setup-progress.png" aria-label="TeX のセットアップ中の画面を元のサイズで開く">
-                    <img src="../assets/tex-setup-progress.png" width="1600" height="1000" alt="TeX のセットアップ中の画面．現在の段階，導入先，ログ，停止と編集を続けるためのボタンがある．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>現在の段階とログで，導入が進んでいる様子を確認できます．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-              <li>
-                <h4>セットアップの完了を確認する</h4>
-                <p><strong>TeX setup is complete. (TeX のセットアップが完了しました．)</strong> と表示されるまで待ちます．導入した環境が選ばれ，利用するプログラムの確認が終わると，すぐにコンパイルできます．この画面で保存先とセットアップのログも確認できます．</p>
-                <p>プロジェクトを開く前にホームから導入を始めた場合は， <strong>Create a sample… (サンプルを作成…)</strong> を押して <strong>Start from a template (テンプレートから始める)</strong> を開きます．</p>
-                <figure class="screenshot secondary-shot setup-dialog-shot">
-                  <a href="../assets/tex-setup-complete.png" aria-label="TeX のセットアップが完了した画面を元のサイズで開く">
-                    <img src="../assets/tex-setup-complete.png" width="1600" height="1000" alt="TeX のセットアップが完了した画面．完了のメッセージ，導入先，次に進むための操作が見える．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>導入した TeX が，このアプリでコンパイルする環境として選ばれます．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-              <li id="tex-first-compile">
-                <h4>テンプレートから最初の原稿を作り，コンパイルする</h4>
-                <p>最初の原稿を作る場合は，テンプレートの一覧で <strong>Japanese document (日本語の文書)</strong> または <strong>English article (英語の文書)</strong> を選びます．ホームの <strong>Create from a template (テンプレートから作成)</strong> からも同じ画面を開けます． <strong>Destination folder (保存先のフォルダー)</strong> の横にある <strong>Choose a folder (フォルダーを選ぶ)</strong> を押し，「ドキュメント」などの親フォルダーを選びます． <strong>New project folder name (新しいプロジェクトのフォルダー名)</strong> に <code>my-first-paper</code> など，まだ使っていない名前を入力して <strong>Create and open (作成して開く)</strong> を押します．テンプレートに合うコンパイラーが選ばれ，プロジェクトが開きます．ファイル一覧の <code>main.tex</code> を選びます．</p>
-                <p>上部の <strong>Compile (コンパイル)</strong> を押します．Windows の <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>，Mac の <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Enter</kbd></span> でも実行できます．原稿を保存してから TeX が実行されます．</p>
-                <p>原稿の隣に PDF が表示されます．PDF の本文をダブルクリックすると，SyncTeX で原稿の対応する行へ移れます．パッケージがないというエラーが出た場合は， <a href="#tex-packages">アプリから追加</a> して，もう一度コンパイルします．PDF を作った後の操作は， <a href="#editing">編集とプレビューの使い方</a> に続きます．</p>
-                <figure class="screenshot secondary-shot">
-                  <a href="../assets/editor-tex-dark.png" aria-label="コンパイルした TeX 文書と PDF を元のサイズで開く">
-                    <img src="../assets/editor-tex-dark.png" width="1600" height="1000" alt="エディタで開いた TeX 文書と，コンパイルして原稿の隣に表示した PDF．" loading="lazy" decoding="async">
-                  </a>
-                  <figcaption><span>TeX 文書を開いて Compile を押すと，原稿の隣で PDF を確認できます．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-                </figure>
-              </li>
-            </ol>
-            <p class="small-note">導入や追加パッケージの取得にはインターネット接続を使います．TinyTeX の配布物は展開前に SHA-256 を確認します．原稿は PC に保存します．取得時の通信と保存するデータについては， <a href="privacy/">プライバシーポリシー</a> に記載しています．</p>
-          </div>
-          <div class="usage-block" id="tex-existing">
-            <h3>TeX がすでにある場合: その環境を選ぶ</h3>
-            <p><strong>Settings (設定)</strong> を開き， <strong>TeX Live bin folder (TeX Live の bin フォルダー)</strong> を確認します．空欄では自動検索します．別のエディタで TeX を使えている場合は，同じプログラムのフォルダーを指定します．Windows では <code>C:\texlive\2025\bin\windows</code>，Mac では <code>/Library/TeX/texbin</code> など， <code>latexmk</code> があるフォルダーです．</p>
-            <p><strong>Save and apply settings (設定を保存して反映)</strong> を選び，設定を開き直して <code>latexmk</code> と SyncTeX のパスを確認します． <strong>Manage TeX… (TeX を管理…)</strong> では，選択中の環境とパッケージを確認できます．その後は <a href="#tex-first-compile">テンプレートから新しい原稿を作る</a> か， <a href="#project-open">既存のプロジェクトを開く</a> 手順へ進みます．必要なツールが足りない場合は，設定の <strong>「SyncTeX を追加…」</strong> や <strong>「TeX パッケージを追加」</strong> から，利用できる追加操作へ進めます．</p>
-          </div>
-          <div class="usage-block" id="tex-packages">
-            <h3>選択中の環境のパッケージを管理する</h3>
-            <p>ホームや設定の <strong>Manage TeX… (TeX を管理…)</strong> で，実際の保存先と導入済みのパッケージを確認できます． <strong>Packages to add (追加するパッケージ)</strong> に <code>siunitx cleveref</code> などの TeX Live のパッケージ名をスペースで区切って入力します． <strong>Review packages to add… (追加する内容を確認…)</strong> から一覧と追加先を確認し， <strong>Add these packages (確認したパッケージを追加)</strong> で開始します．ファイルを入れ直す場合は，確認画面へ進む前に同じパッケージを再取得する項目を選びます．</p>
-            <p>設定の <strong>Add TeX packages (TeX パッケージを追加)</strong> には， <strong>latexmk and SyncTeX (latexmk と SyncTeX)</strong> と <strong>Japanese typesetting (日本語の組版)</strong> を選ぶボタンもあります．SyncTeX が足りない場合は， <strong>Add SyncTeX… (SyncTeX を追加…)</strong> から利用できる追加操作へ進めます．追加が完了したら原稿へ戻り，もう一度コンパイルします．</p>
-            <p>パッケージを削除するときは，一覧で選択して <strong>「選んだパッケージを削除…」</strong> を開きます．変更する内容と依存関係を確認して， <strong>「表示したパッケージを削除」</strong> を選びます．アプリは実行前にパッケージの記録を再確認します．</p>
-            <p>アプリから導入した TeX と，既存の TeX Live，MacTeX，TinyTeX に対応します．既存の環境では，設定済みの取得先を使います．CTAN との年度の不一致が出た場合には，導入済みの TeX Live と同じ年度の配布元へ再試行します．独自の取得先がある場合は，その設定を使います．</p>
-            <p>Windows の ZIP 版と Mac 版では，共用する環境の変更に管理者権限が必要な場合，OS が承認を求めます．Microsoft Store 版では，その環境の <strong>Open the TeX management tool (TeX の管理ツールを開く)</strong> を選びます．公式ツールでパッケージを追加した後，エディタで <strong>Refresh packages (パッケージ一覧を更新)</strong> を押します． <strong>Install TeX for this app… (アプリ用の TeX を導入…)</strong> から，自分のフォルダーに新しい環境を導入することもできます．</p>
-            <figure class="screenshot secondary-shot">
-              <a href="../assets/editor-tex-management.png" aria-label="TeX の管理画面を元のサイズで開く">
-                <img src="../assets/editor-tex-management.png" width="1600" height="1000" alt="ダークモードの TeX 管理画面．導入先のフォルダー，math で検索したパッケージ一覧，追加するパッケージの入力欄が見える．" loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>TeX の管理画面で，導入済みのパッケージを検索し，追加・削除する内容を確認できます．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-            </figure>
-          </div>
-          <details>
-            <summary>TeX の環境全体を削除する</summary>
-            <p><strong>「TeX を管理…」</strong> の <strong>「TeX の環境全体を削除…」</strong> から，実際の保存先，項目数，容量，他のアプリへの影響を確認します．アプリ内で削除を開始する場合は，確認のチェックと，表示されたフォルダー名の入力が必要です．</p>
-            <p>アプリが導入した TeX に記録外のファイルがある場合は，削除を止めて内容を確認できます．既存の環境では，Windows の公式アンインストーラーや OS のごみ箱を使います．管理者権限が必要な共用の環境を Store 版で扱う場合は， <strong>「Windows の設定でアンインストール…」</strong> から Windows 側で削除を選び，その後にエディタの環境を更新します．</p>
-            <p>同じ環境を使う他のエディタも，次の TeX を選ぶか，元の環境をごみ箱から戻す必要があります．原稿や自分のファイルは，各プロジェクトのフォルダーに保存します．操作の詳細は README の <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md#tex-のパッケージと環境を管理する">「TeX のパッケージと環境を管理する」</a> に記載しています．</p>
-          </details>
-        </section>
-
-        <section id="projects" aria-labelledby="projects-title">
-          <h2 id="projects-title">プロジェクトを開く・管理する</h2>
-          <div class="usage-block" id="project-open">
-            <h3>既存のプロジェクトを開く</h3>
-            <p>TeX のセットアップ完了画面が開いている場合は， <strong>Close (閉じる)</strong> を押してホームへ戻ります．</p>
-            <p>ホームの <strong>Open project folder (プロジェクトフォルダーを開く)</strong> を押し， <strong>Browse… (参照…)</strong> またはパスの入力で <code>.tex</code>， <code>.md</code>， <code>.txt</code>， <code>.bib</code>，画像，設定ファイルを含むフォルダーを選んで <strong>Open (開く)</strong> を押します．Overleaf などからダウンロードした ZIP は，次の <a href="#project-zip">ZIP から読み込む手順</a> で開けます．</p>
-        <p>10 万ファイルまでのフォルダーを開けます (フォルダーを含む合計は 20 万件まで)．大きなプロジェクトは，フォルダーを展開して中のファイルを選べます．メインの <code>.tex</code> を開き，<strong>コンパイル</strong> を押します．アプリが原稿のフォルダーからプロジェクトのルートまで順に探し，最も近い <code>latexmkrc</code> または <code>.latexmkrc</code> で組版します．設定が見つからなければ原稿のエンジン指定や upLaTeX のプリアンブルを調べ，指定のない原稿には pdfLaTeX を使います．別のエンジンを使う場合は，<strong>設定 → コンパイラー</strong> で選んで保存します．</p>
-            <p>TeX の文書を選び， <strong>Compile (コンパイル)</strong> を押します．Windows では <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>，Mac では <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Enter</kbd></span> も使えます．コンパイルした PDF が右側に表示されます．</p>
-            <p>Markdown の文書では，ファイル一覧の <code>.md</code> または <code>.markdown</code> を開くと， <a href="#markdown-editing">本文を直接編集</a> できます．</p>
-          </div>
-          <div class="usage-block" id="project-zip">
-            <h3>ZIP からプロジェクトを読み込む</h3>
-            <ol>
-              <li>ホームの <strong>Import ZIP… (ZIP を読み込む…)</strong>，または編集画面の <strong>ZIP → Import ZIP… (ZIP を読み込む…)</strong> を選びます．</li>
-              <li><strong>ZIP file (ZIP ファイル)</strong> で，プロジェクトの <code>.zip</code> ファイルを選びます．</li>
-              <li><strong>Destination parent folder (保存先の親フォルダー)</strong> にパスを入力するか，<strong>Choose a folder (フォルダーを選ぶ)</strong> で選びます．<strong>New project name (新しいプロジェクトの名前)</strong> に，まだ使っていない名前を入力します．ZIP のファイル名をもとに名前を提案します．</li>
-              <li><strong>New project folder (作成先)</strong> を確認して <strong>Import and open (読み込んで開く)</strong> を押します．その新しいフォルダーへ原稿，参考文献，画像などを展開し，プロジェクトを開きます．</li>
-            </ol>
-            <figure class="screenshot secondary-shot project-zip-import-shot">
-              <a href="../assets/project-zip-import-ja.png" aria-label="ZIP の読み込み画面を元のサイズで開く">
-                <img src="../assets/project-zip-import-ja.png" width="1600" height="1000" alt="ZIP からプロジェクトを作成する画面．ZIP ファイル，保存先の親フォルダー，新しいプロジェクトの名前と，読み込んで開くボタンが表示されている．" loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>ZIP ファイルを選び，新しいプロジェクトの作成先を確認します．</span><span>画像を押すと画面全体を開きます．</span></figcaption>
-            </figure>
-            <p>日本語のファイル名や，画像・章ごとのフォルダー構成も使えます．作成先に同名のフォルダーがある場合は，別のプロジェクト名を指定します．TeX のプロジェクトを読み込んだ後は，メイン文書を選び，<a href="#project-open">コンパイラーを設定</a> してからコンパイルします．</p>
-          </div>
-          <div class="usage-block" id="project-zip-export">
-            <h3>ZIP をダウンロードし，保存先を選ぶ</h3>
-            <ol>
-              <li>プロジェクトを開き，<strong>ZIP → Download project as ZIP (プロジェクトを ZIP でダウンロード)</strong> を選びます．編集中の原稿を保存してから，ZIP を作ります．</li>
-              <li>ブラウザのダウンロード設定に従い，<code>&lt;プロジェクト名&gt;.zip</code> を保存します．</li>
-              <li>任意の保存先と名前を選ぶ場合は，<strong>ZIP → Save project ZIP as… (ZIP にして名前を付けて保存…)</strong> を選びます．Windows または Mac の保存画面でフォルダーと <code>.zip</code> で終わるファイル名を指定し，<strong>保存</strong> を押します．同名のファイルがある場合は，上書きの確認が表示されます．</li>
-            </ol>
-            <figure class="screenshot secondary-shot project-zip-menu-shot">
-              <a href="../assets/project-zip-menu-ja.png" aria-label="プロジェクトの ZIP メニューを元のサイズで開く">
-                <img src="../assets/project-zip-menu-ja.png" width="1600" height="1000" alt="エディタ上部の ZIP メニュー．ZIP を読み込む，プロジェクトを ZIP でダウンロード，ZIP にして名前を付けて保存の 3 つの操作が並んでいる．" loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>ZIP をダウンロードするか，名前を付けて保存する操作を選べます．</span><span>画像を押すと画面全体を開きます．</span></figcaption>
-            </figure>
-            <p>ホームの最近開いたプロジェクトでも，各プロジェクトの <strong>ZIP</strong> から両方の書き出しを選べます．編集中のプロジェクトでは原稿を保存してから ZIP を作り，別のプロジェクトではそのフォルダーに保存されたファイルを使います．書き出した後も，現在のプロジェクトで編集を続けられます．</p>
-            <figure class="screenshot secondary-shot project-home-zip-shot">
-              <a href="../assets/project-home-zip-ja.png" aria-label="ホームのプロジェクトの ZIP メニューを元のサイズで開く">
-                <picture>
-                  <source media="(max-width: 1000px)" srcset="../assets/project-home-zip-ja-narrow.png" width="390" height="844">
-                  <img src="../assets/project-home-zip-ja.png" width="1600" height="1000" alt="ホームの最近開いたプロジェクトで ZIP メニューを開いた画面．プロジェクトを ZIP でダウンロードする操作と，ZIP にして名前を付けて保存する操作が並んでいる．" loading="lazy" decoding="async">
-                </picture>
-              </a>
-              <figcaption><span>ホームの各プロジェクトから，ZIP の保存方法を選べます．</span><span>画像を押すと画面全体を開きます．</span></figcaption>
-            </figure>
-            <p>ファイル一覧の右クリックメニューからも，両方の操作を使えます．ZIP にはプロジェクト内のフォルダー，参考文献，画像，フォント，独自の <code>.sty</code>・<code>.cls</code>，<code>latexmkrc</code> などをまとめます．図として使う PDF と，入力に使う <code>.aux</code>，<code>.bbl</code>，<code>.ist</code> も含めます．アプリのキャッシュ，Git の管理用データ，TeX の文書に対応するログや中間ファイルは含めません．</p>
-            <p>Overleaf で開く場合は，<strong>New project → Existing project (.zip)</strong> で ZIP を選び，原稿に合うメイン文書とコンパイラーを指定します．詳しい手順は <a href="https://docs.overleaf.com/managing-projects-and-files/uploading-a-project">Overleaf の案内</a> を参照できます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>ホームでプロジェクトを管理する</h3>
-            <p><strong>TeX のロゴ</strong> を押すとホームが開きます．「TeX の導入と管理」は「最近開いたプロジェクト」の上にあります．現在と最近使ったプロジェクトを，フォルダーの絶対パスとともに一覧で確認できます．各プロジェクトの <strong>ZIP</strong> から，ダウンロードや保存先を選ぶ操作を使えます． <strong>編集に戻る</strong> を押すと，未保存の本文，開いているタブ，カーソル位置がある同じ編集画面へ戻ります．</p>
-            <p>ホームを開いたときやブラウザの画面へ戻ったときに，フォルダーの状態を読み直します．見つからない場合や読み取れない場合は，理由と <strong>「再確認」</strong> を表示します．移動先を使う場合は，フォルダーを選び直してください．編集中以外のプロジェクトでは <strong>「一覧から外す」</strong> を選べ，PC 上の原稿，設定，草稿を残して登録を消せます．現在のフォルダーが使えない間も本文の編集と草稿の記録を続けられ，元の場所が使える状態に戻ると保存やコンパイルを再開できます．保存された PDF のプレビューも引き続き読めます．</p>
-            <p>各プロジェクトの <strong>「削除…」</strong> で，ファイル，フォルダー，隠し項目，記録した草稿を確認します．確認のチェックを入れ，フォルダー名を正確に入力して <strong>「プロジェクトを削除」</strong> を押すと，PC 上のフォルダーを中身ごと削除します．</p>
-            <p>確認後にファイルや草稿が変わった場合は，更新された一覧をもう一度確認します．削除したプロジェクトの登録，草稿，編集位置，表示用に保存した PDF も消去します．</p>
-          </div>
-          <div class="usage-block">
-            <h3>エディタへ戻り，作業を終了する</h3>
-            <p>ブラウザタブが休止・破棄された場合や閉じた場合も，PC でアプリが動き続けます．タブへ戻ると同じローカルアドレスへ再接続します．同じバージョンをもう一度起動すると，既存のエディタを開きます．アプリが停止していれば，ブックマークの待機画面で「アプリを起動して再接続」を押し，ブラウザの確認画面で「開く」を選んでください．Windows の ZIP 版では更新後の実行ファイルを一度起動すると使えます．複数のタブが開いていれば，終了時に「このタブだけ閉じる」を選べます．アプリ全体を終了した場合も，残ったタブの「再接続」から起動し直せます．切断中にタブを閉じるときは，未保存の原稿を先にダウンロードできます．</p>
-            <figure class="screenshot"><a href="../assets/bookmarked-waiting-ja.png"><img loading="lazy" width="1400" height="840" src="../assets/bookmarked-waiting-ja.png" alt="ブックマークを開いたとき，停止中の PC アプリを起動して再接続する画面．"></a></figure>
-            <figure class="screenshot"><a href="../assets/close-tabs-ja.png"><img loading="lazy" width="1400" height="840" src="../assets/close-tabs-ja.png" alt="ほかのタブで編集を続けながら，現在のタブだけを閉じる選択画面．"></a></figure>
-            <p>作業を終えるときは，アプリ内の <strong>終了</strong> を選び，保存の案内に従います．PC で動いているアプリと処理を終了できます．</p>
-            <p class="small-note" style="margin-top: 1.2rem;">Microsoft Store 版は，インストール時にスタートメニューへ追加されます．Windows ZIP 版は，初回の起動時にスタートメニューとデスクトップへショートカットを作成します．アプリの設定からも作成できます．Mac では，アプリケーションフォルダーや Spotlight から起動できます．</p>
-          </div>
-          <div class="usage-block" id="browser-restore">
-            <h3>PC の再起動後にブラウザのタブから戻る</h3>
-            <p><strong>ログイン時の起動は初期状態で有効です．</strong> アプリは PC 内の接続先を記録し，ログイン後にバックグラウンドで起動するため，復元したブラウザのタブから接続できます．</p>
-            <ol>
-              <li><strong>Settings (設定) → Start at login (ログイン時の起動)</strong> を開きます．</li>
-              <li>オフにする場合は <strong>Disable (無効にする)</strong>，再びオンにする場合は <strong>Enable start at login (ログイン時の起動を有効にする)</strong> を押します．必要に応じて <strong>Open system startup settings… (OS の起動設定を開く…)</strong> から確認します．</li>
-              <li>PC を再起動した後，ブラウザで前回のタブを復元します．アプリより先にタブが開いた場合は，接続を待つ画面から自動的に編集画面へ戻ります．</li>
-            </ol>
-            <p>ログイン時はアプリをバックグラウンドで起動し，新しいブラウザのタブは開きません． <strong>Disable (無効にする)</strong> で次回からの自動起動を止められます．手動でアプリを開いてから，復元したタブへ戻る方法も使えます．</p>
-            <p>v0.1.14 以前から更新したときは，新版を一度開き，そのときに開いたタブを次回から復元してください．プロジェクトと記録済みのタブ・編集位置へ戻れます．</p>
-          </div>
-        </section>
-
-        <section id="editing" aria-labelledby="editing-title">
-          <h2 id="editing-title">編集とプレビュー</h2>
-          <p>ファイルはタブで開きます．PDF を表示しているときに独立した TeX 文書をコンパイルすると，その文書の PDF へ切り替わります．TeX のタブ同士を切り替えただけの場合は，直前の PDF を表示し続けます．親ファイルに読み込む章では，既定のメイン文書または <code>% !TeX root = ../main.tex</code> の指定を使います．</p>
-          <p>タブが増えた場合は，マウスのホイール，トラックパッドの横方向の操作，タッチで一覧を横にスクロールできます．原稿の上にある <strong>「すべてのタブを閉じる」</strong> で一覧を空にできます．未保存の変更がある場合は，保存・破棄・キャンセルを選びます．次回は選んだタブと並び順を再現し，すべて閉じた状態で終えた場合は空の一覧で再開します．</p>
-          <p>TeX や Markdown の原稿を右クリックすると，その位置への挿入を選べます．選択した文字の上で開くと，その選択範囲を使います．TeX では画像と表，Markdown ではさらに新しいページ，リンク，数式，コードブロックを選べ，直接編集とソースの両方で使えます． <span class="shortcut"><kbd>Shift</kbd> + <kbd>F10</kbd></span> またはメニューキーでも，カーソル位置で開けます． <kbd>Shift</kbd> + 右クリックでは，コピーや貼り付けなど，ブラウザの通常のメニューを使えます．</p>
-          <p><strong>アウトライン</strong> の「現在のファイル」には，編集中のタブの見出しが表示されます．分割した TeX 原稿で「文書全体」を選ぶと，<code>\input</code> や <code>\include</code> で読み込んだファイルの見出しも本文順に並びます．見出しをクリックすると該当ファイルの行に移動します．矢印で下位の見出しを開閉できます．</p>
-          <p>ファイル一覧・アウトラインの右端，原稿とプレビューの境界，ログの上端をドラッグして，幅や高さを調整できます．境界にフォーカスして矢印キーで調整する操作や，ダブルクリックで初期位置に戻す操作も使えます．選んだ幅とログの高さは，次回の起動にも反映されます．</p>
-          <p><strong>「プレビューを表示 / プレビューを閉じる」</strong> で，プレビューを開閉できます．閉じると編集する場所が広がり，開き直すと元の境界の位置へ戻ります．直接編集では閉じ，Markdown のソース編集と TeX では表示することを初期値としています．手動で変えた状態は，モードごとに記録します．</p>
-          <p><strong>設定 → 外観</strong> で，システム・ライト・ダークのモードと，7 種の配色，8 色のアクセント，10 種のフォントから選べます．初回は <strong>ダーク</strong> モードを使い，配色は <strong>グレー</strong>，アクセントは <strong>青</strong>，フォントは <strong>Consolas</strong> です．以前に保存した外観がある場合は，その設定を使います．黒い背景で使うには，モードに <strong>ダーク</strong>，配色に <strong>ブラック</strong> を選びます．システムを選ぶと PC のライト／ダーク設定に合わせ，選んだフォントがない環境では別の等幅フォントを使います．</p>
-          <p>背景・文字・アクセントの色は，色の選択欄やカラーコードで指定できます．ライトとダークの色は個別に保存します．コードを空にするか <strong>「このモードの色を配色に戻す」</strong> を押すと，選んだ配色の色へ戻ります．変更はその場で表示され， <strong>外観を保存</strong> すると次回も同じ外観で開きます． <strong>キャンセル</strong> すると開く前の外観へ戻ります．</p>
-          <p>通知と浮動メニューには，それぞれの背景色，枠，影を付けます．本文，補足，選択した項目の文字色も，ライト，ダーク，個別に指定した色へ合わせ，文書の上に表示するメッセージを読みやすくします．</p>
-
-          <div class="usage-block">
-            <h3>ファイルを管理し，コードを編集する</h3>
-            <p><strong>「ファイルを検索」</strong> の下で，名前の昇順・降順，更新日時の新しい順・古い順，手動の順序を選べます．名前や日時で並べる場合は各階層でフォルダーを先に表示し，検索中も選んだ順序を使います．更新日時は，各ファイルやフォルダーについて OS が記録した時刻です．保存した直後に一覧へ反映し，一覧の更新やタブへ戻ったときには他のアプリでの変更も読み取ります．選んだ順序は次回の起動にも使います．項目にカーソルを合わせると，パスと更新日時を確認できます．</p>
-            <p>項目をほかの項目の間へドラッグすると <strong>「手動の並び順」</strong> へ切り替わり，その場所へ並べ替えます．フォーカスした項目で <span class="shortcut"><kbd>Alt</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></span> も使えます．フォルダーの中央へドロップするとその中へ移動し，タブと未保存の本文も新しいパスへ移ります．同名の項目が移動先にある場合は操作を止めます．名前や日時の順序へ戻すときは，並び順の選択欄から選べます．</p>
-            <p>ファイル，フォルダー，ファイル一覧の空いている部分を右クリックすると，その場所にファイルやフォルダーを作成できます．メニューではパスのコピー，名前の変更， <strong>「削除…」</strong> も選べます．キーボードでは項目にフォーカスし， <span class="shortcut"><kbd>Shift</kbd> + <kbd>F10</kbd></span> またはメニューキーで開きます． <kbd>F2</kbd> で名前の変更， <kbd>Delete</kbd> で削除の確認へ進めます．フォルダーでは，中身と未保存の原稿を確認してから，中身ごと削除できます．</p>
-            <p>ファイルを右クリックして <strong>「ダウンロード」</strong> を選ぶと，ブラウザのダウンロード設定に従って保存できます． <strong>「名前を付けて保存…」</strong> では，Windows または Mac の標準の保存画面で任意のフォルダーとファイル名を選べます．同名のファイルがある場合は，上書きの確認が表示されます．どちらも未保存の編集を含む現在の本文を出力し，元のプロジェクトでは編集を続けられます．</p>
-            <p><strong>＋</strong> の隣のボタンか右クリックメニューの <strong>「コンピューターからファイルを追加…」</strong> を選びます．複数のファイルとコピー先のフォルダーを選び，同名のファイルがある場合は，置き換え，別名で追加，スキップから選べます．元の場所からファイルをコピーし，1 ファイルにつき <strong>128 MiB</strong> まで追加できます．開いているタブや草稿があるファイルを置き換えるときは，先にタブを閉じるか草稿を確認します．新規ファイルの画面で，プロジェクト内のパスを入力する方法も使えます．</p>
-            <p>名前を変更すると，開いているタブと未保存の編集内容も新しいパスへ移ります．文書に書いたリンクは，名前の変更に合わせて更新してください．</p>
-            <p>定期的な更新やブラウザの画面へ戻ったときに，開いている原稿も読み直します．未保存の編集がなければ外部で変更された本文を表示し，編集中の場合は内容を比較できます．別のアプリでファイルが削除された場合も本文と草稿は残り，確認画面から編集中の内容で作り直す操作を選べます．</p>
-            <p>右クリックメニューの <strong>「コピーを作成…」</strong> では，ファイルやフォルダーをコピーできます．プロジェクト内のコピー先を確認し，ディスクへ保存済みの内容を使って作成します．元のタブでは未保存の本文を引き続き編集できます．コピー先に同名の項目がある場合は，名前や場所を変更してください．</p>
-            <p><strong>「ファイルを追加」</strong> の画面では， <strong>「最初の内容」</strong> で <strong>「空のファイル」</strong> か標準・ユーザーのテンプレートを選べます．テンプレートを使う場合は <strong>「テンプレート内のファイル」</strong> からテキストファイルを 1 個選び，内容をプレビューして <strong>「作成」</strong> を押します．右クリックしたフォルダーを最初の作成先とし，プロジェクト内のパスも変更できます．テンプレートの全ファイルを使って新しいプロジェクトを作る場合は，ホームの <strong>「テンプレートから作成」</strong> を使います．</p>
-            <p>Python，JavaScript/TypeScript，C/C++，Java，Kotlin，C#，Go，Rust，R，Ruby，shell，PowerShell，HTML，CSS，XML，SQL，JSON，YAML，TOML，Lua の構文を色分けして編集できます．その他の対応するテキストファイルは通常のテキストとして開き， <code>.ipynb</code> は JSON として開きます．これらのファイルにも，保存・検索・草稿・履歴の操作を使えます．</p>
-          </div>
-
-          <div class="usage-block">
-            <h3>TeX を補完し，節を折りたたむ</h3>
-            <p><code>\b</code> と入力して <code>\begin</code> を選び，中括弧の中で <code>i</code> と入力すると <code>itemize</code> を選べます．項目と対応する終了コマンドまで挿入されます． <kbd>Enter</kbd> で候補を確定し， <span class="shortcut"><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></span> で入力箇所を移動します．引用キーやラベルも候補に表示され，文献の詳細は一覧の横または下で読めます．</p>
-            <p><strong>設定</strong> の <strong>「TeX の入力補完を使う」</strong> と <strong>「入力中に候補を自動で表示する」</strong> で表示を選べます．自動表示をオフにしても， <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Space</kbd></span> で候補を開けます．</p>
-            <p>行番号の横にある矢印で，セクションや環境を折りたためます．Markdown のソース編集では，見出しとコードブロックにも使えます．カーソルの位置を折りたたむ／展開する操作は，Windows では <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>[</kbd> / <kbd>]</kbd></span>，Mac では <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Alt</kbd> + <kbd>[</kbd> / <kbd>]</kbd></span> です．</p>
-          </div>
-
-          <div class="usage-block">
-            <h3>PDF を読み，原稿へ移動する</h3>
-            <p>ファイル一覧の <strong>「コンパイルした PDF」</strong> には，各 TeX 文書の最新の成功結果を，実際の PDF 名と TeX のパス付きで表示します．項目を選ぶと，原稿のタブをそのままにしてプレビューへ開きます．右クリックメニューには <strong>「開く」</strong>， <strong>「ダウンロード」</strong>， <strong>「名前を付けて保存…」</strong>， <strong>「プロジェクトへコピー…」</strong>， <strong>「削除…」</strong> があります．ダウンロードと名前を付けて保存は，プロジェクト内のファイルと同じ手順で使えます．プロジェクトを開き直したときにも一覧を読み戻し，コンパイルに失敗した場合は前回成功した PDF を引き続き開けます．</p>
-            <p><strong>「削除…」</strong> では，PDF 名，元の TeX，削除するファイルを確認できます．確定すると，その文書のコンパイルの出力と補助ファイル，過去分を含む表示用の結果を削除します．原稿と通常の PDF のコピーはそのままです．表示中の結果を削除すると残る直近の PDF を開き，全て削除するとプレビューを空にします．再コンパイルすると新しい結果を作成できます．</p>
-            <p>ページをまたぐ連続スクロール，文字の選択と検索ができます．操作欄の <strong>＋</strong> / <strong>−</strong> と倍率の選択はプレビュー中央の PDF 上の位置を， <kbd>Ctrl</kbd> + ホイールとピンチはポインターやジェスチャーの位置を基準に拡大・縮小します．SyncTeX により，PDF とコンパイルに使った原稿を行き来できます．</p>
-            <dl class="shortcut-list">
-              <div><dt>PDF → 原稿</dt><dd>PDF の文章をダブルクリックすると，原稿の対応する行を開きます．</dd></div>
-              <div><dt>原稿 → PDF</dt><dd>Windows では <kbd>Ctrl</kbd> + クリック，Mac では <kbd>Cmd</kbd> + クリックで，原稿の行から PDF へ移動します．</dd></div>
-              <div><dt>エディタの文字サイズ</dt><dd>エディタ上の <kbd>Ctrl</kbd> + ホイール，ピンチ，または設定から変更できます．</dd></div>
-            </dl>
-            <p>原稿やプレビューの上にある <strong>← / →</strong> で，移動した場所を戻る・進む操作ができます．PDF 内の文献や節へのリンクを開いた後も， <strong>←</strong> で読んでいたページと位置へ戻れます．</p>
-            <p>操作欄は 1 行で表示します．どの幅でも <strong>戻る</strong>， <strong>進む</strong>， <strong>＋</strong>， <strong>−</strong>， <strong>ダウンロード</strong>，ページ番号の欄を常に表示します． <strong>「… (PDF の操作)」</strong> も常に使え，PDF のファイル名と，コンパイルしたプレビューでは TeX のプロジェクト内のパスや PDF の更新状態を確認できます．このメニューの <strong>「名前を付けて保存…」</strong> から保存先のフォルダーとファイル名を選べます．幅が狭くなると，倍率の選択，暗い表示，検索，プレビューの種類，前後のページへのボタンをこのメニューへ移します．</p>
-            <p>PDF の引用リンクにカーソルを合わせるか <kbd>Tab</kbd> でフォーカスすると，プロジェクト内の <code>.bib</code> から文献のタイトル・著者・年を表示します．hyperref，natbib，biblatex の引用リンクに対応し，コンパイルした PDF とファイル一覧から開いた PDF の両方で使えます．クリックで引用先へ移動し， <kbd>Esc</kbd> で文献の表示を閉じられます．</p>
-            <p><strong>PDF を暗く表示</strong> を選ぶと，図や写真を含めて画面上の配色を変更できます．保存する PDF には元の配色を使います．</p>
-          </div>
-
-          <div class="usage-block" id="markdown-editing">
-            <h3>Markdown を直接編集し，ソースに切り替える</h3>
-            <p><code>.md</code> や <code>.markdown</code> を開くと，初期状態では <strong>「直接編集」</strong> を使います．表示された見出し，本文，リスト，表のセル，コードをその場で編集できます．タスクのチェックを切り替え，数式を選んで TeX を編集することもできます．編集結果は Markdown として保存します．</p>
-            <figure class="screenshot secondary-shot">
-              <a href="../assets/editor-markdown-light.png" aria-label="Markdown を直接編集している画面を元のサイズで開く">
-                <img src="../assets/editor-markdown-light.png" width="1600" height="1000" alt="Markdown を直接編集しているライトモードの画面．見出し，数式，タスクのチェック欄，表が本文と同じ編集欄に見える．" loading="lazy" decoding="async">
-              </a>
-              <figcaption><span>Markdown の本文を直接編集し，数式，タスクのリスト，表を同じ編集欄で確認できます．</span><span>画像を押すと元のサイズで開きます．</span></figcaption>
-            </figure>
-            <p>文書の上にある <strong>「直接編集 / ソース」</strong> で，Markdown の記法を編集する画面へ切り替えます．保存，自動保存，草稿，Undo は両方の表示で共通です．切り替えた時点では本文はそのままで，直接編集では変更したブロックの原稿を書き換えます．各ペインで表示方法を覚えるため，同じ文書の直接編集とソースを並べることもできます．</p>
-            <p>両方のモードで，見出し，太字，斜体，取り消し線，リスト，引用，行内コード，リンク，コードブロックのツールバーを使えます．直接編集では，カーソル位置で有効な装飾をボタンへ表示し，文字を入力する前に選んだ装飾も示します．選択した文字の一部だけに装飾がある状態も表示し，カーソルの移動やキー操作に追従します．日本語の斜体と取り消し線は，直接編集と Markdown のプレビューの両方で表示します．</p>
-            <p><strong>「∑ (数式を挿入)」</strong> から，両方のモードで数式の画面を開けます． <strong>「行内数式」</strong> または <strong>「独立した数式」</strong> を選び，TeX，表示する式， <strong>「挿入する Markdown」</strong> を確認します．行内数式は GitHub の <code class="notation">$`…`$</code>， <code class="notation">$…$</code>， <code class="notation">\(…\)</code> から選べ，初期値は GitHub の形式です．独立した数式には <code class="notation">$$</code> を使います．直接編集の表のセルでは行内数式を使います．エディタを開いている間は，選んだ形式を次の挿入にも使います．</p>
-            <p>直接編集では，3 種の行内数式の記法をそのまま入力することもできます．閉じる区切りまで入力すると式を表示し，保存する Markdown には入力した形式を使います． <code class="notation">---</code> だけの段落で <kbd>Enter</kbd> またはスペースを入力すると横線になります．日本語に接した数式や装飾にも対応し，コード内の文字やエスケープした区切りは入力したまま扱います．これらの編集には Undo と Redo を使えます．</p>
-            <p><strong>「画像を挿入」「表を挿入」「新しい Markdown ページ」</strong> はアイコンから画面を開けます．カーソルを合わせると操作名を確認できます．直接編集では，表の行・列を追加・削除することもできます．</p>
-            <p>直接編集の本文上でピンチ，または <kbd>Ctrl</kbd> + ホイール (Mac では <kbd>Cmd</kbd> + ホイールも可) を使うと，文字を拡大・縮小できます．8〜40 px の設定をソースと共有し，左右のペインへ反映して，次回も同じサイズで開きます．</p>
-            <p>文書と並べて確認したいときは， <strong>「プレビューを表示」</strong> を押します． <strong>PDF</strong> を選ぶとコンパイルした原稿を読みながらメモを編集でき， <strong>Markdown</strong> ではメモの表示を続け， <strong>自動</strong> では編集中のファイルに合わせます．直接編集では，Windows の <kbd>Ctrl</kbd> + クリック，Mac の <kbd>Cmd</kbd> + クリックでリンク先へ進みます．</p>
-            <p>ソース編集では，同じクリック操作か原稿の上にある移動ボタンで，プレビューの対応する箇所へ移れます．プレビューの段落や見出しをダブルクリックすると，原稿の行へ戻ります．操作欄の <strong>「スクロールを同期」</strong> で，原稿とプレビューのスクロールを両方向に連動させられます．初期状態はオンで，選んだ状態を次回にも使います．</p>
-            <p><strong>「新しい Markdown ページ」</strong> のアイコンか <strong>「編集の操作 → 新しい Markdown ページ」</strong> から別のページを追加できます．タイトルと既存フォルダー内の保存先を入力し，相対パスのリンクと作成後にページを開くかを確認します．新しいファイルはタイトルの見出しから始まり，現在の選択範囲にリンクを挿入します．元の文書で Undo するとリンクの挿入を取り消せます．作成したページはプロジェクト内に残ります．</p>
-          </div>
-          <div class="usage-block">
-            <h3>Markdown を PDF に保存し，PDF の文字を取り出す</h3>
-            <p><strong>編集の操作 → Markdown を PDF に保存</strong> を開くと，未保存の文章，数式，表，プロジェクト内の画像を含む現在の Markdown を確認できます． <strong>印刷画面で PDF に保存</strong> を選び，ブラウザの印刷画面で PDF を保存先に指定します．この出力は TeX Live がなくても使えます．</p>
-            <p>文字を取り出すには，コンパイルした PDF を表示するかファイル一覧から PDF を開き， <strong>編集の操作 → PDF をテキストに変換</strong> を選びます．見本を確認して <strong>TXT をダウンロード</strong> を押します．読み込み中には進捗を表示し，キャンセルもできます．見本には先頭の 20000 文字を表示し，ダウンロードには 16 MiB までの全文を含めます．</p>
-            <p class="small-note">PDF のページ順に文字を取り出します．スキャン画像の文字には OCR が必要です．段組み，数式，PDF 内のフォントと文字の対応によって，取り出した文字や並び順が変わることがあります．</p>
-          </div>
-          <p style="margin-top: 1.5rem;">検索には複数行の文章をそのまま貼り付けられます．自動保存，PC に記録する草稿，ライト／ダークの切り替え，文書ごとの表示位置の記録も使えます．詳しい操作は <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md#原稿を編集する">編集のガイド</a> を参照してください．</p>
-        </section>
-
-        <section id="writing" aria-labelledby="writing-title">
-          <h2 id="writing-title">検索・比較・素材の再利用</h2>
-          <p>原稿の上にある <strong>「検索・置換」</strong> で「ファイル内」または「プロジェクト全体」を選べます．引用・参照，履歴，画像，表，テンプレート，Markdown ページの作成，文書の出力は <strong>「編集の操作」</strong> にあります．</p>
-          <div class="usage-block">
-            <h3>プロジェクト全体を検索し，参照先を確認する</h3>
-            <p>「プロジェクト全体」では，開いているタブの未保存の文章も含めてプロジェクトの本文を探せます．Windows の <span class="shortcut"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span>，Mac の <span class="shortcut"><kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></span> でも開けます．置換する前後の文章を確認し，変更する箇所を選んで適用します．検索結果を押すと，原稿のその位置へ移動できます．</p>
-            <p><strong>編集の操作 → 引用・参照を確認</strong> には，引用のキーやラベルと，その定義・使用箇所が表示されます．キー，題名，著者から探して原稿を開くほか，新しいキーを入力して変更内容を確認し，名前を変更できます．標準的な TeX の引用・参照コマンドを対象とします．</p>
-          </div>
-          <div class="usage-block">
-            <h3>二つの原稿を並べ，過去の文章と見比べる</h3>
-            <p>タブの上にある <strong>「原稿を二つ並べる」</strong> を選び，それぞれの欄で文書を指定します．カーソル，スクロールの位置，Markdown の編集モードは各欄で選べ，同じ文書を開いた場合は編集内容が両方へ反映されます．境界をドラッグすると幅を調整できます．タブもドラッグして並び替えられます．開いていたタブ，並び順，編集欄の配置は，プロジェクトを開き直すと再現されます．</p>
-            <p><strong>編集の操作 → 編集履歴を開く</strong> では，以前の文章と現在の原稿を比較し，戻したい箇所を複数選んでまとめて反映できます．原稿へ反映した変更は Undo で取り消せます．大きな編集を始める前に，現在の内容へ名前を付けて記録する操作もあります．不要な版は複数選択し，名前と日時を確認して削除できます．それぞれの一覧に選択数と一括選択の操作があり， <kbd>Shift</kbd> を押しながらクリックすると範囲を選択できます．</p>
-            <p class="small-note">履歴は圧縮して PC に記録します．初期設定は 30 日・全体で 50 MiB，1 ファイルにつき最大 50 版です．自動で記録する間隔は 1 分以上で，2 MiB を超える原稿は対象外です． <strong>履歴の設定</strong> で日数・容量を変更し，新しい記録を停止することもできます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>画像と表を挿入する</h3>
-            <p>画像をエディタへ貼り付け・ドロップするか， <strong>編集の操作 → 画像を挿入</strong> を開き，保存先と説明を確認して取り込みます．PNG・JPEG・PDF を 8 MiB まで使えます．同じ名前のファイルがあるときは番号を付けて保存し，原稿からの相対パスで TeX / Markdown を挿入します．TeX の図にはラベルと幅も指定できます．</p>
-            <p><strong>表を挿入</strong> では，表計算ソフトからコピーしたタブ区切り・カンマ区切りの文章を読み取ります．引用符で囲んだセルやセル内の改行も扱えます．行数と列数から新しい表を作ることもできます．見本のセルを編集し，TeX または Markdown の形式を選んで挿入します．</p>
-          </div>
-          <div class="usage-block">
-            <h3>テンプレートから新しいプロジェクトを始める</h3>
-            <p>ホームの <strong>「テンプレートから作成」</strong>，または <strong>「編集の操作 → テンプレートを管理」</strong> を開きます．日本語の LuaLaTeX 文書，英語の article，Beamer のスライド，Markdown のメモを選べます．新しいプロジェクトは新規フォルダーへ作成します．</p>
-            <p>自分の構成を再利用するには，そのプロジェクトを開き，含めたい原稿や画像を選んでテンプレートとして登録します．名前・説明の変更や，登録の削除もできます．生成した PDF，コンパイル中のファイル，編集履歴は含めません．登録は 20 個までで，1 個につき 200 ファイル・合計 32 MiB まで使えます．</p>
-          </div>
-          <div class="usage-block">
-            <h3>ログのエラーと警告を種類別に確認する</h3>
-            <p>最初に「エラーと警告」が開きます．エラーを警告より上に表示し，よくある失敗には対処方法を示します．「拡大」で編集領域全体を使い，「元のログ」でコンパイラーの出力全文に切り替えられます．</p>
-            <p>ログを開くと，エラー，相互参照，文献，本文のはみ出しなど，その他の警告で一覧を絞れます．原稿の位置が分かる項目を押すと，対応する行を開きます．プロジェクトの原稿に位置を特定できない項目を押すと，元のログの該当行を開きます．見つからないファイルと同名のファイルがプロジェクト内にあれば，相対パスをコピーできます．エンジンやパッケージが必要なときは，案内から設定画面を開けます．</p>
-            <figure class="screenshot"><a href="../assets/compile-issues-v023-ja.png"><img loading="lazy" width="1400" height="840" src="../assets/compile-issues-v023-ja.png" alt="拡大した警告一覧．未定義の命令，参照とフォントサイズの警告に，ファイル名・行番号と案内を表示した例．"></a></figure>
-          </div>
-        </section>
-
-        <section id="updates" aria-labelledby="updates-title">
-          <h2 id="updates-title">更新・使い方・問い合わせ</h2>
-          <p>アプリの <strong>? (ヘルプ)</strong> ボタン，または <kbd>F1</kbd> から，使い方，キーボードショートカット，更新内容，問題が起きたときの手順を確認できます．コンパイルのログや設定，配布形態に応じた更新先もヘルプから開けます．</p>
-          <div class="usage-block" id="application-updates">
-            <h3>アプリを更新する</h3>
-            <p><strong>アプリの自動更新は初期状態で有効です．</strong> 起動後に更新を確認し，新しい版をバックグラウンドで取得します．原稿の保存，コンパイル，TeX の操作が済み，開いている全ての編集画面で操作が落ち着いてから更新して再起動します．同じブラウザのタブで編集を再開できます．</p>
-            <ol>
-              <li><strong>Settings → App updates (設定 → アプリの更新)</strong> で，現在のバージョン，更新の状態，変更内容を確認できます．すぐに確認する場合は <strong>Check now (今すぐ確認)</strong> を押します．</li>
-              <li>更新の準備ができたら，<strong>Save, update and restart (保存して更新・再起動)</strong> で適用できます．延期する場合は，通知の <strong>Update in one hour (1 時間後に更新)</strong> を選びます．</li>
-              <li>同じ設定欄で自動更新を切り替えられます．無効にした場合も，<strong>Check now (今すぐ確認)</strong> で更新を確認して取得できます．</li>
-            </ol>
-            <p>Microsoft Store 版は，Store の審査と公開が完了した版を，Windows の更新設定や通信条件に従って取得します．Windows の ZIP 版と macOS 版は，同梱の更新機能で新しい版を取得し，署名を確認して更新します．</p>
-            <p>v0.1.16 以前の ZIP 版からは，自動更新を備えた版を <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">GitHub Releases</a> から一度導入します．Windows では ZIP を展開して <code>.exe</code> を起動し，画面の案内に従って原稿を保存し，旧版を終了します．Mac では保存して終了し，アプリケーションフォルダーのアプリを置き換えます．その後の更新はアプリが確認します．</p>
-          </div>
-          <p>更新後も，それぞれの配布方法で使っている設定と草稿を読み込みます．Store 版の初回起動時には，既存の Windows ZIP 版から有効な設定と草稿をコピーします．原稿は元のプロジェクトフォルダーで使えます．</p>
-          <p>作業を終えるときはアプリ内の <strong>終了</strong> を使います．ブラウザタブを閉じた後もアプリは動き続けるため，後からエディタを開き直せます．</p>
-          <p>不具合や要望は，ヘルプの <strong>「GitHub Issues を開く」</strong> から送れます． <strong>「アプリの情報」→「環境情報をコピー」</strong> で，バージョン，OS，アプリのアーキテクチャ，配布形態，TeX の利用状況をコピーできます．不具合が起きるまでの操作を添え，コンパイルに関する問題では，ログの該当部分や小さなサンプル原稿も示すと内容を確認しやすくなります．</p>
-          <div class="usage-block" id="settings-reset">
-            <h3>設定と記憶した情報を初期化する</h3>
-            <p><strong>Settings (設定)</strong> を開き，下部の <strong>Information saved by the app (アプリに保存した情報)</strong> までスクロールします．その中の <strong>Reset settings and remembered information… (設定と記憶した情報を初期化…)</strong> を押すと，対象の項目，ファイル数，容量を確認できます．</p>
-            <p><strong>「設定と記憶した操作」</strong> では，外観，編集設定，最近のプロジェクト，タブと編集位置，TeX の選択を初期値へ戻し，ログイン時の自動起動も有効にします． <strong>「未保存の草稿」</strong>， <strong>「編集履歴」</strong>， <strong>「自作テンプレート」</strong>， <strong>「PDF と SyncTeX のキャッシュ」</strong> も選べます．対象を確認し，確認のチェックを入れて <strong>Reset selected information (選んだ内容を初期化)</strong> を押します．</p>
-            <p>未保存の本文がある場合は，開始前に保存や草稿の扱いを選びます．プロジェクトのファイルと導入した TeX は PC に残り，完了後にアプリを開き直します．必要に応じてプロジェクトを開き，TeX の環境を選び直してください．TeX 自体を削除するときは， <a href="#tex-packages">「TeX を管理…」</a> にある環境全体の削除を使います．</p>
-          </div>
-          <ul class="reading-links">
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23">ダウンロードと変更内容</a></li>
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">不具合・要望を送る</a></li>
-            <li><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md">README 全文</a></li>
-          </ul>
-        </section>
-      </div>
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <p>Local TeX Web Editor · 無料・オープンソース</p>
-      <nav class="footer-links" aria-label="プロジェクトのリンク">
-        <a href="privacy/">プライバシーポリシー</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub のソース</a>
-        <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/LICENSE">MIT ライセンス</a>
-        <a href="#main">ページ上部へ ↑</a>
-      </nav>
-    </div>
-  </footer>
-</body>
+    </footer>
+  </body>
 </html>

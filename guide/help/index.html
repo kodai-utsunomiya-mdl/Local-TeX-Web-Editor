@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Troubleshoot and recover — Local TeX Web Editor</title>
+    <meta
+      name="description"
+      content="Find the source of a compilation error, reconnect a tab or restore an earlier edit."
+    />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/help/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Troubleshoot and recover — Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="Find the source of a compilation error, reconnect a tab or restore an earlier edit."
+    />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/help/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A manuscript and its typeset PDF in the editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">Menu</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="Navigation">
+          <a href="/Local-TeX-Web-Editor/#guides">Guides</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/#download">Download</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">Dark mode</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/help/" lang="en" aria-current="page">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/help/" lang="ja">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/#guides">User guides</a>
+        <h1>Troubleshoot and recover</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="On this page">
+            <strong>On this page</strong><a href="#errors">When compilation stops</a
+            ><a href="#tex-packages">Missing files or packages</a
+            ><a href="#browser-restore">Reconnect an editor tab</a><a href="#application-updates">Update the app</a
+            ><a href="#settings-reset">Manage drafts and settings</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="errors">
+            <h2>When compilation stops</h2>
+            <p>
+              Open Errors and warnings in the compilation log and read the first error. Click an item with a file
+              and line number to edit that line, even when the log is expanded. An item without a source location
+              takes you to the relevant line in the raw log.
+            </p>
+            <p>
+              If an earlier build succeeded, its PDF stays available. Compile again after making the correction to
+              see the updated paper.
+            </p>
+            <details class="screen">
+              <summary>View an error with a source location</summary>
+              <a href="/Local-TeX-Web-Editor/assets/compile-guidance-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/compile-guidance-en.png"
+                  alt="View an error with a source location"
+              /></a>
+            </details>
+          </section>
+          <section id="tex-packages">
+            <h2>Missing files or packages</h2>
+            <p>
+              For your own figures or bibliography, check the filename and its path relative to compilation. For a
+              TeX package, open Settings → Manage TeX…, check the selected installation and add the package there.
+            </p>
+            <p>
+              If the engine is wrong for the manuscript, check the project’s <code>latexmkrc</code> or choose the
+              compiler in Settings.
+            </p>
+          </section>
+          <section id="browser-restore">
+            <h2>Reconnect an editor tab</h2>
+            <p>
+              If the editor loses its connection, keep the tab open and choose Reconnect. Accept the browser prompt
+              to open the local app. If both the Store and ZIP editions are installed, start the edition that
+              opened this tab.
+            </p>
+            <p>
+              Pending drafts and editing positions are sent when the connection returns. If you must close the tab
+              while disconnected, use Quit to download unsaved documents first.
+            </p>
+          </section>
+          <section id="application-updates">
+            <h2>Update the app</h2>
+            <p>
+              Settings → App updates shows the installed version and update status. The Store edition receives
+              updates published by Microsoft Store. Windows ZIP and Mac editions can update from the app. Save your
+              open documents before updating.
+            </p>
+          </section>
+          <section id="settings-reset">
+            <h2>Manage drafts and settings</h2>
+            <p>
+              In Settings, Reset settings and remembered information… lets you select drafts, edit history, custom
+              templates and PDF caches individually. Save any drafts you want to keep into the project before
+              resetting them.
+            </p>
+            <p>
+              For support, copy the environment information under Help → About and include the steps to reproduce
+              the issue in
+              <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">GitHub Issues</a>.
+            </p>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md"
+              >Full reference manual (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="Project links">
+          <a href="/Local-TeX-Web-Editor/privacy/">Privacy</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Support</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

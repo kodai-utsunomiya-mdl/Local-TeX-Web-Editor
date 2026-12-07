@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>原稿を書く・推敲する — Local TeX Web Editor</title>
+    <meta name="description" content="文献や数式の参照，章をまたぐ編集，Markdown の表や数式を扱います．" />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/writing/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/writing/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta property="og:title" content="原稿を書く・推敲する — Local TeX Web Editor" />
+    <meta property="og:description" content="文献や数式の参照，章をまたぐ編集，Markdown の表や数式を扱います．" />
+    <meta
+      property="og:url"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/writing/"
+    />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="原稿と PDF を並べた編集画面" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">本文へ移動</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="メニュー"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">メニュー</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="メニュー">
+          <a href="/Local-TeX-Web-Editor/ja/#guides">使い方</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/ja/#download">ダウンロード</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="ダークモード"
+            aria-pressed="false"
+            title="ダークモード"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">ダークモード</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/writing/" lang="en">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/writing/" lang="ja" aria-current="page">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/ja/#guides">使い方</a>
+        <h1>原稿を書く・推敲する</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="このページの目次">
+            <strong>このページの目次</strong><a href="#editing">章や文献を探しながら書く</a
+            ><a href="#search">複数行の検索・置換</a><a href="#pdf">PDF を読みながら修正する</a
+            ><a href="#markdown-editing">Markdown のノートを書く</a><a href="#writing">履歴から以前の文章を戻す</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="editing">
+            <h2>章や文献を探しながら書く</h2>
+            <p>
+              アウトラインで節を選ぶと，その位置へ移れます．別の章を見ながら書くときは，二つの原稿を左右に並べます．TeX
+              の補完では，コマンド，環境，引用キー，ラベルを選べます．
+            </p>
+            <p>
+              「プロジェクト内を検索」は未保存の編集も対象にします．置換前に変更箇所を確認し，適用する箇所を選べます．引用キーやラベルを改名するときは，定義と使用箇所をまとめて確認できます．
+            </p>
+            <details class="screen">
+              <summary>二つのファイルを並べた画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/source-editors-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/source-editors-ja.png"
+                  alt="二つのファイルを並べた画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="search">
+            <h2>改行を含む検索と，原稿をまたぐ置換</h2>
+            <ol>
+              <li>
+                Windows では Ctrl + F で「ファイル内」，Ctrl + Shift + F
+                で「プロジェクト全体」の検索を開きます．Mac では Ctrl の代わりに ⌘ を使います．
+              </li>
+              <li>
+                探したい段落や数式環境をコピーして，検索欄にそのまま貼り付けます．改行や TeX
+                コマンドを含む本文をそのまま探すときは，正規表現をオフにします．
+              </li>
+              <li>
+                プロジェクト全体の検索では，ファイル別の一致箇所から原稿に移動できます．置換するときは，置換後の文字列を入力して検索し，変更する箇所にチェックを付けます．
+              </li>
+            </ol>
+            <details class="screen">
+              <summary>検索結果と置換前後の画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/project-search-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/project-search-ja.png"
+                  alt="検索結果と置換前後の画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="pdf">
+            <h2>PDF を読みながら修正する</h2>
+            <p>
+              PDF の本文をダブルクリックすると，原稿の該当行を開きます．逆に，原稿で
+              <kbd>Ctrl</kbd> を押しながらクリックすると対応する PDF の位置へ移ります (Mac では <kbd>⌘</kbd>)．
+            </p>
+            <p>
+              引用，式番号，定理，図表，節のリンクにカーソルを合わせると，読んでいるページのまま参照先を確認できます．文献データベースが原稿フォルダーの外にある場合は
+              PDF の参考文献欄を使います．リンクをクリックして移動した後は「戻る」で読みかけの位置に戻れます．
+            </p>
+            <p>
+              PDF のツールバーの「PDF を全画面で表示」で，組版結果やプロジェクト内の PDF
+              を画面全体に開けます．幅の狭いペインでは「…」から選びます．全画面でも拡大・縮小とページ移動ができ，Esc
+              または「全画面表示を終了」で戻れます．
+            </p>
+            <details class="screen">
+              <summary>原稿と PDF を並べた画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  alt="原稿と PDF を並べた画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="markdown-editing">
+            <h2>Markdown のノートを書く</h2>
+            <p>
+              <code>.md</code>
+              ファイルを開くと，見出し，表，数式を表示したまま本文を編集できます．記法を編集したいときはソース表示に切り替えます．表計算ソフトから表を貼り付けたり，画像を取り込んだりできます．
+            </p>
+            <p>
+              ノートを配るときは「編集の操作」から Markdown の PDF 保存を選び，ブラウザの印刷画面で PDF
+              に保存します．
+            </p>
+            <details class="screen">
+              <summary>Markdown の編集画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  alt="Markdown の編集画面を見る"
+              /></a>
+            </details>
+          </section>
+          <section id="writing">
+            <h2>履歴から以前の文章を戻す</h2>
+            <p>
+              「編集の操作 →
+              編集履歴を開く」で，保存した版と現在の文章を比べます．必要な箇所だけを選び，一度に原稿へ戻せます．段落を直す前に版へ名前を付けておくと，あとで探しやすくなります．
+            </p>
+            <details class="screen">
+              <summary>版の比較と復元箇所の選択画面を見る</summary>
+              <a href="/Local-TeX-Web-Editor/assets/edit-history-ja.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/edit-history-ja.png"
+                  alt="版の比較と復元箇所の選択画面を見る"
+              /></a>
+            </details>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md"
+              >全機能の操作説明 (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/ja/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="関連リンク">
+          <a href="/Local-TeX-Web-Editor/ja/privacy/">プライバシー</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">問い合わせ</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

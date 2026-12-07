@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Write and revise — Local TeX Web Editor</title>
+    <meta
+      name="description"
+      content="Follow references, edit across chapters and work with tables and equations in Markdown."
+    />
+    <link rel="canonical" href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/" />
+    <link
+      rel="alternate"
+      hreflang="ja"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/guide/writing/"
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Local TeX Web Editor" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Write and revise — Local TeX Web Editor" />
+    <meta
+      property="og:description"
+      content="Follow references, edit across chapters and work with tables and equations in Markdown."
+    />
+    <meta property="og:url" content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/guide/writing/" />
+    <meta
+      property="og:image"
+      content="https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/assets/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="A manuscript and its typeset PDF in the editor" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/Local-TeX-Web-Editor/assets/app-icon.svg" type="image/svg+xml" />
+    <script src="/Local-TeX-Web-Editor/theme.js"></script>
+    <link rel="stylesheet" href="/Local-TeX-Web-Editor/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img width="32" height="32" alt="" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <div class="mobile-header-tools">
+          <button
+            type="button"
+            id="site-menu-toggle"
+            aria-controls="site-nav"
+            aria-expanded="false"
+            aria-label="Menu"
+          >
+            <span aria-hidden="true" class="menu-lines"></span><span class="menu-name">Menu</span>
+          </button>
+        </div>
+        <nav id="site-nav" aria-label="Navigation">
+          <a href="/Local-TeX-Web-Editor/#guides">Guides</a
+          ><a class="nav-download" href="/Local-TeX-Web-Editor/#download">Download</a
+          ><button
+            id="site-theme"
+            type="button"
+            class="site-theme"
+            aria-label="Dark mode"
+            aria-pressed="false"
+            title="Dark mode"
+            hidden
+          >
+            <span aria-hidden="true">◐</span> <span class="theme-name">Dark mode</span></button
+          ><span class="locale"
+            ><a href="/Local-TeX-Web-Editor/guide/writing/" lang="en" aria-current="page">EN</a
+            ><a href="/Local-TeX-Web-Editor/ja/guide/writing/" lang="ja">日本語</a></span
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap document">
+      <div class="doc-heading">
+        <a class="breadcrumb" href="/Local-TeX-Web-Editor/#guides">User guides</a>
+        <h1>Write and revise</h1>
+      </div>
+      <div class="doc-layout">
+        <aside>
+          <nav aria-label="On this page">
+            <strong>On this page</strong><a href="#editing">Write across chapters</a
+            ><a href="#search">Multiline search and replace</a><a href="#pdf">Proofread the PDF</a
+            ><a href="#markdown-editing">Edit Markdown notes</a><a href="#writing">Restore an earlier passage</a>
+          </nav>
+        </aside>
+        <article>
+          <section id="editing">
+            <h2>Write across chapters</h2>
+            <p>
+              Choose a section in the outline to jump to it, or open two files side by side to consult another
+              chapter while writing. Completion offers TeX commands, environments, citation keys and labels.
+            </p>
+            <p>
+              Project search includes unsaved edits. Review the matches and choose which ones to replace. When
+              renaming a citation key or label, review its definition and uses together.
+            </p>
+            <details class="screen">
+              <summary>View two files side by side</summary>
+              <a href="/Local-TeX-Web-Editor/assets/source-editors-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/source-editors-en.png"
+                  alt="View two files side by side"
+              /></a>
+            </details>
+          </section>
+          <section id="search">
+            <h2>Multiline search and selective replacement</h2>
+            <ol>
+              <li>
+                Use Ctrl + F for the current file or Ctrl + Shift + F for the entire project. On Mac, use ⌘ instead
+                of Ctrl.
+              </li>
+              <li>
+                Copy a paragraph or equation environment and paste it into Find. Leave regular expressions off to
+                match the literal line breaks and TeX commands.
+              </li>
+              <li>
+                In a project-wide search, open a match to jump to the source. To replace text, enter the
+                replacement, run the search, then check the occurrences you want to change.
+              </li>
+            </ol>
+            <details class="screen">
+              <summary>View search results and replacement previews</summary>
+              <a href="/Local-TeX-Web-Editor/assets/project-search-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/project-search-en.png"
+                  alt="View search results and replacement previews"
+              /></a>
+            </details>
+          </section>
+          <section id="pdf">
+            <h2>Proofread the PDF</h2>
+            <p>
+              Double-click a passage in the PDF to edit the corresponding source line. To find a source passage in
+              the PDF, hold <kbd>Ctrl</kbd> and click in the editor (<kbd>⌘</kbd> on Mac).
+            </p>
+            <p>
+              Hover or focus a citation, equation, theorem, figure, table or section link to inspect its
+              destination on the current page. If the bibliography lives outside the project, the viewer can read
+              the entry from the PDF. After following a link, choose Back to resume reading.
+            </p>
+            <p>
+              Choose <strong>View PDF in full screen</strong> in the PDF toolbar (under … in a narrow pane) to read
+              a compiled or project PDF. Zoom and page navigation stay available. Use Escape or Exit full screen to
+              return to the editor.
+            </p>
+            <details class="screen">
+              <summary>View the source and PDF together</summary>
+              <a href="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-tex-dark.png"
+                  alt="View the source and PDF together"
+              /></a>
+            </details>
+          </section>
+          <section id="markdown-editing">
+            <h2>Edit Markdown notes</h2>
+            <p>
+              Open an <code>.md</code> file to edit headings, tables and equations as they appear on the page.
+              Switch to source mode to edit the markup. Paste a table from a spreadsheet or import an image into
+              the project.
+            </p>
+            <p>
+              To share a formatted note, choose Save Markdown as PDF under Editing tools, then save to PDF in the
+              browser’s print dialog.
+            </p>
+            <details class="screen">
+              <summary>View the Markdown editor</summary>
+              <a href="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/editor-markdown-dark.png"
+                  alt="View the Markdown editor"
+              /></a>
+            </details>
+          </section>
+          <section id="writing">
+            <h2>Restore an earlier passage</h2>
+            <p>
+              Open Editing tools → Edit history to compare a saved revision with the current text. Select just the
+              passages to restore. Name a revision before a major rewrite to find it again later.
+            </p>
+            <details class="screen">
+              <summary>View a revision comparison and selected passages</summary>
+              <a href="/Local-TeX-Web-Editor/assets/edit-history-en.png"
+                ><img
+                  loading="lazy"
+                  decoding="async"
+                  width="1600"
+                  height="1000"
+                  src="/Local-TeX-Web-Editor/assets/edit-history-en.png"
+                  alt="View a revision comparison and selected passages"
+              /></a>
+            </details>
+          </section>
+          <p class="manual-link">
+            <a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.md"
+              >Full reference manual (README)</a
+            >
+          </p>
+        </article>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap foot">
+        <a class="brand" href="/Local-TeX-Web-Editor/"
+          ><img alt="" width="24" height="24" src="/Local-TeX-Web-Editor/assets/app-icon.svg" />Local TeX Web
+          Editor</a
+        >
+        <nav aria-label="Project links">
+          <a href="/Local-TeX-Web-Editor/privacy/">Privacy</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/issues">Support</a
+          ><a href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
