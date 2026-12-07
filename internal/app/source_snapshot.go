@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
 )
@@ -115,6 +116,7 @@ func readSourceDigest(root, relative string, buffer []byte) sourceDigest {
 	if err != nil || !regular {
 		return sourceDigest{}
 	}
+	started := time.Now()
 	first, reliable := platform.OpenedSourceStamp(f)
 	hash := sha256.New()
 	size, err := io.CopyBuffer(hash, io.LimitReader(f, maxTextSize+1), buffer)
@@ -122,5 +124,5 @@ func readSourceDigest(root, relative string, buffer []byte) sourceDigest {
 		return sourceDigest{}
 	}
 	next, ok := platform.OpenedSourceStamp(f)
-	return sourceDigest{stamp: next, reusable: reliable && ok && first == next && size == next.Size, digest: hex.EncodeToString(hash.Sum(nil))}
+	return sourceDigest{stamp: next, reusable: reliable && ok && first == next && size == next.Size && first.Settled(started), digest: hex.EncodeToString(hash.Sum(nil))}
 }

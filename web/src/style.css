@@ -594,3 +594,6 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
   .appearance-colors { grid-template-columns: 1fr; }
   .appearance-dialog { padding: 23px 20px 18px; }
 }
+
+#decision-downloads { display: grid; gap: 6px; margin: 8px 0; max-height: 30vh; overflow: auto; }
+#decision-downloads a { color: var(--accent); overflow-wrap: anywhere; }

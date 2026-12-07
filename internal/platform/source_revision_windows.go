@@ -24,7 +24,7 @@ func sourceHandleStamp(handle syscall.Handle) (SourceStamp, bool) {
 	if ok == 0 || basic.Change == 0 || id == 0 {
 		return SourceStamp{}, false
 	}
-	return SourceStamp{Volume: uint64(identity.VolumeSerialNumber), FileID: id, ChangeFraction: basic.Change, Size: int64(identity.FileSizeHigh)<<32 | int64(identity.FileSizeLow)}, true
+	return SourceStamp{Volume: uint64(identity.VolumeSerialNumber), FileID: id, ChangeSeconds: basic.Change/10000000 - 11644473600, ChangeFraction: (basic.Change % 10000000) * 100, Size: int64(identity.FileSizeHigh)<<32 | int64(identity.FileSizeLow)}, true
 }
 
 func OpenedSourceStamp(file *os.File) (SourceStamp, bool) {

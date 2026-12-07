@@ -531,7 +531,7 @@ Source–PDF navigation uses TeX Live's `synctex`. The app generates SyncTeX dat
 
 ### Review compilation errors and warnings
 
-Open **Log** to see a list above the complete compilation output. Filter it by **Errors**, **References**, **Citations**, **Overfull / underfull boxes**, or **Other warnings**. Select an item with a file name and line number to move to that source location. While compilation runs, the list reflects the available output; when it finishes, the list shows the issues remaining in the final TeX pass.
+Open **Log** for a location, explanation and possible fix. **Expand** uses the editing workspace, and **Raw log** shows the compiler output. For a missing input, you can copy a path to a matching file in the project. Use the action on an engine or package error to open its settings. Filter it by **Errors**, **References**, **Citations**, **Overfull / underfull boxes**, or **Other warnings**. Select an item with a file name and line number to move to that source location. While compilation runs, the list reflects the available output; when it finishes, the list shows the issues remaining in the final TeX pass.
 
 ### Add SyncTeX
 

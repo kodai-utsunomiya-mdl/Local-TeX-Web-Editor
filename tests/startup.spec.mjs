@@ -68,6 +68,53 @@ test('TeX を開くときは Markdown の編集機能を読み込まず，読込
   } finally { release(); }
 });
 
+test('2 タブの片方だけ閉じて編集を続け，全体終了の後も再接続で元の原稿を復元する', async ({ page, context, session }) => {
+  await openProject(session); await openEditor(page, session);
+  await setAutoSave(page,false);
+  const other = await context.newPage(); await openEditor(other,session);
+  try {
+    await page.evaluate(() => { window.close = () => {}; });
+    await page.locator('#shutdown-button').click();
+    await expect(page.locator('#decision-primary')).toHaveText('このタブだけ閉じる');
+    await page.locator('#decision-primary').click();
+    await expect(page.locator('#closed-title')).toHaveText('このタブでの編集を終了しました');
+    await expect(other.getByTestId('editor').locator('.cm-content')).toBeVisible();
+    expect((await json(session,'/api/instance')).otherEditors).toBe(1);
+    const quitter=await context.newPage(); await openEditor(quitter,session);
+    const input=other.getByTestId('editor').locator('.cm-content');
+    await input.click(); await other.keyboard.press('End'); await other.keyboard.insertText('local-unsaved-marker');
+    await quitter.locator('#shutdown-button').click();
+    await quitter.locator('#decision-secondary').click();
+    await session.waitForExit();
+    await expect(other.locator('#error-action')).toHaveText('再接続');
+    // Browser approval is simulated for this isolated test config; the
+    // packaged Windows test also invokes the registered URI through the OS.
+    let requested='';
+    await other.exposeBinding('startTestEditor',async(_source,uri)=>{requested=uri;await session.restart();});
+    await other.locator('#launch-editor').evaluate(link=>link.addEventListener('click',event=>{
+      event.preventDefault();window.startTestEditor(link.href);
+    }));
+    await other.locator('#error-action').click();
+    await expect.poll(()=>requested).toBe('localtexeditor://connect');
+    await expect(other.locator('#connection-status')).toHaveClass(/connected/);
+    await expect(input).toContainText('local-unsaved-marker');
+  } finally { if(!other.isClosed())await other.close(); }
+});
+
+test('PC 上のアプリを終了した後も，未保存の本文を残ったタブから書き出して閉じられる', async ({page,session})=>{
+  await openProject(session);await openEditor(page,session);await setAutoSave(page,false);
+  const input=page.getByTestId('editor').locator('.cm-content');await input.click();
+  await page.keyboard.press('End');await page.keyboard.insertText('offline-draft-marker');
+  await page.evaluate(()=>{window.close=()=>{};});
+  await json(session,'/api/shutdown',{method:'POST',data:{}});await session.waitForExit();
+  await page.locator('#shutdown-button').click();
+  await expect(page.locator('#decision-downloads a')).toHaveText('main.tex');
+  const pending=page.waitForEvent('download');await page.locator('#decision-downloads a').click();const download=await pending;
+  expect(download.suggestedFilename()).toBe('main.tex');
+  expect(await readFile(await download.path(),'utf8')).toContain('offline-draft-marker');
+  await page.locator('#decision-primary').click();await expect(page.getByTestId('closed-screen')).toBeVisible();
+});
+
 for (const language of ['ja', 'en']) {
   test.describe(`ブラウザの復元 (${language})`, () => {
     test.use({ interfaceLanguage: language, serviceWorkers: 'allow' });

@@ -13,6 +13,14 @@ import (
 // Each editor tab observes the application through an authenticated stream.
 // Tabs may freeze or be discarded while the user works elsewhere. Ending a
 // stream only releases that request; Quit or an OS exit ends the application.
+func (a *App) otherEditorsLocked(current string) int {
+	count := len(a.connectedEditors)
+	if a.connectedEditors[current] > 0 {
+		count--
+	}
+	return count
+}
+
 func (a *App) browserSessionHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet) {
 		return
@@ -26,6 +34,21 @@ func (a *App) browserSessionHandler(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 		writeError(w, fail(http.StatusServiceUnavailable, "アプリを起動し直してください．"))
 		return
+	}
+	id := r.URL.Query().Get("clientId")
+	if len(id) >= 16 && len(id) <= 128 {
+		if a.connectedEditors == nil {
+			a.connectedEditors = make(map[string]int)
+		}
+		a.connectedEditors[id]++
+		defer func() {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			a.connectedEditors[id]--
+			if a.connectedEditors[id] == 0 {
+				delete(a.connectedEditors, id)
+			}
+		}()
 	}
 	end := a.browserEnd
 	a.mu.Unlock()

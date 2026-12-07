@@ -272,6 +272,7 @@ class APIError extends Error {
 
 function setConnected(connected) {
   state.connected = connected;
+  if (!connected && !state.closed && state.operation !== 'shutdown') $('shutdown-button').disabled = false;
   if (connected && state.connectionError) clearError();
   const label = $('connection-status');
   label.classList.toggle('connected', connected);
@@ -323,15 +324,16 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
 
 function showError(error, action = null) {
   if (state.closed || state.resetDetected || error?.name === 'AbortError') return;
-  state.connectionError = error instanceof APIError && error.status === 0 && !state.connected;
+  state.connectionError = !state.connected && (Boolean(state.meta) || error instanceof APIError && error.status === 0);
   const message = error?.message || String(error);
   $('error-text').textContent = message;
-  const disconnected = error instanceof APIError && (error.status === 0 || error.status === 401) && !state.connected;
-  $('launch-editor').hidden = !disconnected;
+  const disconnected = !state.connected && !state.closed && (state.meta || error instanceof APIError && (error.status === 0 || error.status === 401));
+  // The Reconnect button dispatches this native link from the user's click.
+  $('launch-editor').hidden = true;
   $('launch-editor').href = launchScheme + (token && error.status !== 401 ? '://connect' : '://open');
   $('app-error').hidden = false;
-  const fallback = !state.connected && token && !state.closed ? { label: t("再接続"), run: reconnect } : null;
-  const buttonAction = action || fallback;
+  const fallback = disconnected && !state.closed ? { label: t("再接続"), run: reconnectFromButton } : null;
+  const buttonAction = fallback || action;
   $('error-action').hidden = !buttonAction;
   $('error-action').textContent = buttonAction?.label || t("再接続");
   $('error-action').onclick = buttonAction ? () => runTask(buttonAction.run) : null;
@@ -1331,14 +1333,23 @@ async function saveEveryDocument() {
   finally { setOperation(''); }
 }
 
-function choose({ title, description, primary = t('保存して続ける'), secondary = t('保存せずに続ける'), cancel = t('キャンセル') }) {
+function choose({ title, description, primary = t('保存して続ける'), secondary = t('保存せずに続ける'), cancel = t('キャンセル'), downloads = [] }) {
   const dialog = $('decision-dialog');
   $('decision-title').textContent = title; $('decision-description').textContent = description;
   $('decision-primary').textContent = primary; $('decision-secondary').textContent = secondary; $('decision-secondary').hidden = !secondary;
   $('decision-cancel').textContent = cancel;
+  const links = $('decision-downloads'); links.replaceChildren(); links.hidden = !downloads.length;
+  const urls = [];
+  for (const doc of downloads) {
+    const link = document.createElement('a');
+    const content = doc.lineEnding === 'crlf' ? documentText(doc).replace(/\n/g, '\r\n') : documentText(doc);
+    const url = URL.createObjectURL(new Blob([content], {type:'application/octet-stream'}));
+    urls.push(url); link.href = url; link.download = basename(doc.path); link.textContent = doc.path;
+    links.append(link);
+  }
   return new Promise(resolve => {
     let settled = false;
-    const finish = value => { if (settled) return; settled = true; dialog.removeEventListener('cancel', cancelHandler); dialog.removeEventListener('close', closeHandler); if (dialog.open) dialog.close(); resolve(value); };
+    const finish = value => { if (settled) return; settled = true; dialog.removeEventListener('cancel', cancelHandler); dialog.removeEventListener('close', closeHandler); if (dialog.open) dialog.close(); links.replaceChildren(); if (urls.length) setTimeout(() => urls.forEach(url => URL.revokeObjectURL(url)), 60000); resolve(value); };
     const cancelHandler = event => { event.preventDefault(); finish('cancel'); };
     const closeHandler = () => finish('cancel');
     $('decision-primary').onclick = () => finish('primary');
@@ -2407,9 +2418,8 @@ function renderControls() {
   $('project-tex-bin').disabled = busy || state.texSetupBusy || !!state.folderPicker;
   $('show-project').disabled = busy || running;
   $('welcome-open').disabled = busy;
-  const setupCannotStop = isTeXSetupRunning(texSetup?.snapshot) && texSetup.snapshot.cancelable === false;
-  $('shutdown-button').disabled = busy || setupCannotStop;
-  $('shutdown-button').title = t(setupCannotStop ? 'TeX の処理が終わるまでお待ちください．' : 'アプリを終了する');
+  $('shutdown-button').disabled = state.closed || state.operation === 'shutdown' || (state.connected && busy);
+  $('shutdown-button').title = t(state.connected ? 'アプリを終了する' : 'このタブを閉じる');
   $('new-file').disabled = busy || !available;
   $('import-files').disabled = busy || !available || running;
   $('file-sort').disabled = busy || !project;
@@ -2515,6 +2525,25 @@ function handleExternalProjectChange() {
   });
 }
 
+let reconnectingFromButton = false;
+async function reconnectFromButton() {
+  if (reconnectingFromButton || state.closed) return;
+  reconnectingFromButton = true;
+  try {
+    if (!state.connected) {
+      // Launch only on the user's click. Automatic probes never open an app.
+      $('launch-editor').click();
+      $('error-text').textContent = t('アプリの起動を待っています．ブラウザの確認画面で「開く」を選んでください．');
+      for (let attempt = 0; attempt < 12 && !state.connected && !state.closed; attempt++) {
+        try { await api('/api/instance', {timeout:1200}); break; }
+        catch (error) { if (error.status === 401 || !token) break; }
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    }
+    if (!state.closed) await reconnect();
+  } finally { reconnectingFromButton = false; }
+}
+
 async function reconnect() {
   const saved = restoreBrowserToken('');
   if (saved && saved !== token) { token = saved; browserSession.stop(); browserSession.token = saved; }
@@ -2572,14 +2601,70 @@ async function heartbeat({ forceFiles = false } = {}) {
   } catch (error) { if ($('app-error').hidden) showError(error); }
 }
 
-async function shutdown() {
-  if (state.operation || state.closed) return;
-  if (isTeXSetupRunning(texSetup?.snapshot) && texSetup.snapshot.cancelable === false) {
-    showError(new Error(t('TeX の処理が終わるまでお待ちください．'))); return;
+function finishEditorClose(tabOnly) {
+  state.closed = true; ++state.projectGeneration; ++state.openSequence;
+  texSetup?.destroy();
+  texManagement?.destroy();
+  browserSession.stop();
+  applicationUpdates?.stop();
+  applicationUpdatePreparation.cancel();
+  for (const timer of [state.pollTimer, state.autoSaveTimer, state.draftTimer, state.sessionTimer, state.outlineTimer, toastTimer, lineFlashTimer]) clearTimeout(timer);
+  clearInterval(state.heartbeat); state.build = null; setConnected(false);
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* No persistent storage is required. */ }
+  destroyEditors();
+  state.documents.clear(); state.assets.clear(); assetPreview.hide(); markdownPreview?.reset(); viewer.reset().catch(() => {});
+  $('app-shell').classList.add('app-closed');
+  $('workbench').hidden = true; $('welcome').hidden = true; $('recovery-banner').hidden = true; $('toast').hidden = true;
+  $('closed-screen').hidden = false;
+  if (tabOnly) {
+    $('closed-title').textContent = t('このタブでの編集を終了しました');
+    $('connection-status').textContent = t('このタブでの編集を終了しました');
   }
+  clearError();
+  try { window.close(); } catch { /* Some browsers require the user to close an existing tab. */ }
+  setTimeout(() => {
+    $('closed-message').textContent = tabOnly ? t('このタブは {value0}+W で閉じられます．', {value0: shortcutModifier}) : t("このタブを閉じてください ({value0}+W)．次回は Local TeX Web Editor を開いてください．", { value0: shortcutModifier });
+  }, 600);
+}
+
+async function closeDisconnectedTab() {
+  const docs = dirtyDocuments();
+  if (docs.length) {
+    const answer = await choose({ title: t('未保存の原稿があります'),
+      description: t('PC 上のアプリが停止しています．残したい原稿は下のファイル名を押してダウンロードし，保存できたことを確認してからタブを閉じてください．'),
+      downloads: docs, primary: t('このタブを閉じる'), secondary: '', cancel: t('編集に戻る') });
+    if (answer !== 'primary') return;
+  }
+  finishEditorClose(true);
+}
+
+async function quitScope(others) {
+  if (!others) return 'all';
+  return choose({ title:t('ほかのタブでも編集中です'),
+    description:t('ほかに {value0} 個のタブが接続しています．このタブだけ閉じると，ほかのタブでは編集とコンパイルを続けられます．', {value0:others}),
+    primary:t('このタブだけ閉じる'), secondary:t('アプリ全体を終了') });
+}
+
+async function shutdown() {
+  if (state.closed || state.operation === 'shutdown' || (state.connected && state.operation)) return;
   setOperation('shutdown');
   try {
-    if (!await confirmUnsaved(t("アプリを終了する前に，変更を保存しますか？"))) return;
+    let info;
+    try { info = await api('/api/instance?clientId=' + encodeURIComponent(browserClientId), {timeout:1800}); }
+    catch (error) {
+      if (error instanceof APIError && (error.status === 0 || error.status === 401)) { await closeDisconnectedTab(); return; }
+      throw error;
+    }
+    const scope = await quitScope(info.otherEditors);
+    if (scope === 'cancel') return;
+    if (scope === 'primary') {
+      if (await confirmUnsaved(t('このタブを閉じる前に，変更を保存しますか？'))) finishEditorClose(true);
+      return;
+    }
+    if (isTeXSetupRunning(texSetup?.snapshot) && texSetup.snapshot.cancelable === false) {
+      showError(new Error(t('TeX の処理が終わるまでお待ちください．'))); return;
+    }
+    if (!await confirmUnsaved(t('アプリを終了する前に，変更を保存しますか？'))) return;
     if (isRunning()) {
       const answer = await choose({ title: t("コンパイルを停止して終了しますか？"), description: t("実行中の TeX とローカルのアプリを終了します．"), primary: t("停止して終了"), secondary: '' });
       if (answer !== 'primary') return;
@@ -2589,26 +2674,17 @@ async function shutdown() {
       if (answer !== 'primary') return;
     }
     syncDrafts(); persistSession(); await sessionStore.flush();
-    await api('/api/shutdown', { method: 'POST', body: {}, timeout: 30000 });
-    state.closed = true; ++state.projectGeneration; ++state.openSequence;
-    texSetup?.destroy();
-    texManagement?.destroy();
-    browserSession.stop();
-    applicationUpdates?.stop();
-    applicationUpdatePreparation.cancel();
-    for (const timer of [state.pollTimer, state.autoSaveTimer, state.draftTimer, state.sessionTimer, state.outlineTimer, toastTimer, lineFlashTimer]) clearTimeout(timer);
-    clearInterval(state.heartbeat); state.build = null; setConnected(false);
-    try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* No persistent storage is required. */ }
-    destroyEditors();
-    state.documents.clear(); state.assets.clear(); assetPreview.hide(); markdownPreview?.reset(); viewer.reset().catch(() => {});
-    $('app-shell').classList.add('app-closed');
-    $('workbench').hidden = true; $('welcome').hidden = true; $('recovery-banner').hidden = true; $('toast').hidden = true;
-    $('closed-screen').hidden = false;
-    clearError();
-    try { window.close(); } catch { /* Some browsers require the user to close an existing tab. */ }
-    setTimeout(() => {
-      $('closed-message').textContent = t("このタブを閉じてください ({value0}+W)．次回は Local TeX Web Editor を開いてください．", { value0: shortcutModifier });
-    }, 600);
+    let result = await api('/api/shutdown', {method:'POST', body:{clientId:browserClientId, allTabs:scope === 'secondary'}, timeout:30000});
+    if (!result.ok && result.otherEditors) {
+      const next = await quitScope(result.otherEditors);
+      if (next === 'cancel') return;
+      if (next === 'primary') { finishEditorClose(true); return; }
+      result = await api('/api/shutdown', {method:'POST', body:{clientId:browserClientId, allTabs:true}, timeout:30000});
+    }
+    if (result.ok) finishEditorClose(false);
+  } catch (error) {
+    if (error instanceof APIError && (error.status === 0 || error.status === 401)) await closeDisconnectedTab();
+    else throw error;
   } finally { setOperation(state.closed ? 'closed' : ''); }
 }
 
@@ -2631,8 +2707,11 @@ const applicationUpdatePreparation = new UpdatePreparation({
 });
 const browserSession = new BrowserSession({ token, clientId: browserClientId, onMessage: message => applicationUpdatePreparation.handle(message), onConnectionChange: connected => {
   if (state.closed || state.resetDetected) return;
+  const lost = !connected && state.connected;
   const reconnecting = connected && !state.connected;
   setConnected(connected);
+  if (lost && state.operation !== 'shutdown' && !applicationUpdatePreparation.prepared)
+    showError(new APIError(t('PC 上のアプリとの接続が切れました．「再接続」でアプリを起動して，このタブの編集を続けられます．')));
   if (connected && applicationUpdatePreparation.prepared) { void reconnectAfterApplicationUpdate(); return; }
   if (reconnecting && state.operation !== 'initialising') runTask(() => state.meta ? heartbeat({ forceFiles: true }) : initialise());
 } });

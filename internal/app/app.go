@@ -35,6 +35,7 @@ type Options struct {
 }
 
 type App struct {
+	connectedEditors      map[string]int
 	compileSources        sourceRevisionCache // accessed only by the active compilation
 	settingsMu            sync.RWMutex
 	settingsResetPending  bool
@@ -229,9 +230,13 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", a.stateHandler)
 	mux.HandleFunc("/api/instance", func(w http.ResponseWriter, r *http.Request) {
-		if requireMethod(w, r, http.MethodGet) {
-			writeJSON(w, http.StatusOK, map[string]string{"version": a.options.Version})
+		if !requireMethod(w, r, http.MethodGet) {
+			return
 		}
+		a.mu.Lock()
+		others := a.otherEditorsLocked(r.URL.Query().Get("clientId"))
+		a.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"version": a.options.Version, "otherEditors": others})
 	})
 	mux.HandleFunc("/api/session", a.browserSessionHandler)
 	a.registerUpdateHandlers(mux)
@@ -662,7 +667,24 @@ func (a *App) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodPost) {
 		return
 	}
+	var input struct {
+		ClientID string `json:"clientId"`
+		AllTabs  bool   `json:"allTabs"`
+	}
+	if r.ContentLength != 0 {
+		if err := readJSON(w, r, &input); err != nil {
+			writeError(w, err)
+			return
+		}
+	}
 	a.mu.Lock()
+	if input.ClientID != "" && !input.AllTabs {
+		if others := a.otherEditorsLocked(input.ClientID); others > 0 {
+			a.mu.Unlock()
+			writeJSON(w, http.StatusOK, map[string]any{"ok": false, "otherEditors": others})
+			return
+		}
+	}
 	if a.isTeXSetupRunningLocked() {
 		if !a.texSetup.state.Cancelable {
 			a.mu.Unlock()
