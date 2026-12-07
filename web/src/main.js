@@ -2575,7 +2575,7 @@ async function heartbeat({ forceFiles = false } = {}) {
   const sequence = ++state.statusRequestSequence;
   try {
     const query = new URLSearchParams();
-    if (forceFiles) query.set('refresh', '1');
+    if (forceFiles && state.meta?.project?.listingRevision) query.set('refresh', '1');
     if (state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
     const meta = await api(query.size ? '/api/state?' + query : '/api/state');
     if (state.closed || generation !== state.projectGeneration) return;
