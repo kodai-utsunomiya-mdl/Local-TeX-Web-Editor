@@ -512,6 +512,29 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "The packaged browser tests failed with exit code $LASTEXITCODE." }
     $previousProcess = Get-Process -Id $applicationProcessId -ErrorAction SilentlyContinue
     if ($previousProcess -and -not $previousProcess.WaitForExit(5000)) { throw 'The packaged application did not exit before the startup setting check.' }
+    # A bookmarked browser page uses the shell's URI association while the
+    # application is stopped. Verify the installed package actually wakes up.
+    $activeRecord = Join-Path $defaultConfig 'active.json'
+    Start-Process 'localtexeditor-store://connect' -WindowStyle Hidden
+    $deadline = [DateTime]::UtcNow.AddSeconds(25)
+    $awakened = $null
+    do {
+        Start-Sleep -Milliseconds 250
+        if (Test-Path -LiteralPath $activeRecord) {
+            try {
+                $record = Get-Content -LiteralPath $activeRecord -Raw -Encoding UTF8 | ConvertFrom-Json
+                $reply = Invoke-RestMethod -Uri ($record.url + 'api/instance') -Headers @{'X-Local-Token'=$record.token} -TimeoutSec 2
+                if ($reply.version -eq $ready.version -and $record.url -eq $ready.url -and $record.token -eq $ready.token) { $awakened = $record }
+            } catch { }
+        }
+    } until ($awakened -or [DateTime]::UtcNow -ge $deadline)
+    if (-not $awakened) { throw 'The installed Store protocol did not restore the bookmarked session.' }
+    $applicationProcessId = $awakened.pid
+    if ([LocalTeXMSIXTest.Native]::PackageName($applicationProcessId) -ne $installed.PackageFullName) { throw 'The bookmark woke the wrong installation.' }
+    $protocolProcess = Get-Process -Id $applicationProcessId -ErrorAction Stop
+    Invoke-RestMethod -Uri ($awakened.url + 'api/shutdown') -Method Post -Headers @{'X-Local-Token'=$awakened.token} -ContentType 'application/json' -Body '{}' | Out-Null
+    if (-not $protocolProcess.WaitForExit(10000)) { throw 'The protocol-activated application did not exit.' }
+    Write-Host 'Verified cold launch of the installed Store app from a bookmarked session.'
     $disabledReadyPath = Join-Path $temporary 'disabled-startup-ready.json'
     $applicationProcessId = [LocalTeXMSIXTest.Native]::Activate(($installed.PackageFamilyName + '!App'), @('--startup', '--ready-file', $disabledReadyPath))
     $deadline = [DateTime]::UtcNow.AddSeconds(20)

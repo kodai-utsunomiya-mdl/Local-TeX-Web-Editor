@@ -8,6 +8,20 @@ function category(message, error = false) {
   return error ? 'error' : 'warning';
 }
 
+// TeX normally wraps console output at max_print_line (79 columns) even
+// inside a command, label or filename. Keep the physical index for raw-log
+// navigation while reconstructing the diagnostic text.
+function wholeDiagnostic(rows, at, message) {
+  let result = message;
+  for (let j = at + 1; j < Math.min(rows.length, at + 8); j++) {
+    const next = rows[j];
+    if (!next || /^l\.\d+|^!|^\s*$|^See the |^Type  H|^This is |^(?:LaTeX|Package \S+) (?:Error|Warning):|^.*\.(?:tex|sty|cls):\d+:|^\(Font\)/.test(next)) break;
+    if (rows[j - 1].length < 78 && !/^\s+file needs format/.test(next)) break;
+    result += next;
+  }
+  return result;
+}
+
 // TeX shows the input it was processing immediately after a diagnostic. A
 // macro expansion may name the offending command before the source-line echo.
 function errorContext(rows, at) {
@@ -46,6 +60,7 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
   };
   const add = (row, message, { path = '', line = 0, severity = 'warning', bib = false } = {}) => {
     if (row < (bib ? lastBib : lastTeX)) return;
+    if (severity === 'error') message = wholeDiagnostic(rows, row, message);
     message = message.replace(/\s+/g, ' ').trim().slice(0, 1200);
     if (severity === 'error' && /Fatal error occurred,\s*no output PDF file produced|^!?\s*Emergency stop\.$/i.test(message)) {
       const cause = result.findLast(item => item.severity === 'error');
@@ -137,6 +152,12 @@ export function buildFailureHint(log, language = 'en') {
       ? (where ? where + ' の ' : '') + context.command + ' を TeX が認識できません．該当行を開き，命令名の綴りと定義を確認してください．'
       : 'TeX did not recognize ' + context.command + (where ? ' at ' + where : '') + '. Open the reported line and check its spelling and definition.';
     return ja ? 'TeX が認識できない命令があります．表示された行の命令名と必要なパッケージを確認してください．' : 'TeX did not recognize a command. Check the command spelling and required packages at the reported line.';
+  }
+  const errorRows = source.split(/\r?\n/);
+  for (let at = 0; at < errorRows.length; at++) {
+    if (!/^!|^.*\.(?:tex|sty|cls|cfg):\d+:\s|^I couldn't|ERROR\s+-/.test(errorRows[at])) continue;
+    const known = texDiagnosticHelp(wholeDiagnostic(errorRows, at, errorRows[at]), language);
+    if (known) return known.title + (ja ? '．' : '. ') + known.help;
   }
   if (/Missing \$ inserted/.test(source))
     return ja ? '数式モードの区切りを確認してください．本文中の下線やドル記号を文字として表示する場合は，直前にバックスラッシュを付けます．' : 'Check the math delimiters. To print a literal underscore or dollar sign in text, escape it with a backslash.';

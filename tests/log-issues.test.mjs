@@ -107,3 +107,10 @@ test('common diagnostics explain the reported values and a concrete next action'
   const [wrapped] = extractLogIssues("Package natbib Warning: Citation 'alpha' on page 1 undefin\ned on input line 42.", ['main.tex'], '', {main:'main.tex'});
   assert.equal(wrapped.line,42);
 });
+
+test('the compiler can wrap the name of the closing environment across terminal lines', () => {
+  const log='./wrong-end.tex:4: LaTeX Error: \\begin{itemize} on input line 4 ended by \\end{e\nnumerate}.\n\nl.4 \\end{enumerate}';
+  const [issue]=extractLogIssues(log,['wrong-end.tex']);
+  assert.match(issueTitle(issue,'ja'), /enumerate/);
+  assert.match(buildFailureHint(log,'ja'), /itemize.*enumerate/);
+});
