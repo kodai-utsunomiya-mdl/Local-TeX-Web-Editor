@@ -2145,6 +2145,15 @@ onClick('log-expand', () => {
   const expanded = $('log-panel').classList.toggle('expanded-log');
   $('log-expand').setAttribute('aria-pressed', String(expanded));
 });
+function revealRawLogLine(line) {
+  setLogVisible(true); showRawLog(true);
+  const output = $('build-log');
+  const lines = state.fullLog.split(/\r?\n/);
+  const index = Math.max(0, Math.min(lines.length - 1, line - 1));
+  const mark = document.createElement('mark'); mark.textContent = lines[index];
+  output.replaceChildren(lines.slice(0, index).join('\n') + (index ? '\n' : ''), mark, '\n' + lines.slice(index + 1).join('\n'));
+  output.focus({ preventScroll: true }); mark.scrollIntoView({block:'center'});
+}
 function setLogVisible(visible) {
   $('log-panel').hidden = !visible;
   $('log-toggle').setAttribute('aria-expanded', String(visible));
@@ -3461,7 +3470,7 @@ fileTemplatePicker = createFileTemplatePicker({
   host: $('new-file-template-picker'), pathInput: $('new-file-path'), api,
   onChange: ({ ready }) => { $('create-file').disabled = !ready || !!state.operation || state.closed || !projectIsAvailable(); },
 });
-logIssues = createLogIssues({ container: $('log-locations'), onOpen: (path, line) => runTask(() => navigate(() => goToSource(path, line))) });
+logIssues = createLogIssues({ container: $('log-locations'), onLogLine: revealRawLogLine, onOpen: (path, line) => runTask(() => navigate(() => goToSource(path, line))) });
 markdownEditing = createMarkdownEditing({
   container: $('markdown-editing'), getDocument: currentDocumentSnapshot, applyEdit: applyMarkdownEdit, focusDocument: focusSourceDocument,
   getRichEditor: activeRichEditor,

@@ -1,4 +1,4 @@
-import { createLogLocationLookup } from './tex-tools.js';
+import { createLogLocationLookup, createLogPathResolver } from './tex-tools.js';
 
 function category(message, error = false) {
   if (/citation|bibliograph|bibtex|biber|database file|Repeated entry|crossref/i.test(message)) return 'citation';
@@ -7,35 +7,36 @@ function category(message, error = false) {
   return error ? 'error' : 'warning';
 }
 
-function normal(path) { return path.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, ''); }
-
-export function extractLogIssues(log, files = [], projectRoot = '', { main = '', limit = 500 } = {}) {
+export function extractLogIssues(log, files = [], projectRoot = '', { main = '', workingDirectory = '', limit = 500 } = {}) {
   const rows = String(log || '').replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/);
   const known = files.map(file => typeof file === 'string' ? file : file.path).filter(Boolean);
-  const windows = /^[A-Za-z]:[\\/]|^[\\/]{2}/.test(projectRoot);
-  const comparable = value => windows ? normal(value).toLowerCase() : normal(value);
-  const root = comparable(projectRoot);
-  const keys = new Map(known.map(path => [comparable(path), path]));
-  const resolve = candidate => {
-    let path = comparable(candidate.replace(/^"|"$/g, ''));
-    if (root && path.startsWith(`${root}/`)) path = path.slice(root.length + 1);
-    return keys.get(path) || null;
-  };
+  const folder = workingDirectory || rows.find(row => /^\[(?:作業フォルダー|Working folder)\] /.test(row))?.replace(/^\[[^\]]+\] /, '').trim() || projectRoot;
+  const resolve = createLogPathResolver(known, projectRoot, folder);
   const engine = /^This is (?:pdfTeX|XeTeX|LuaHBTeX|LuaTeX|e-?pTeX|e-?upTeX|pTeX|upTeX)/;
   let lastTeX = 0, lastBib = 0;
   for (let i = 0; i < rows.length; i++) {
     if (engine.test(rows[i])) lastTeX = i;
     if (/^This is (?:BibTeX|upBibTeX)|^INFO - This is Biber/.test(rows[i])) lastBib = i;
   }
-  const lookup = createLogLocationLookup(known, projectRoot);
+  const lookup = createLogLocationLookup(known, projectRoot, resolve);
   const stack = [], result = [], seen = new Set();
-  const currentFile = () => [...stack].reverse().find(Boolean) || (known.includes(main) ? main : '');
+  const fallback = known.includes(main) ? main : '';
+  const currentFile = () => {
+    for (let i = stack.length - 1; i >= 0; i--) if (stack[i] !== null) return stack[i];
+    return fallback;
+  };
   const add = (row, message, { path = '', line = 0, severity = 'warning', bib = false } = {}) => {
     if (row < (bib ? lastBib : lastTeX)) return;
     message = message.replace(/\s+/g, ' ').trim().slice(0, 1200);
     const type = category(message, severity === 'error');
     const key = `${type}:${path}:${line}:${message}`;
-    if (!message || seen.has(key) || result.length >= limit) return;
+    if (!message || seen.has(key) || limit < 1) return;
+    if (result.length >= limit) {
+      if (severity !== 'error') return;
+      const lastWarning = result.findLastIndex(item => item.severity !== 'error');
+      if (lastWarning < 0) return;
+      result.splice(lastWarning, 1);
+    }
     seen.add(key); result.push({ category: type, severity, path, line, message, logLine: row + 1 });
   };
   for (let i = 0; i < rows.length; i++) {
@@ -46,8 +47,8 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       const bib = /---line\s+\d+\s+of file/.test(row);
       const severity = /warning|(?:Over|Under)full\s+\\[hv]box/i.test(location.message) ? 'warning' : 'error';
       add(i, location.message, { ...location, severity, bib });
-    } else if (/^.*\.(?:sty|cls|tex):\d+:\s*(?:LaTeX|Package .*?) Error:/i.test(row)) {
-      add(i, row, { severity: 'error' });
+    } else if (/^.*\.(?:sty|cls|tex|ltx|cfg):\d+:\s+.*(?:Error:|Warning:|Undefined control sequence|Missing |Emergency stop|Fatal error)/i.test(row)) {
+      add(i, row, { severity: /Warning:/i.test(row) ? 'warning' : 'error' });
     } else if (/^!\s|^(?:LaTeX|Package\s+\S+|Class\s+\S+)\s+(?:Font\s+)?(?:Warning|Error):|^(?:Over|Under)full\s+\\[hv]box|^.*(?:WARN|ERROR)\s+-\s|^I couldn't open (?:database|style) file/.test(row)) {
       let message = row.trim(), end = i;
       if (/Warning:/.test(row) && !/(?:[.!]|\d)\s*$/.test(row)) {
@@ -73,7 +74,7 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
     for (let at = 0; at < row.length; at++) {
       if (row[at] === '(') {
         const match = /^(?:"([^"\r\n]+\.(?:tex|bib|sty|cls|ltx))"|([^()\r\n]*?\.(?:tex|bib|sty|cls|ltx)))(?=\s|[)]|$)/i.exec(row.slice(at + 1));
-        stack.push(match ? resolve(match[1] || match[2]) : null);
+        stack.push(match ? resolve(match[1] || match[2]) || '' : null);
         if (match) at += match[0].length;
       } else if (row[at] === ')' && stack.length) stack.pop();
     }
@@ -91,6 +92,12 @@ export function buildFailureHint(log, language = 'en') {
   if (missing) return ja ? '必要なファイル「' + missing[1] + '」が見つかりません．ファイルの場所と TeX パッケージのインストール状況を確認してください．' : 'TeX could not find ' + missing[1] + '. Check its path or install the corresponding TeX package.';
   if (/Undefined control sequence/.test(source))
     return ja ? 'TeX が認識できない命令があります．表示された行の命令名と必要なパッケージを確認してください．' : 'TeX did not recognize a command. Check the command spelling and required packages at the reported line.';
+  if (/Missing \$ inserted/.test(source))
+    return ja ? '数式モードの区切りを確認してください．本文中の下線やドル記号を文字として表示する場合は，直前にバックスラッシュを付けます．' : 'Check the math delimiters. To print a literal underscore or dollar sign in text, escape it with a backslash.';
+  if (/Runaway argument|File ended while scanning use of|Missing } inserted|Too many }|Extra }, or forgotten/.test(source))
+    return ja ? '波括弧または環境の開始と終了を確認してください．TeX が停止した行より前で引数が閉じていない場合があります．' : 'Check matching braces and environments. An argument may have been left open before the line where TeX stopped.';
+  if (/Misplaced alignment tab character &/.test(source))
+    return ja ? '本文の & はバックスラッシュを付けて書きます．表や数式では，列区切りを使用できる環境内にあるか確認してください．' : 'Escape a literal ampersand in text. In a table or formula, check that the column separator is inside an alignment environment.';
   const first = source.match(/^(?:!\s+|.*?\.(?:tex|sty|cls):\d+:\s+)([^\r\n]*(?:Error:|Missing |Runaway argument|Emergency stop)[^\r\n]*)/im);
   return first ? first[0].trim() : '';
 }

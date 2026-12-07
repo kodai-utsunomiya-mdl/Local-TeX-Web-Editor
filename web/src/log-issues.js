@@ -10,7 +10,7 @@ const labels = {
 };
 const label = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
 
-export function createLogIssues({ container, onOpen }) {
+export function createLogIssues({ container, onOpen, onLogLine }) {
   const filters = document.createElement('div'); filters.className = 'log-issue-filters'; filters.setAttribute('role', 'group');
   const status = document.createElement('p'); status.className = 'log-issue-status';
   const list = document.createElement('div'); list.className = 'log-issue-list'; list.dataset.testid = 'log-issue-list';
@@ -33,10 +33,15 @@ export function createLogIssues({ container, onOpen }) {
     const displayed = matching(selected);
     if (!displayed.length) { const empty = document.createElement('p'); empty.className = 'field-help'; empty.textContent = label('empty'); list.append(empty); }
     for (const item of displayed) {
-      const row = document.createElement(item.path && item.line ? 'button' : 'div'); row.className = 'log-issue';
-      if (row.tagName === 'BUTTON') {
-        row.type = 'button'; row.classList.add('log-location'); row.dataset.path = item.path; row.dataset.line = String(item.line);
+      const sourceLink = Boolean(item.path && item.line);
+      const row = document.createElement('button'); row.className = 'log-issue log-location';
+      row.type = 'button';
+      if (sourceLink) {
+        row.dataset.path = item.path; row.dataset.line = String(item.line);
         row.addEventListener('click', () => onOpen(item.path, item.line));
+      } else {
+        row.title = getLanguage() === 'ja' ? '元のログの ' + item.logLine + ' 行目を表示' : 'Show line ' + item.logLine + ' of the raw log';
+        row.addEventListener('click', () => onLogLine(item.logLine));
       }
       row.dataset.category = item.category; row.dataset.severity = item.severity;
       const location = document.createElement('strong'); location.textContent = item.path ? `${item.path}${item.line ? `:${item.line}` : ''}` : `${label('log')} ${item.logLine}`;

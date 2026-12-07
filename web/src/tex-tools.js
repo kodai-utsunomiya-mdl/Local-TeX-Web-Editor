@@ -306,7 +306,7 @@ function normalPath(path) {
   return (value.startsWith('/') ? '/' : '') + parts.join('/');
 }
 
-function relativeLogPath(path, root) {
+function relativeLogPath(path, root, workingDirectory = root) {
   const value = path.replace(/\\/g, '/').replace(/^"|"$/g, '');
   const absolute = /^(?:[A-Za-z]:\/|\/)/.test(value);
   if (!root) {
@@ -314,26 +314,32 @@ function relativeLogPath(path, root) {
     return absolute || relative === '..' || relative.startsWith('../') ? null : relative;
   }
   const base = normalPath(root).replace(/\/$/, '');
-  const complete = normalPath(absolute ? value : `${base}/${value}`);
+  const complete = normalPath(absolute ? value : `${workingDirectory || base}/${value}`);
   const windows = /^[A-Za-z]:[\\/]/.test(root) || /^[\\/]{2}/.test(root);
   const prefix = `${base}/`;
   const inside = windows ? complete.toLowerCase().startsWith(prefix.toLowerCase()) : complete.startsWith(prefix);
   return inside ? complete.slice(prefix.length) : null;
 }
 
-export function createLogLocationLookup(files = [], projectRoot = '') {
+export function createLogPathResolver(files = [], projectRoot = '', workingDirectory = projectRoot) {
   const windows = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/.test(projectRoot);
   const paths = new Map();
   for (const file of files) {
     const path = typeof file === 'string' ? file : file.path;
     if (path) paths.set(windows ? normalPath(path).toLowerCase() : normalPath(path), path);
   }
+  return candidate => {
+    const relative = relativeLogPath(candidate, projectRoot, workingDirectory);
+    return relative && paths.get(windows ? relative.toLowerCase() : relative);
+  };
+}
+
+export function createLogLocationLookup(files = [], projectRoot = '', resolve = createLogPathResolver(files, projectRoot)) {
   return row => {
     const match = /^\s*"?(.+?\.(?:tex|bib|sty|cls|ltx|cfg))"?:(\d+):\s*(.*)$/i.exec(row);
     const bib = match ? null : /^(.*?)---line\s+(\d+)\s+of file\s+(.+?)\s*$/i.exec(row);
     if (!match && !bib) return null;
-    const candidate = relativeLogPath(match ? match[1] : bib[3], projectRoot);
-    const path = candidate && paths.get(windows ? candidate.toLowerCase() : candidate);
+    const path = resolve(match ? match[1] : bib[3]);
     const line = Number((match || bib)[2]);
     return path && Number.isSafeInteger(line) && line > 0 ? { path, line, message: (match ? match[3] : bib[1]).trim() } : null;
   };

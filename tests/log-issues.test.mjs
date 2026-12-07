@@ -59,3 +59,11 @@ test('the font-size warning from the manuscript offers a PDF check and keeps the
   assert.match(issueGuidance({category:'box', message:'Overfull \\vbox'}, 'en'), /bottom/);
   assert.equal(issueGuidance({category:'warning', message:'Unknown warning'}, 'en'), '');
 });
+
+test('a nested latexmkrc resolves duplicate filenames against the actual working directory', () => {
+  const files = ['main.tex', 'parts/a.tex', 'paper/main.tex', 'paper/parts/a.tex'];
+  const log = '[Working folder] C:\\Thesis\\paper\nThis is e-upTeX\n(./main.tex (./parts/a.tex\nLaTeX Warning: Reference missing on input line 9.\n./parts/a.tex:13: Undefined control sequence.\n(C:/texlive/foo.sty\n! Missing $ inserted.\nl.44\n';
+  const items = extractLogIssues(log, files, 'C:\\Thesis', { main: 'paper/main.tex' });
+  assert.deepEqual(items.slice(0, 2).map(({path,line}) => [path,line]), [['paper/parts/a.tex',9],['paper/parts/a.tex',13]]);
+  assert.equal(items.at(-1).path, '');
+});
