@@ -3579,6 +3579,7 @@ async function syncInverse(position) {
   try {
     const result = await api('/api/synctex/inverse', { method: 'POST', body: position });
     if (generation !== state.projectGeneration || position.buildId !== viewer.buildId) return;
+    if (document.fullscreenElement === $('pdf-preview')) await document.exitFullscreen();
     await goToSource(result.path, result.line, result.column);
     clearError(); noteSourceChanged(result);
   } catch (error) {

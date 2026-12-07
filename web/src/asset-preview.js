@@ -2,7 +2,7 @@ import { t, getLanguage, onLanguageChange } from './i18n.js';
 import { loadPDFRuntime } from './pdf-loader.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
-import { PDFDarkMode, PDFToolbar } from './pdf-appearance.js';
+import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -18,6 +18,7 @@ export class AssetPreview {
     this.getCitations = getCitations;
     this.root = document.getElementById('asset-preview');
     this.elements = Object.fromEntries(['info', 'page-controls', 'prev', 'next', 'page', 'pages', 'zoom-out', 'zoom-in', 'zoom', 'reload', 'scroll', 'image-stage', 'image', 'pdf-stage', 'message', 'dark-mode'].map(id => [id, document.getElementById(`asset-${id}`)]));
+    this.fullscreen = new PDFFullscreen(document.getElementById('asset-fullscreen'), onError);
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.toolbar = new PDFToolbar({ toolbar: this.root.querySelector('.asset-toolbar'), panel: document.getElementById('asset-view-controls'), button: document.getElementById('asset-more'), compactWidth: 420, label: 'プレビューの操作',
       alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in']] });
@@ -324,6 +325,7 @@ export class AssetPreview {
   updateControls() {
     const pdf = this.file?.kind === 'pdf';
     this.pdfAppearance.setApplicable(pdf);
+    this.fullscreen.setReady(pdf && this.ready, pdf);
     this.pdfAppearance.setReady(pdf && this.ready);
     this.toolbar.setLabel(pdf ? 'PDF の操作' : 'プレビューの操作');
     this.elements['page-controls'].hidden = !pdf;

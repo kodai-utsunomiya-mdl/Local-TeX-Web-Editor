@@ -47,6 +47,49 @@ export class PDFDarkMode {
   }
 }
 
+export class PDFFullscreen {
+  constructor(button, onError) {
+    this.button = button;
+    if (!button) return;
+    this.root = document.getElementById(button.getAttribute('aria-controls'));
+    this.supported = !!this.root?.requestFullscreen && document.fullscreenEnabled;
+    if (!this.supported) return;
+
+    const update = () => {
+      const active = document.fullscreenElement === this.root;
+      const label = t(active ? '全画面表示を終了' : 'PDF を全画面で表示');
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    };
+    document.addEventListener('fullscreenchange', update);
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.fullscreenElement !== this.root) return;
+      if (this.root.querySelector(':popover-open, dialog[open]')) return;
+      event.preventDefault();
+      document.exitFullscreen().catch(error => onError?.(error));
+    });
+    onLanguageChange(update);
+    update();
+    button.addEventListener('click', async () => {
+      try {
+        const menu = button.closest('[popover]');
+        if (menu?.matches(':popover-open')) menu.hidePopover();
+        if (document.fullscreenElement === this.root) await document.exitFullscreen();
+        else await this.root.requestFullscreen();
+      } catch (error) {
+        onError?.(new Error(t('PDF の全画面表示を切り替えられませんでした．') + ' ' + error.message));
+      }
+    });
+  }
+
+  setReady(ready, applicable = true) {
+    if (!this.button) return;
+    this.button.hidden = !this.supported || !applicable;
+    this.button.disabled = !ready;
+  }
+}
+
 export class PDFToolbar {
   constructor({ toolbar, panel, button, menu = panel, compactWidth = 600, label = 'PDF の操作', moveWhenNarrow = [], alwaysVisible = [] }) {
     menu ||= panel;

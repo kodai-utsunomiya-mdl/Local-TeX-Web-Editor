@@ -3,7 +3,7 @@ import { loadPDFRuntime } from './pdf-loader.js';
 import { PDFSearch } from './pdf-search.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
-import { PDFDarkMode, PDFToolbar } from './pdf-appearance.js';
+import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
 const cancelled = error => /RenderingCancelledException|AbortException/.test(error?.name || '') || /destroyed|cancelled/i.test(error?.message || '');
@@ -39,6 +39,7 @@ export class PDFViewer {
     this.highlight = null;
     this.highlightTimer = null;
     this.elements = Object.fromEntries(['scroll', 'stage', 'empty', 'loading', 'prev', 'next', 'page', 'pages', 'zoom', 'zoom-in', 'zoom-out', 'dark-mode'].map(name => [name, document.getElementById(`pdf-${name}`)]));
+    this.fullscreen = new PDFFullscreen(document.getElementById('pdf-fullscreen'), onError);
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.unsubscribeLanguage = onLanguageChange(() => {
       this.elements.empty.querySelector('h3').textContent = t(this.emptyError ? 'PDF を表示できませんでした' : 'PDF をここに表示します');
@@ -142,6 +143,7 @@ export class PDFViewer {
   updateControls() {
     const count = this.document?.numPages || 0;
     const enabled = !!count && this.ready;
+    this.fullscreen.setReady(enabled);
     this.pdfAppearance.setReady(enabled);
     this.search.setEnabled(enabled);
     this.elements.page.value = String(this.pageNumber);

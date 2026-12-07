@@ -1,4 +1,7 @@
 export const english = {
+  'PDF を全画面で表示': 'View PDF in full screen',
+  '全画面表示を終了': 'Exit full screen',
+  'PDF の全画面表示を切り替えられませんでした．': 'Could not switch PDF full-screen mode.',
   '元の大きさに戻す': 'Restore size',
   '名前を変更…': 'Rename…',
   'プロジェクト名を変更': 'Rename project',

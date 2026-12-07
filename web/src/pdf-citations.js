@@ -121,7 +121,12 @@ export class PDFCitationTitles {
   }
 
   createTooltip() {
-    if (this.tooltip) return;
+    const fullscreen = this.document.fullscreenElement;
+    const host = fullscreen?.contains(this.container) ? fullscreen : this.document.body;
+    if (this.tooltip) {
+      if (this.tooltip.parentElement !== host) host.append(this.tooltip);
+      return;
+    }
     const tooltip = this.document.createElement('div');
     tooltip.id = `pdf-citation-tooltip-${++nextTooltipId}`;
     tooltip.className = 'pdf-citation-tooltip';
@@ -130,7 +135,7 @@ export class PDFCitationTitles {
     const signal = this.abortController.signal;
     tooltip.addEventListener('pointerenter', () => clearTimeout(this.hideTimer), { signal });
     tooltip.addEventListener('pointerleave', () => this.deferHide(), { signal });
-    this.document.body.append(tooltip);
+    host.append(tooltip);
     this.tooltip = tooltip;
   }
 

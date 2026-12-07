@@ -347,6 +347,8 @@ Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. V
 
 Source–PDF navigation uses TeX Live's `synctex`. The app generates SyncTeX data during compilation and stores it with the matching PDF. TeX macros and the layout of equations can map a clicked character to a nearby source line. Editing the source after compilation displays a notice that the PDF can be updated.
 
+Choose **View PDF in full screen** in the PDF toolbar, or under **…** in a narrow pane, to read a compiled or project PDF. Page navigation and zoom controls work in full screen. Use **Exit full screen** or Escape to return to the editor.
+
 ### Review compilation errors and warnings
 
 **Log → Errors and warnings** gives a location, an explanation and a suggested fix. For an unresolved citation, check the key against the bibliography entry and confirm the document loads that `.bib` file. Filters cover citations, cross-references, overfull or underfull boxes and other warnings.
