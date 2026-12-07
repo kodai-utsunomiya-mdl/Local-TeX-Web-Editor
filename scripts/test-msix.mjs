@@ -274,6 +274,18 @@ try {
   await page.locator('#save-settings').click();
   await expect(page.locator('#save-settings')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await writeFile(path.join(project, 'references.bib'), `@article{hoerl1970ridge,
+  author = {Arthur E. Hoerl and Robert W. Kennard},
+  title = {Ridge Regression: Biased Estimation for Nonorthogonal Problems},
+  journal = {Technometrics},
+  year = {1970}, volume = {12}, number = {1}, pages = {55--67}
+}
+@book{hastie2009elements,
+  author = {Trevor Hastie and Robert Tibshirani and Jerome Friedman},
+  title = {The Elements of Statistical Learning},
+  edition = {Second}, publisher = {Springer}, year = {2009}
+}
+`);
   const example = String.raw`
 \section{Regularized least squares}
 Let $X$ be a design matrix with $n$ observations and let $y$ be the response vector.
@@ -309,11 +321,13 @@ $\widehat w$ & Estimated coefficient vector \\
 \end{center}
 `;
   const source = (await readFile(path.join(project, 'main.tex'), 'utf8')).replaceAll('\r\n', '\n')
-    .replace('\\documentclass[uplatex,dvipdfmx]{jsarticle}', '\\documentclass[a4paper,dvipdfmx]{article}')
+    .replace('\\documentclass[uplatex,dvipdfmx]{jsarticle}', String.raw`\documentclass[12pt,a4paper,dvipdfmx]{article}
+\usepackage[left=27mm,right=27mm,top=20mm,bottom=24mm]{geometry}`)
     .replace('Local TeX Web Editor の動作確認', 'Research notes: a linear model')
     .replace('日本語と空白を含むフォルダーから，既存の設定で原稿をコンパイルする．', 'We begin with a simple model and record the assumptions used in the analysis.')
-    .replace('参考文献の例として，\\citep{sample2026} を引用する．', 'The bibliography is compiled with the paper \\citep{sample2026}.')
-    .replace('\n\\newpage', `${example}\n\\newpage`);
+    .replace('参考文献の例として，\\citep{sample2026} を引用する．', 'For the ridge penalty and its statistical interpretation, see \\citet{hoerl1970ridge} and \\citet{hastie2009elements}.')
+    .replace('\\bibliographystyle{plainnat}\n\\bibliography{references}\n', '')
+    .replace('\n\\newpage', `${example}\n\\bibliographystyle{plainnat}\n\\bibliography{references}\n\\newpage`);
   const inserted = 'MSIX のブラウザから保存した文章である．';
   const changed = source.replace('\\end{document}', `${inserted}\n\\end{document}`);
   await editor.click();
@@ -324,7 +338,8 @@ $\widehat w$ & Estimated coefficient vector \\
   const first = await compile();
   const build = path.join(project, '.local-tex-editor/build');
   const bibliography = await readFile(path.join(build, 'main.bbl'), 'utf8');
-  assert.match(bibliography, /sample2026/);
+  assert.match(bibliography, /hoerl1970ridge/);
+  assert.match(bibliography, /hastie2009elements/);
   const finalLog = await readFile(path.join(build, 'main.log'), 'utf8');
   await writeFile(path.join(output, 'latex-final.log'), finalLog);
   assert.doesNotMatch(finalLog, /There were undefined citations|Citation .* undefined/);
@@ -332,7 +347,9 @@ $\widehat w$ & Estimated coefficient vector \\
   const pdf = await request(`/api/pdf?build=${encodeURIComponent(first.pdfBuildId)}`);
   assert.equal(pdf.ok, true);
   assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString('ascii'), '%PDF-');
-  const forward = await api('/api/synctex/forward', { buildId: first.pdfBuildId, path: 'main.tex', line: 10, column: 0 });
+  const firstBodyLine = changed.split('\n').findIndex(line => line.startsWith('We begin with a simple model')) + 1;
+  assert.ok(firstBodyLine > 0);
+  const forward = await api('/api/synctex/forward', { buildId: first.pdfBuildId, path: 'main.tex', line: firstBodyLine, column: 0 });
   assert.ok(forward.locations?.length, 'SyncTeX must locate the Japanese source in the PDF.');
   const location = forward.locations[0];
   const inverse = await api('/api/synctex/inverse', { buildId: first.pdfBuildId, page: location.page, x: location.x, y: location.y });

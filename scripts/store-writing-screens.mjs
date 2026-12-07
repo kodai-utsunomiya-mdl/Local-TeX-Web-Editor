@@ -3,7 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 
 const meanBlock = '\\begin{equation}\n  \\bar{x} = (x_1+x_2+x_3)/3\n\\end{equation}';
-const manuscript = String.raw`\documentclass[a4paper,dvipdfmx]{article}
+const manuscript = String.raw`\documentclass[12pt,a4paper,dvipdfmx]{article}
+\usepackage[left=27mm,right=27mm,top=20mm,bottom=24mm]{geometry}
 \usepackage{amsmath}
 \usepackage[dvipdfmx,colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
 \title{Comparing repeated measurements}
