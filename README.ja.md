@@ -27,7 +27,7 @@ Local TeX Web Editor は，PC 上の文書やコードを普段のブラウザ�
 ## 初めて使う
 
 1. アプリを起動し，ホームで **プロジェクトフォルダーを開く** を選ぶ．一覧から編集するファイルを開く．新しいノートには **テンプレートから作成 → Markdown のメモ** が使える．
-2. LaTeX を使う場合は [TeX を導入する](#アプリから-tex-を導入する)か，[既存の TeX を選ぶ](#既存の-tex-を選ぶ)．初めての原稿なら，ホームの **テンプレートから作成 → 日本語の文書** で保存先とプロジェクト名を指定する．
+2. LaTeX を使う場合は [TeX を導入する](#アプリから-tex-を導入する) か，[既存の TeX を選ぶ](#既存の-tex-を選ぶ)．初めての原稿なら，ホームの **テンプレートから作成 → 日本語の文書** で保存先とプロジェクト名を指定する．
 3. `main.tex` を開き，**コンパイル** を押す．原稿の隣に PDF が表示される．
 
 ## 利用前の準備
@@ -39,13 +39,13 @@ Local TeX Web Editor は，PC 上の文書やコードを普段のブラウザ�
 | ブラウザ | 現行の Chrome または Edge |
 | TeX の新規導入 | インターネット接続と作業用の空き容量 約 2 GB |
 
-TeX を含む必要なソフトウェアが導入済みなら，原稿の編集と組版は PC 内で行える．配布ファイルとユーザーデータの容量は[保存先の説明](#アプリとデータの保存先)を参照．
+TeX を含む必要なソフトウェアが導入済みなら，原稿の編集と組版は PC 内で行える．配布ファイルとユーザーデータの容量は [保存先の説明](#アプリとデータの保存先) を参照．
 
 ## ダウンロードして起動する
 
 ### Windows
 
-**Microsoft Store 版** は[製品ページ](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)からインストールし，スタートメニューで起動する．更新は Microsoft Store から配布する．
+**Microsoft Store 版** は [製品ページ](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP) からインストールし，スタートメニューで起動する．更新は Microsoft Store から配布する．
 
 **ZIP 版** は冒頭の Windows ボタンから取得し，展開して `local-tex-web-editor.exe` を開く．実行ファイルにコード署名はない．SmartScreen で止まった場合は，入手元とアプリ名を確認したうえで「詳細情報 → 実行」を選ぶ．[Windows の保護機能](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/publish-first-app)
 
@@ -55,7 +55,7 @@ macOS 版の ZIP を展開し，`Local TeX Web Editor.app` を「アプリケー
 
 ## アプリから TeX を導入する
 
-TeX がない PC では，以下の手順で TinyTeX を導入できる．画面を日本語に切り替えるには **Settings → Language / 言語設定 → 日本語** を選び，**設定を保存して反映** を押す．既存の TeX Live や MacTeX を使う場合は[既存の TeX を選ぶ](#既存の-tex-を選ぶ)へ．
+TeX がない PC では，以下の手順で TinyTeX を導入できる．画面を日本語に切り替えるには **Settings → Language / 言語設定 → 日本語** を選び，**設定を保存して反映** を押す．既存の TeX Live や MacTeX を使う場合は [既存の TeX を選ぶ](#既存の-tex-を選ぶ) へ．
 
 ### 1. ホームからセットアップを開く
 
@@ -321,7 +321,7 @@ Markdown を開き，原稿の上の書式ツールバーで「新規ページ�
 
 ![Markdown の見出し，数式，タスク，表のセルを直接編集する画面](docs/screenshots/editor-markdown-dark.png)
 
-**数式・表・リンク．** ツールバーまたは右クリックメニューで挿入する．数式はインラインか別行立てかを選び，TeX と表示結果を確認する．インライン数式は `$…$`，`\(…\)`，GitHub のドルとバッククォートを組み合わせる形式に対応する．別行立てには `$$…$$` や `math` コードブロックを使える．表計算ソフトからの表の貼り付けは[画像や表を挿入する](#画像や表を挿入する)を参照．
+**数式・表・リンク．** ツールバーまたは右クリックメニューで挿入する．数式はインラインか別行立てかを選び，TeX と表示結果を確認する．インライン数式は `$…$`，`\(…\)`，GitHub のドルとバッククォートを組み合わせる形式に対応する．別行立てには `$$…$$` や `math` コードブロックを使える．表計算ソフトからの表の貼り付けは [画像や表を挿入する](#画像や表を挿入する) を参照．
 
 **ソースとプレビュー．** 原稿を `Ctrl + クリック` (Mac は `Cmd + クリック`) するとプレビューの段落に移り，プレビューの文章をダブルクリックするとソースの行に戻る．両方向のスクロールを連動させるには **スクロールを同期** を選ぶ．画像は `.md` からの相対パスで指定する．外部画像はリンクとして開ける．
 
@@ -381,7 +381,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-配布サイズの目安は Windows ZIP が約 10 MB，macOS Universal ZIP が約 19 MB．TeX は別に導入する．各版の実際のファイルサイズとハッシュは[配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest)で確認できる．
+配布サイズの目安は Windows ZIP が約 10 MB，macOS Universal ZIP が約 19 MB．TeX は別に導入する．各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できる．
 
 設定，草稿，編集履歴，自分のテンプレート，前回の表示位置，表示用の PDF と SyncTeX のコピーは，次のフォルダーに保存する．
 
@@ -451,7 +451,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力する．アプリを操作できるトークンを含むため，公開するログや添付ファイルからは除く．
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/tests/README.md)と[ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/API.md)も参照．`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると，`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開する．リリース時はバージョンと `release-notes/v<version>.md` を更新する．
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/API.md) も参照．`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると，`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開する．リリース時はバージョンと `release-notes/v<version>.md` を更新する．
 
 ## 利用するライブラリ
 

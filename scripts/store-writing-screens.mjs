@@ -3,20 +3,24 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 
 const meanBlock = '\\begin{equation}\n  \\bar{x} = (x_1+x_2+x_3)/3\n\\end{equation}';
-const manuscript = String.raw`\documentclass[uplatex,dvipdfmx]{jsarticle}
+const manuscript = String.raw`\documentclass[11pt,a5paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=16mm]{geometry}
 \usepackage{amsmath}
 \usepackage[dvipdfmx,colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
-\title{Comparing repeated measurements}
-\author{}
-\date{}
 \begin{document}
-\maketitle
-\section{Mean and variability}
-We measured the same quantity three times. The sample mean gives each
-measurement equal weight. For the statistical background, see \cite{isl}.
+\begin{center}
+  {\LARGE\bfseries Repeated measurements\par}
+\end{center}
+\section{Estimating the mean}
+Suppose that three independent measurements are taken under the same
+conditions. Their sample mean gives each observation equal weight.
 MEAN_BLOCK
-A difference between two individual readings is not an estimate of the
-uncertainty in the mean. We keep all three readings in the source data.
+\subsection{Sampling variability}
+If the individual measurements have variance $\sigma^2$, averaging
+three independent readings reduces the variance to $\sigma^2/3$.
+For background on estimating uncertainty, see \cite{isl}.
 \bibliographystyle{plain}
 \bibliography{references}
 \end{document}`.replace('MEAN_BLOCK', meanBlock);
@@ -87,6 +91,7 @@ export async function captureWritingScreens({ page, temporary, output, setLangua
       await expect(page.getByTestId('pdf-canvas')).toHaveAttribute('data-ready', 'true', { timeout: 30000 });
   };
   await openProject(folder);
+  if (await page.locator('html').getAttribute('data-theme') !== 'dark') await page.getByTestId('theme-toggle').click();
   await openFile('observations.txt');
   await openHistory();
   await page.getByTestId('history-label').fill('Before analysis');
@@ -102,6 +107,14 @@ export async function captureWritingScreens({ page, temporary, output, setLangua
   await page.keyboard.press('Control+s');
   await openFile('main.tex');
   await compile('success');
+  await setLanguage('en');
+  await openFile('main.tex');
+  await source.click();
+  await page.keyboard.press('Control+Home');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('#toast')).toBeHidden();
+  await expect(page.locator('.pdf-pane .textLayer').first()).toContainText('Repeated measurements');
+  await page.screenshot({ path: path.join(output, 'editor-tex-dark.png') });
   for (const language of ['en', 'ja']) {
     await setLanguage(language);
     await openFile('main.tex');

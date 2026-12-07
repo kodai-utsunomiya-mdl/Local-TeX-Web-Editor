@@ -24,7 +24,7 @@ npm test
 | --- | --- |
 | 原稿の保存・復元 | [editor.spec.mjs](editor.spec.mjs)，[session-store.test.mjs](session-store.test.mjs)．日本語・空白を含むパス，ファイルの競合，UTF-8，未保存の草稿，ページ休止・再起動，保存要求が前後した場合を扱う． |
 | 複数プロジェクト・ファイル | [manuscript-projects.spec.mjs](manuscript-projects.spec.mjs)，[project-home-workflow.spec.mjs](project-home-workflow.spec.mjs)，[project-zip-workflow.spec.mjs](project-zip-workflow.spec.mjs)．タブ別の編集，フォルダーの改名，ZIP の取り込み・書き出し，復帰後の保存を確かめる． |
-| 組版・プレビュー | [日本語原稿](fixtures/japanese/main.tex)を TeX Live で組版し，文献処理，PDF と原稿の往復，失敗後の PDF，実行中の停止を確認する．[pdf-citations.spec.mjs](pdf-citations.spec.mjs) は組版済み PDF とプロジェクト内 PDF の両方で参照リンクを操作する． |
+| 組版・プレビュー | [日本語原稿](fixtures/japanese/main.tex) を TeX Live で組版し，文献処理，PDF と原稿の往復，失敗後の PDF，実行中の停止を確認する．[pdf-citations.spec.mjs](pdf-citations.spec.mjs) は組版済み PDF とプロジェクト内 PDF の両方で参照リンクを操作する． |
 | 執筆・検索・履歴 | [editor.spec.mjs](editor.spec.mjs) の複数行検索，[project-search.test.mjs](project-search.test.mjs) の置換，[edit-history-workflow.spec.mjs](edit-history-workflow.spec.mjs) の比較・部分復元，[file-import.spec.mjs](file-import.spec.mjs) の取り込みを参照． |
 | Markdown | [markdown-rich-workflow.spec.mjs](markdown-rich-workflow.spec.mjs)，[markdown-preview.spec.mjs](markdown-preview.spec.mjs)．表・数式の直接編集，ソースとの往復，スクロール同期，画像，印刷を確認する． |
 | TeX の導入・管理 | [tex-setup.spec.mjs](tex-setup.spec.mjs)，[tex-management.spec.mjs](tex-management.spec.mjs)，[TeX の実行テスト](../scripts/tex-setup-checks.mjs)．既存の環境，パッケージの取得元，追加・削除，キャンセル，再試行と日本語の組版を扱う． |

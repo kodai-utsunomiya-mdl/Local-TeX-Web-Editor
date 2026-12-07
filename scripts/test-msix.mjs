@@ -345,7 +345,6 @@ $\widehat w$ & Estimated coefficient vector \\
   await expect(page.locator('#pdf-state')).not.toHaveClass(/stale/);
   await expect(page.locator('#toast')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.screenshot({ path: path.join(output, 'editor-tex-dark.png') });
   await captureProjectZIP();
   await page.getByTestId('settings-button').click();
   await page.locator('#settings-tex-management').click();
