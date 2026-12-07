@@ -16,7 +16,7 @@ import (
 func TestReadActiveInstanceUsesVersionOfRunningServer(t *testing.T) {
 	token := strings.Repeat("a", 64)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/state" || r.Header.Get("X-Local-Token") != token {
+		if r.URL.Path != "/api/instance" || r.Header.Get("X-Local-Token") != token {
 			t.Error("unexpected request for the running application")
 			w.WriteHeader(http.StatusForbidden)
 			return

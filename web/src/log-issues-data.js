@@ -1,4 +1,4 @@
-import { extractLogLocations } from './tex-tools.js';
+import { createLogLocationLookup } from './tex-tools.js';
 
 function category(message, error = false) {
   if (/citation|bibliograph|bibtex|biber|database file|Repeated entry|crossref/i.test(message)) return 'citation';
@@ -27,6 +27,7 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
     if (engine.test(rows[i])) lastTeX = i;
     if (/^This is (?:BibTeX|upBibTeX)|^INFO - This is Biber/.test(rows[i])) lastBib = i;
   }
+  const lookup = createLogLocationLookup(known, projectRoot);
   const stack = [], result = [], seen = new Set();
   const currentFile = () => [...stack].reverse().find(Boolean) || (known.includes(main) ? main : '');
   const add = (row, message, { path = '', line = 0, severity = 'warning', bib = false } = {}) => {
@@ -40,13 +41,13 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (engine.test(row)) stack.length = 0;
-    const locations = extractLogLocations(row, known, projectRoot);
-    if (locations.length) {
+    const location = lookup(row);
+    if (location) {
       const bib = /---line\s+\d+\s+of file/.test(row);
-      for (const location of locations) {
-        const severity = /warning|(?:Over|Under)full\s+\\[hv]box/i.test(location.message) ? 'warning' : 'error';
-        add(i, location.message, { ...location, severity, bib });
-      }
+      const severity = /warning|(?:Over|Under)full\s+\\[hv]box/i.test(location.message) ? 'warning' : 'error';
+      add(i, location.message, { ...location, severity, bib });
+    } else if (/^.*\.(?:sty|cls|tex):\d+:\s*(?:LaTeX|Package .*?) Error:/i.test(row)) {
+      add(i, row, { severity: 'error' });
     } else if (/^!\s|^(?:LaTeX|Package\s+\S+|Class\s+\S+)\s+(?:Font\s+)?(?:Warning|Error):|^(?:Over|Under)full\s+\\[hv]box|^.*(?:WARN|ERROR)\s+-\s|^I couldn't open (?:database|style) file/.test(row)) {
       let message = row.trim(), end = i;
       if (/Warning:/.test(row) && !/(?:[.!]|\d)\s*$/.test(row)) {
@@ -78,4 +79,18 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
     }
   }
   return result;
+}
+
+// Give actionable context without rewriting the actual TeX output.
+export function buildFailureHint(log, language = 'en') {
+  const ja = language === 'ja';
+  const source = String(log);
+  if (/needs format\s+['\x60](?:pLaTeX2e|upLaTeX2e)/i.test(source))
+    return ja ? 'この原稿には日本語用の TeX エンジンが必要です．設定で「upLaTeX + dvipdfmx」を選び，再度コンパイルしてください．' : 'This document needs a Japanese TeX engine. Select upLaTeX + dvipdfmx in Settings and compile again.';
+  const missing = /(?:LaTeX Error: File|I can't find file)\s+['"\x60]([^'"\x60\r\n]+)['"]/i.exec(source);
+  if (missing) return ja ? '必要なファイル「' + missing[1] + '」が見つかりません．ファイルの場所と TeX パッケージのインストール状況を確認してください．' : 'TeX could not find ' + missing[1] + '. Check its path or install the corresponding TeX package.';
+  if (/Undefined control sequence/.test(source))
+    return ja ? 'TeX が認識できない命令があります．表示された行の命令名と必要なパッケージを確認してください．' : 'TeX did not recognize a command. Check the command spelling and required packages at the reported line.';
+  const first = source.match(/^(?:!\s+|.*?\.(?:tex|sty|cls):\d+:\s+)([^\r\n]*(?:Error:|Missing |Runaway argument|Emergency stop)[^\r\n]*)/im);
+  return first ? first[0].trim() : '';
 }

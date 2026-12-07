@@ -57,6 +57,8 @@ for (const language of ['ja', 'en']) {
       await session.waitForExit();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#connection-title')).toHaveText(language === 'ja' ? 'アプリへの接続を待っています' : 'Waiting for the application');
+      await expect(page.locator('#connection-launch')).toHaveAttribute('href', 'localtexeditor://connect');
+      await page.locator('#connection-retry').click();
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       expect(page.url()).toBe(original.url);
       const cached = await page.evaluate(async () => {

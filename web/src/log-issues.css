@@ -7,3 +7,13 @@
 .log-issue strong { color: var(--accent); font-weight: 550; }
 .log-issue[data-severity="error"] { border-left: 3px solid var(--danger); }
 .log-issue:is(button):hover { background: var(--accent-soft); }
+
+#log-panel .log-issues { align-items: stretch; flex: 1 1 0; min-height: 0; max-height: none; }
+#log-panel.show-raw-log .log-issues { display: none; }
+#log-panel.expanded-log { position: absolute; grid-column: 1 / -1; grid-row: 1 / -1; inset: 0; height: auto; z-index: 12; }
+#log-panel.expanded-log .log-splitter { display: none; }
+.log-title button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.log-issue.log-location { white-space: normal; text-align: start; }
+.log-title { flex-wrap: wrap; height: auto; min-height: 32px; }
+
+.log-guidance { margin: 0; color: var(--text); font-weight: 600; }

@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -37,6 +38,28 @@ func run() error {
 	if len(os.Args) == 3 && os.Args[1] == "--apply-app-update" {
 		noBrowser = true
 		return updater.RunInstaller(os.Args[2])
+	}
+	// A browser activation can only start the editor or wake its saved tab.
+	// Do not pass URI text or extra arguments to the flag parser.
+	bookmark := false
+	if len(os.Args) > 1 && (os.Args[1] == "--from-bookmark" || strings.HasPrefix(strings.ToLower(os.Args[1]), "localtexeditor:")) {
+		args := os.Args[1:]
+		if args[0] == "--from-bookmark" {
+			args = args[1:]
+		}
+		if len(args) != 1 {
+			return errors.New("invalid editor activation")
+		}
+		uri := strings.TrimSuffix(strings.ToLower(args[0]), "/")
+		switch uri {
+		case "localtexeditor://connect":
+			os.Args = append(os.Args[:1], "--background")
+		case "localtexeditor://open":
+			os.Args = os.Args[:1]
+		default:
+			return errors.New("unknown editor activation")
+		}
+		bookmark = true
 	}
 	project := flag.String("project", "", "TeX project folder")
 	texBin := flag.String("tex-bin", "", "TeX Live executables folder")
@@ -114,7 +137,7 @@ func run() error {
 	quit := make(chan struct{})
 	var stopOnce sync.Once
 	stop := func() { stopOnce.Do(func() { close(quit) }) }
-	application, err := app.New(app.Options{ConfigDir: *configDir, ProjectPath: *project, TexBin: *texBin, Token: token, Version: version, Shutdown: stop, InstallationError: connection.notice})
+	application, err := app.New(app.Options{RestoreOnFirstRequest: true, ConfigDir: *configDir, ProjectPath: *project, TexBin: *texBin, Token: token, Version: version, Shutdown: stop, InstallationError: connection.notice})
 	if err != nil {
 		return err
 	}
@@ -150,12 +173,15 @@ func run() error {
 		if !update.Complete(url + "#token=" + token) {
 			return nil
 		}
-	} else if !noBrowser {
+	} else if !noBrowser || (bookmark && connection.notice != nil) {
 		if err = platform.OpenBrowser(url + "#token=" + token); err != nil {
 			return err
 		}
 	}
 	installationUpdates := []func() error{application.InitializeStartupRegistration, application.InitializeShortcuts}
+	if *readyFile == "" && !bookmark {
+		installationUpdates = append(installationUpdates, func() error { return platform.RegisterEditorProtocol(*configDir) })
+	}
 	if !noBrowser {
 		installationUpdates = append(installationUpdates, platform.RefreshInstalledShortcuts)
 	}

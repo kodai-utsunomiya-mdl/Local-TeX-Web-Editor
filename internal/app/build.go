@@ -337,10 +337,49 @@ func (a *App) compile(run *buildRun, project Project, texBin string) {
 		a.finishBuild(run, nil, err, "", "")
 		return
 	}
+	code, waitErr := a.runLatexmk(run, tool, bin, workDir, args)
+	if waitErr != nil && code != nil {
+		a.mu.Lock()
+		stale := !run.cancelRequested && !a.closed && bytes.Contains(run.log, []byte("in previous invocation of latexmk")) && bytes.Contains(run.log, []byte("Nothing to do"))
+		a.mu.Unlock()
+		if stale {
+			a.appendMessage(run, "\n[latexmk -g] 前回の失敗が記録されているため，再度組版します．\n")
+			code, waitErr = a.runLatexmk(run, tool, bin, workDir, append([]string{"-g"}, args...))
+		}
+	}
+	if waitErr != nil {
+		if code != nil {
+			waitErr = messages.Errorf("latexmk が終了コード %d で終了しました．上のログを確認してください．", *code)
+		}
+		a.finishBuild(run, code, waitErr, "", "")
+		return
+	}
+	pdfSource, err := findOutputPDF(project.Root, workDir, project.Main, outputDirectory)
+	if err != nil {
+		a.finishBuild(run, code, err, "", "")
+		return
+	}
+	run.pdfName = filepath.Base(pdfSource)
+	pdf, err := a.copySuccessfulPDF(project.Root, pdfSource, run.result.ID)
+	if err != nil {
+		a.finishBuild(run, code, messages.Errorf("PDF を表示用にコピーできません: %w", err), "", "")
+		return
+	}
+	a.appendMessage(run, "\n[PDF] %s\n", pdfSource)
+	run.sources, run.markdownInputs = sourcesForPDF(project.Root, workDir, project.Main, pdfSource, sources)
+	run.synctex, err = a.cacheSyncTeX(project.Root, workDir, pdfSource, pdf, run.result.ID, bin, sources)
+	if err != nil {
+		a.appendMessage(run, "[SyncTeX] 原稿と PDF の位置を照合できません: %v\n", err)
+	} else {
+		a.appendMessage(run, "[SyncTeX] この PDF に対応するデータを保存しました．\n")
+	}
+	a.finishBuild(run, code, nil, pdf, run.result.ID)
+}
+
+func (a *App) runLatexmk(run *buildRun, tool, bin, workDir string, args []string) (*int, error) {
 	cmd, cleanup, err := latexmkCommand(tool, bin, args, workDir, a.options.ConfigDir)
 	if err != nil {
-		a.finishBuild(run, nil, err, "", "")
-		return
+		return nil, err
 	}
 	defer cleanup()
 	cmd.Dir = workDir
@@ -353,12 +392,10 @@ func (a *App) compile(run *buildRun, project Project, texBin string) {
 	cancelled := run.cancelRequested || a.closed
 	a.mu.Unlock()
 	if cancelled {
-		a.finishBuild(run, nil, messages.Errorf("コンパイルを停止しました．"), "", "")
-		return
+		return nil, messages.Errorf("コンパイルを停止しました．")
 	}
 	if err := cmd.Start(); err != nil {
-		a.finishBuild(run, nil, messages.Errorf("latexmk を起動できません: %w", err), "", "")
-		return
+		return nil, messages.Errorf("latexmk を起動できません: %w", err)
 	}
 	a.mu.Lock()
 	run.process = cmd.Process
@@ -370,35 +407,9 @@ func (a *App) compile(run *buildRun, project Project, texBin string) {
 	waitErr := cmd.Wait()
 	code := cmd.ProcessState.ExitCode()
 	a.mu.Lock()
-	cancelled = run.cancelRequested
+	run.process = nil
 	a.mu.Unlock()
-	if cancelled || waitErr != nil {
-		if !cancelled {
-			waitErr = messages.Errorf("latexmk が終了コード %d で終了しました．上のログを確認してください．", code)
-		}
-		a.finishBuild(run, &code, waitErr, "", "")
-		return
-	}
-	pdfSource, err := findOutputPDF(project.Root, workDir, project.Main, outputDirectory)
-	if err != nil {
-		a.finishBuild(run, &code, err, "", "")
-		return
-	}
-	run.pdfName = filepath.Base(pdfSource)
-	pdf, err := a.copySuccessfulPDF(project.Root, pdfSource, run.result.ID)
-	if err != nil {
-		a.finishBuild(run, &code, messages.Errorf("PDF を表示用にコピーできません: %w", err), "", "")
-		return
-	}
-	a.appendMessage(run, "\n[PDF] %s\n", pdfSource)
-	run.sources, run.markdownInputs = sourcesForPDF(project.Root, workDir, project.Main, pdfSource, sources)
-	run.synctex, err = a.cacheSyncTeX(project.Root, workDir, pdfSource, pdf, run.result.ID, bin, sources)
-	if err != nil {
-		a.appendMessage(run, "[SyncTeX] 原稿と PDF の位置を照合できません: %v\n", err)
-	} else {
-		a.appendMessage(run, "[SyncTeX] この PDF に対応するデータを保存しました．\n")
-	}
-	a.finishBuild(run, &code, nil, pdf, run.result.ID)
+	return &code, waitErr
 }
 
 func (a *App) stopBuild(expectedProject ...string) error {
@@ -454,7 +465,10 @@ func latexmkInvocation(project Project, outputDirectory string) (string, string,
 				break
 			}
 			if samePath(dir, project.Root) {
-				mode = "pdflatex"
+				mode = documentEngine(mainFile)
+				if mode != "pdflatex" {
+					workDir = filepath.Dir(mainFile)
+				}
 				break
 			}
 		}

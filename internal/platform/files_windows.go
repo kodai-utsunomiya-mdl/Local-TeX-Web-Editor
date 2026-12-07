@@ -56,6 +56,14 @@ func IsReparsePoint(path string) (bool, error) {
 	return info.attributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0 && !isCloudFileTag(info.tag), nil
 }
 
+// Directory enumeration already retrieved the attributes for ordinary files.
+func IsTraversalLink(path string, info os.FileInfo) (bool, error) {
+	if attrs, ok := info.Sys().(*syscall.Win32FileAttributeData); ok && attrs.FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+		return false, nil
+	}
+	return IsReparsePoint(path)
+}
+
 func IsRegularFile(path string, info os.FileInfo) (bool, error) {
 	if info.Mode().IsRegular() {
 		return true, nil

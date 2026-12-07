@@ -131,12 +131,12 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.22
+Version 0.1.23
 
-- Open a manuscript and click Compile. The editor automatically uses the nearest latexmkrc, including for projects imported from a ZIP. Each document keeps its own output, PDF preview and source navigation.
-- On Home, TeX setup and management now appears above recent projects.
-- Choose Whole document in the outline to navigate headings across included TeX files.
-- The Find and replace toolbar offers separate Current file and Entire project buttons.
+- Start the local app directly from a bookmarked waiting page.
+- Open larger projects and expand the compilation panel to read errors, suggested fixes or the original log.
+- Automatic compilation recognizes TeX engine directives and upLaTeX preambles when there is no project latexmkrc.
+- The editor loads fewer stylesheets and can open the browser before scanning the last project.
 ```
 
 ## 日本語の掲載内容
@@ -238,12 +238,12 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.22
+バージョン 0.1.23
 
-・原稿を開いて「コンパイル」を押すと，原稿に最も近い latexmkrc を自動で使います．ZIP から取り込んだプロジェクトでも同じです．原稿ごとに PDF とソースの位置を対応付けます．
-・ホームの「TeX の導入と管理」を「最近開いたプロジェクト」の上に移しました．
-・アウトラインの「文書全体」で，分割した TeX 原稿の見出しを本文順にたどれます．
-・「検索・置換」で「ファイル内」と「プロジェクト全体」を選べるようにしました．
+・ブックマークの待機画面から PC 上のアプリを起動できます．
+・大きなプロジェクトを開けるようにし，コンパイルの警告やエラーを拡大して，対処の案内と元のログを読めるようにしました．
+・latexmkrc がないときは原稿のエンジン指定や upLaTeX のプリアンブルを調べます．
+・前回のフォルダーの読み込みを待たずにブラウザを開き，初期画面の表示に必要な通信を減らしました．
 ```
 
 ## Images and captions
@@ -285,7 +285,7 @@ Sample project: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/down
 1. Launch Local TeX Web Editor and use Open to select that folder.
 2. Open notes.md. It starts in Visual editing with the preview closed. Edit a rendered sentence and save with Ctrl+S. Switch to Source to edit the Markdown notation and use the separate preview. Show preview / Hide preview controls its visibility.
 3. Open Settings, switch Language between English and Japanese, and change the theme. These changes do not alter document contents.
-4. To test setup in version 0.1.22, open Home or Settings > Set up TeX…. Review TinyTeX v2026.11, the packages, about 250 MB of downloads and the destination under the app's LocalState folder. Choose Download and install. Allow about 2 GB of free space and an internet connection. Follow the progress log; Close and continue editing allows editing while setup continues. On a disposable first attempt, Stop setup and confirm that it can be started again.
+4. To test setup in version 0.1.23, open Home or Settings > Set up TeX…. Review TinyTeX v2026.11, the packages, about 250 MB of downloads and the destination under the app's LocalState folder. Choose Download and install. Allow about 2 GB of free space and an internet connection. Follow the progress log; Close and continue editing allows editing while setup continues. On a disposable first attempt, Stop setup and confirm that it can be started again.
 5. After setup succeeds, the app selects the new environment. Choose pdfLaTeX as the compilation mode for the sample. An existing TeX installation can also be selected in Settings, for example C:\texlive\2026\bin\windows.
 6. Open main.tex, set the preview to Auto, and click Compile. A PDF appears on the right.
 7. Double-click a sentence in the PDF to open its source line. Ctrl-click that source line to navigate back to the PDF.

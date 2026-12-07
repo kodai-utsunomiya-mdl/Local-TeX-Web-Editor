@@ -321,23 +321,32 @@ function relativeLogPath(path, root) {
   return inside ? complete.slice(prefix.length) : null;
 }
 
-export function extractLogLocations(log, files = [], projectRoot = '') {
-  const known = files.map(file => typeof file === 'string' ? file : file.path).filter(Boolean)
-    .map(path => ({ path, normalized: normalPath(path) }))
-    .sort((a, b) => b.normalized.length - a.normalized.length);
-  const result = [], seen = new Set();
-  for (const row of log.replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/)) {
+export function createLogLocationLookup(files = [], projectRoot = '') {
+  const windows = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/.test(projectRoot);
+  const paths = new Map();
+  for (const file of files) {
+    const path = typeof file === 'string' ? file : file.path;
+    if (path) paths.set(windows ? normalPath(path).toLowerCase() : normalPath(path), path);
+  }
+  return row => {
     const match = /^\s*"?(.+?\.(?:tex|bib|sty|cls|ltx|cfg))"?:(\d+):\s*(.*)$/i.exec(row);
     const bib = match ? null : /^(.*?)---line\s+(\d+)\s+of file\s+(.+?)\s*$/i.exec(row);
-    if (!match && !bib) continue;
+    if (!match && !bib) return null;
     const candidate = relativeLogPath(match ? match[1] : bib[3], projectRoot);
-    if (!candidate) continue;
-    const found = known.find(item => item.normalized === candidate) ||
-      (/^(?:[A-Za-z]:[\\/]|[\\/]{2})/.test(projectRoot) ? known.find(item => item.normalized.toLowerCase() === candidate.toLowerCase()) : null);
+    const path = candidate && paths.get(windows ? candidate.toLowerCase() : candidate);
     const line = Number((match || bib)[2]);
-    if (!found || !Number.isSafeInteger(line) || line < 1) continue;
-    const message = (match ? match[3] : bib[1]).trim(), key = `${found.path}:${line}:${message}`;
-    if (!seen.has(key)) { seen.add(key); result.push({ path: found.path, line, message }); }
+    return path && Number.isSafeInteger(line) && line > 0 ? { path, line, message: (match ? match[3] : bib[1]).trim() } : null;
+  };
+}
+
+export function extractLogLocations(log, files = [], projectRoot = '') {
+  const lookup = createLogLocationLookup(files, projectRoot);
+  const result = [], seen = new Set();
+  for (const row of log.replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/)) {
+    const found = lookup(row);
+    if (!found) continue;
+    const key = JSON.stringify(found);
+    if (!seen.has(key)) { seen.add(key); result.push(found); }
     if (result.length >= 100) break;
   }
   return result;

@@ -1,4 +1,9 @@
 export const english = {
+  'さらに表示 ({value0} 件)': 'Show more ({value0} remaining)',
+  'PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．': 'The local app is not responding. Start the app to reconnect this tab.',
+  'アプリを起動': 'Start app',
+  'エラーと警告': 'Errors and warnings',
+  '元のログ': 'Raw log',
   'すべてのタブを閉じる': 'Close all tabs',
   'すべてのタブを閉じますか？': 'Close all tabs?',
   '未保存の変更があります．保存してからすべてのタブを閉じますか？': 'There are unsaved changes. Save them before closing all tabs?',
@@ -408,7 +413,7 @@ export const english = {
   'コンパイラー': 'Compiler',
   'latexmkrc の設定を使う': 'Use latexmkrc settings',
   '原稿に近い latexmkrc を使う': 'Use the latexmkrc nearest the document',
-  '標準では，原稿のフォルダーから親フォルダーを順にたどり，最初に見つかった latexmkrc を使います．設定ファイルがない場合は pdfLaTeX で組版します．': 'By default, the editor uses the first latexmkrc it finds from the document folder up to the project root. Without one, it uses pdfLaTeX.',
+  '原稿に最も近い latexmkrc を使います．見つからない場合は原稿の TeX エンジン指定や upLaTeX 用の設定を調べ，指定のない原稿には pdfLaTeX を使います．': 'The nearest project latexmkrc takes precedence. Otherwise the editor checks the document for an engine directive or upLaTeX setup, and defaults to pdfLaTeX.',
   '起動用のショートカット': 'App shortcuts',
   'PC のアプリフォルダーへ Local TeX Web Editor を配置し，選んだ場所にショートカットを作ります．次回からショートカットを開くと，アプリとブラウザが起動します．': 'Place Local TeX Web Editor in your local apps folder and create a shortcut in the selected location. Open the shortcut next time to start the app and browser.',
   'スタートメニューに追加': 'Add to Start menu',

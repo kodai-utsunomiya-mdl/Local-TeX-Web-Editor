@@ -27,6 +27,7 @@ import { createEditorContextMenu } from './editor-context-menu.js';
 import { createDocumentTools } from './document-tools.js';
 import { createTemplateManager } from './template-manager.js';
 import { createFileTemplatePicker } from './file-template-picker.js';
+import { buildFailureHint } from './log-issues-data.js';
 import { createLogIssues } from './log-issues.js';
 import { createMarkdownEditing } from './markdown-editing.js';
 import { MarkdownRichEditor } from './markdown-rich-editor.js';
@@ -262,7 +263,7 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
     }
     setConnected(false);
     if (error.name === 'AbortError') throw new APIError(t("PC 上のアプリから応答がありません．処理が続いている場合は，少し待ってから再接続してください．"));
-    throw new APIError(t("PC 上のアプリに接続できません．{value0}", { value0: error.message || error }));
+    throw new APIError(t("PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．"));
   } finally { if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
 
@@ -271,6 +272,9 @@ function showError(error, action = null) {
   state.connectionError = error instanceof APIError && error.status === 0 && !state.connected;
   const message = error?.message || String(error);
   $('error-text').textContent = message;
+  const disconnected = error instanceof APIError && (error.status === 0 || error.status === 401) && !state.connected;
+  $('launch-editor').hidden = !disconnected;
+  $('launch-editor').href = token && error.status !== 401 ? 'localtexeditor://connect' : 'localtexeditor://open';
   $('app-error').hidden = false;
   const fallback = !state.connected && token && !state.closed ? { label: t("再接続"), run: reconnect } : null;
   const buttonAction = action || fallback;
@@ -835,14 +839,17 @@ function createEditorView(slot, name, editorState) {
   return view;
 }
 
-function renderPaneSelectors() {
-  const files = (state.meta?.project?.files || []).filter(file => fileKind(file) === 'text');
-  const choices = [...new Set([...files.map(file => file.path), ...state.documents.keys()])];
-  const signature = JSON.stringify(choices);
+function renderPaneSelectors(expandedSelect = null) {
+  const files = state.meta?.project?.files || [];
   for (const slot of Object.values(editorSlots)) {
+    const all = files.length <= 500 || slot.select === expandedSelect || slot.select === document.activeElement;
+    const choices = [...new Set([...(all ? files.filter(file => fileKind(file) === 'text').map(file => file.path) : []), ...state.documents.keys()])];
+    const signature = JSON.stringify(choices);
     if (slot.choices !== signature) {
       slot.select.replaceChildren();
-      for (const path of choices) { const option = document.createElement('option'); option.value = path; option.textContent = path; slot.select.append(option); }
+      const options = document.createDocumentFragment();
+      for (const path of choices) { const option = document.createElement('option'); option.value = path; option.textContent = path; options.append(option); }
+      slot.select.append(options);
       slot.choices = signature;
     }
     slot.select.value = slot.path;
@@ -1009,9 +1016,13 @@ function renderTabs() {
   container.scrollLeft = scroll;
 }
 
+const treePageSizes = new Map();
+let treePageContext = '';
 function renderTree() {
   const project = state.meta?.project;
   const filter = $('file-filter').value.trim().toLocaleLowerCase();
+  const context = JSON.stringify([project?.root || '', filter]);
+  if (context !== treePageContext) { treePageContext = context; treePageSizes.clear(); }
   const tree = buildFileTree(project, { sort: state.preferences.fileSort, filter, locale: getLanguage(), fileOrder: state.fileOrder });
   $('file-sort').value = state.preferences.fileSort;
   const treeElement = $('file-tree'); const scroll = treeElement.scrollTop;
@@ -1036,8 +1047,7 @@ function renderTree() {
   }
   function appendNode(node, parent) {
     const list = document.createElement('ul'); list.className = 'tree-list'; parent.append(list);
-    const items = new Map();
-    for (const child of node.directories) {
+    function folderItem(child) {
       const item = document.createElement('li'); const details = document.createElement('details'); details.className = 'tree-directory';
       const { path, name } = child;
       details.dataset.testid = 'tree-folder'; details.dataset.path = path;
@@ -1051,12 +1061,16 @@ function renderTree() {
       const outline = document.createElementNS('http://www.w3.org/2000/svg', 'path'); outline.setAttribute('d', 'M2 6h7l2 2h11v12H2ZM2 6V4h7l2 2h9v2'); icon.append(outline);
       const label = document.createElement('span'); label.className = 'folder-name'; label.textContent = name;
       summary.append(icon, label); details.append(summary);
-      appendNode(child, details);
+      let populated = false;
+      const populate = () => {
+        if (!populated) { populated = true; appendNode(child, details); }
+      };
+      if (project.files.length <= 500 || details.open) populate();
       if (!child.files.length && !child.directories.length) { const empty = document.createElement('p'); empty.className = 'folder-empty'; empty.textContent = t("空のフォルダー"); details.append(empty); }
-      details.addEventListener('toggle', () => { if (!filter && details.isConnected) { state.directoryState.set(path, details.open); scheduleSession(); } });
-      item.append(details); items.set(path, item);
+      details.addEventListener('toggle', () => { if (details.open && details.isConnected) populate(); if (!filter && details.isConnected) { state.directoryState.set(path, details.open); scheduleSession(); } });
+      item.append(details); return item;
     }
-    for (const file of node.files) {
+    function fileItem(file) {
       const item = document.createElement('li'); const button = document.createElement('button');
       button.type = 'button'; button.className = `file-button${file.path === state.activePath ? ' active' : ''}`;
       button.draggable = true;
@@ -1068,9 +1082,27 @@ function renderTree() {
       const name = document.createElement('span'); name.className = 'file-name'; name.textContent = basename(file.path);
       const dirty = document.createElement('span'); dirty.className = 'file-unsaved'; dirty.hidden = !isDirty(state.documents.get(file.path));
       button.append(type, name, dirty); button.addEventListener('click', () => runTask(() => openFile(file.path)));
-      item.append(button); items.set(file.path, item); state.treeButtons.set(file.path, button);
+      item.append(button); state.treeButtons.set(file.path, button); return item;
     }
-    list.append(...node.entries.map(entry => items.get(entry.path)));
+    let rendered = 0;
+    const appendBatch = () => {
+      const fragment = document.createDocumentFragment();
+      const end = Math.min(rendered ? rendered + 500 : (treePageSizes.get(node.path) || 500), node.entries.length);
+      for (const entry of node.entries.slice(rendered, end)) {
+        fragment.append(entry.directory ? folderItem(entry) : fileItem(entry));
+      }
+      rendered = end;
+      if (rendered > 500) treePageSizes.set(node.path, rendered);
+      if (rendered < node.entries.length) {
+        const row = document.createElement('li'), more = document.createElement('button');
+        more.type = 'button'; more.className = 'button button-small';
+        more.textContent = t('さらに表示 ({value0} 件)', { value0: node.entries.length - rendered });
+        more.addEventListener('click', () => { row.remove(); appendBatch(); });
+        row.append(more); fragment.append(row);
+      }
+      list.append(fragment);
+    };
+    appendBatch();
   }
   if (tree.entries.length) appendNode(tree, treeElement);
   if (compiledPDFList) treeElement.append(compiledPDFList.element);
@@ -2092,6 +2124,18 @@ async function createFile(event) {
   if (created) selectDocument(created);
 }
 
+function showRawLog(raw) {
+  $('log-panel').classList.toggle('show-raw-log', raw);
+  $('build-log').hidden = !raw;
+  $('log-view-raw').setAttribute('aria-pressed', String(raw));
+  $('log-view-issues').setAttribute('aria-pressed', String(!raw));
+}
+onClick('log-view-issues', () => showRawLog(false));
+onClick('log-view-raw', () => showRawLog(true));
+onClick('log-expand', () => {
+  const expanded = $('log-panel').classList.toggle('expanded-log');
+  $('log-expand').setAttribute('aria-pressed', String(expanded));
+});
 function setLogVisible(visible) {
   $('log-panel').hidden = !visible;
   $('log-toggle').setAttribute('aria-expanded', String(visible));
@@ -2154,7 +2198,7 @@ function applyBuild(build, { compiledSnapshot = false } = {}) {
     $('log-meta').textContent = `${exit}${build.finishedAt ? ` · ${formatElapsed(build.elapsedMs || 0)}` : ''}`;
     if (build.status === 'failed' && state.reportedBuild !== `${build.id}:failed`) {
       state.reportedBuild = `${build.id}:failed`; setLogVisible(true);
-      showError(new Error(build.error || t("コンパイルに失敗しました (終了コード {value0})．ログを確認してください．", { value0: build.exitCode ?? t("不明") })));
+      showError(new Error(buildFailureHint(build.log, getLanguage()) || build.error || t("コンパイルに失敗しました (終了コード {value0})．ログを確認してください．", { value0: build.exitCode ?? t("不明") })));
     }
     if (build.status === 'running') schedulePoll(650);
     else { clearTimeout(state.pollTimer); state.pollTimer = null; }
@@ -2396,12 +2440,23 @@ function handleExternalProjectChange() {
 }
 
 async function reconnect() {
+  const saved = restoreBrowserToken('');
+  if (saved && saved !== token) { token = saved; browserSession.stop(); browserSession.token = saved; }
+  browserSession.start();
+  if (!state.meta) {
+    if (state.operation !== 'initialising') await initialise();
+    return;
+  }
   const generation = state.projectGeneration, sequence = ++state.statusRequestSequence;
   const meta = await api('/api/state');
   if (generation !== state.projectGeneration || sequence < state.statusAppliedSequence) return;
   if (state.meta?.project && meta.project?.root !== state.meta.project.root) { handleExternalProjectChange(); return; }
   if (await applyMeta(meta, !state.meta, sequence) && !notifyApplicationUpdate(meta)) clearError();
 }
+
+window.addEventListener('storage', event => {
+  if (event.key === browserTokenKey && event.newValue && event.newValue !== token && !state.closed) runTask(reconnect);
+});
 
 async function heartbeat({ forceFiles = false } = {}) {
   if (state.closed) return;
@@ -2414,7 +2469,7 @@ async function heartbeat({ forceFiles = false } = {}) {
   const entriesVersion = state.projectEntriesVersion;
   const sequence = ++state.statusRequestSequence;
   try {
-    const meta = await api('/api/state');
+    const meta = await api(forceFiles ? '/api/state?refresh=1' : '/api/state');
     if (state.closed || generation !== state.projectGeneration) return;
     notifyApplicationUpdate(meta);
     if (!applyProjectStatuses(meta, sequence)) return;
@@ -3181,7 +3236,7 @@ function updateOutlinePosition() {
   outlineTree?.setActive({ path: state.activePath, line });
 }
 function renderLogLocations() {
-  logIssues?.update(state.fullLog, state.meta?.project?.files || [], state.meta?.project?.root, { running: isRunning(), main: state.build?.main || state.meta?.project?.main });
+  logIssues?.update(state.fullLog, state.meta?.project?.files || [], state.meta?.project?.root, { running: isRunning(), failed: state.build?.status === 'failed', main: state.build?.main || state.meta?.project?.main });
 }
 
 async function goToSource(path, lineNumber, column = 1, { align = 'start', from = null, to = null } = {}) {
@@ -3499,7 +3554,7 @@ help = createHelp({
       returnToSettings, blockedByDialog: otherDialogs.length > 0,
     };
   },
-  onOpenLog: () => { setLogVisible(true); $('build-log').focus(); },
+  onOpenLog: () => { setLogVisible(true); showRawLog(true); $('build-log').focus(); },
   onOpenSettings: () => { if (!$('settings-dialog').open) runTask(showSettings); },
 });
 applyLanguage(state.preferences.language);
@@ -3615,6 +3670,10 @@ onClick('markdown-export-pdf', () => openWritingTool(() => documentTools.openMar
 onClick('pdf-export-text', () => openWritingTool(() => documentTools.openPDFText()));
 onClick('project-templates', () => openWritingTool(() => templateManager.open()));
 onClick('welcome-template', () => templateManager.open());
+for (const slot of Object.values(editorSlots)) {
+  slot.select.addEventListener('focus', () => renderPaneSelectors(slot.select));
+  slot.select.addEventListener('pointerdown', () => renderPaneSelectors(slot.select));
+}
 for (const [name, slot] of Object.entries(editorSlots)) slot.select.addEventListener('change', () => runTask(() => openFile(slot.select.value, { pane: name })));
 for (const button of document.querySelectorAll('[data-navigation-back]')) button.addEventListener('click', () => runTask(() => navigationHistory.back()));
 for (const button of document.querySelectorAll('[data-navigation-forward]')) button.addEventListener('click', () => runTask(() => navigationHistory.forward()));
@@ -3782,6 +3841,7 @@ async function initialise() {
     state.draftsGeneration = meta.draftsGeneration || '';
     await loadPreferences();
     await applyMeta(meta, true, sequence);
+    clearInterval(state.heartbeat);
     state.heartbeat = setInterval(() => runTask(heartbeat), 30000);
     registerConnectionPage();
   } catch (error) { showError(error); }

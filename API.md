@@ -203,3 +203,5 @@ UI は草稿の書込みにこの照合を使う．別のタブの草稿と競�
 - `tests` と `.github/workflows`: Windows / macOS での TeX，ブラウザ，配布物の確認．
 - `cmd/local-tex-editor`: 起動，更新，UI の配信．
 - `scripts`: UI のビルドと OS ごとの配布ファイルの作成．
+
+The authenticated `GET /api/instance` endpoint returns the running application version without scanning the project. `GET /api/state?refresh=1` requests a fresh directory listing even when a recent scan of a large project is cached.

@@ -1,5 +1,5 @@
 import { getLanguage, onLanguageChange } from './i18n.js';
-import { extractLogIssues } from './log-issues-data.js';
+import { buildFailureHint, extractLogIssues } from './log-issues-data.js';
 
 const labels = {
   all: ['すべて', 'All'], error: ['エラー', 'Errors'], reference: ['相互参照', 'References'], citation: ['文献', 'Citations'], box: ['本文のはみ出しなど', 'Overfull / underfull boxes'], warning: ['その他の警告', 'Other warnings'],
@@ -14,11 +14,14 @@ export function createLogIssues({ container, onOpen }) {
   const filters = document.createElement('div'); filters.className = 'log-issue-filters'; filters.setAttribute('role', 'group');
   const status = document.createElement('p'); status.className = 'log-issue-status';
   const list = document.createElement('div'); list.className = 'log-issue-list'; list.dataset.testid = 'log-issue-list';
-  container.replaceChildren(filters, status, list); container.classList.add('log-issues');
-  let selected = 'all', issues = [], running = false, previousKey = '';
+  const guidance = document.createElement('p'); guidance.className = 'log-guidance'; guidance.hidden = true;
+  container.replaceChildren(guidance, filters, status, list); container.classList.add('log-issues');
+  let selected = 'all', issues = [], running = false, failedLog = '', previousKey = '';
   const matching = kind => kind === 'all' ? issues : issues.filter(item => kind === 'error' ? item.severity === 'error' : item.category === kind);
   function render() {
     container.hidden = false;
+    guidance.textContent = failedLog ? buildFailureHint(failedLog, getLanguage()) : '';
+    guidance.hidden = !guidance.textContent;
     filters.replaceChildren(); list.replaceChildren(); filters.setAttribute('aria-label', label('title'));
     for (const kind of ['all', 'error', 'reference', 'citation', 'box', 'warning']) {
       const count = matching(kind).length;
@@ -43,12 +46,13 @@ export function createLogIssues({ container, onOpen }) {
   const unsubscribe = onLanguageChange(render);
   return {
     update(log, files, projectRoot, options = {}) {
-      const key = `${options.running}:${options.main}:${projectRoot}:${log}`;
+      const key = `${options.running}:${options.failed}:${options.main}:${projectRoot}:${log}`;
       if (key === previousKey) return;
-      previousKey = key; running = !!options.running;
-      issues = extractLogIssues(log, files, projectRoot, options); render();
+      previousKey = key; running = !!options.running; failedLog = options.failed ? log : '';
+      issues = extractLogIssues(log, files, projectRoot, options);
+      issues.sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error")); render();
     },
-    reset() { previousKey = ''; issues = []; running = false; render(); },
+    reset() { previousKey = ''; issues = []; running = false; failedLog = ''; render(); },
     destroy() { unsubscribe(); container.replaceChildren(); },
   };
 }

@@ -56,7 +56,7 @@ func readActiveInstance(ctx context.Context, configDir string, client *http.Clie
 	if len(data) > 16<<10 || json.Unmarshal(data, &instance) != nil || !validInstance(instance) {
 		return activeInstance{}, errors.New("起動中のアプリの接続情報を読み取れません．")
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, instance.URL+"api/state", nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, instance.URL+"api/instance", nil)
 	if err != nil {
 		return activeInstance{}, err
 	}
@@ -64,6 +64,15 @@ func readActiveInstance(ctx context.Context, configDir string, client *http.Clie
 	response, err := client.Do(request)
 	if err != nil {
 		return activeInstance{}, err
+	}
+	// Versions before 0.1.23 expose the version only through the full state.
+	if response.StatusCode == http.StatusNotFound {
+		response.Body.Close()
+		request.URL.Path = "/api/state"
+		response, err = client.Do(request)
+		if err != nil {
+			return activeInstance{}, err
+		}
 	}
 	defer response.Body.Close()
 	var state struct {

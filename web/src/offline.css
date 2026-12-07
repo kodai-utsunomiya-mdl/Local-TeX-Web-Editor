@@ -14,3 +14,7 @@ button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 4px; }
 @media (prefers-color-scheme: dark) { :root { color: #e5e6e8; background: #1b1c1f; } .app-name, #connection-help { color: #b6bac2; } .connection-spinner { border-color: #454850; border-top-color: #82b1ff; } }
 @media (max-width: 500px) { body { padding: 24px; } .connection-card { padding: 24px 0; } }
 @media (prefers-reduced-motion: reduce) { .connection-spinner { animation: none; } }
+
+.launch { display: inline-block; border-radius: 8px; padding: 11px 18px; margin: 0 8px 8px 0; background: #2563eb; color: white; text-decoration: none; font-weight: 600; }
+.launch:focus-visible { outline: 3px solid #60a5fa; outline-offset: 4px; }
+#connection-retry { background: transparent; color: inherit; }

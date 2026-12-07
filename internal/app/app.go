@@ -24,13 +24,14 @@ import (
 const maxTextSize = 8 << 20
 
 type Options struct {
-	ConfigDir         string
-	ProjectPath       string
-	TexBin            string
-	Token             string
-	Version           string
-	InstallationError error
-	Shutdown          func()
+	RestoreOnFirstRequest bool
+	ConfigDir             string
+	ProjectPath           string
+	TexBin                string
+	Token                 string
+	Version               string
+	InstallationError     error
+	Shutdown              func()
 }
 
 type App struct {
@@ -50,6 +51,9 @@ type App struct {
 	options               Options
 	packageIdentity       *platform.PackageIdentity
 	config                configuration
+	restoreRecentOnce     sync.Once
+	recentToRestore       string
+	lastLargeScan         time.Time
 	project               *Project
 	build                 *buildRun
 	texSetup              *texSetupRun
@@ -163,7 +167,11 @@ func New(options Options) (*App, error) {
 		}
 	} else if len(a.config.RecentProjects) > 0 {
 		// An unavailable recent folder should still allow the user to open another one.
-		_ = a.openProjectLocked(a.config.RecentProjects[0])
+		if options.RestoreOnFirstRequest {
+			a.recentToRestore = a.config.RecentProjects[0]
+		} else {
+			_ = a.openProjectLocked(a.config.RecentProjects[0])
+		}
 	}
 	return a, nil
 }
@@ -219,6 +227,11 @@ func (a *App) Close() error {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", a.stateHandler)
+	mux.HandleFunc("/api/instance", func(w http.ResponseWriter, r *http.Request) {
+		if requireMethod(w, r, http.MethodGet) {
+			writeJSON(w, http.StatusOK, map[string]string{"version": a.options.Version})
+		}
+	})
 	mux.HandleFunc("/api/session", a.browserSessionHandler)
 	a.registerUpdateHandlers(mux)
 	mux.HandleFunc("/api/project/open", a.openHandler)
@@ -301,6 +314,18 @@ func (a *App) authenticate(next http.Handler) http.Handler {
 		if subtle.ConstantTimeCompare([]byte(token), []byte(a.options.Token)) != 1 {
 			writeError(w, fail(http.StatusUnauthorized, "接続情報が一致しません．アプリを起動したときの URL を開き直してください．"))
 			return
+		}
+		if r.URL.Path != "/api/instance" && r.URL.Path != "/api/session" {
+			a.restoreRecentOnce.Do(func() {
+				if a.recentToRestore == "" {
+					return
+				}
+				a.mu.Lock()
+				defer a.mu.Unlock()
+				if a.project == nil && r.URL.Path != "/api/project/open" {
+					_ = a.openProjectLocked(a.recentToRestore)
+				}
+			})
 		}
 		a.serveSettingsRequest(next, w, r)
 	})
@@ -398,12 +423,25 @@ func (a *App) stateLocked(refresh bool, language ...string) State {
 	return result
 }
 
+// Multiple tabs poll independently. A large project needs one directory walk
+// per interval; explicit refreshes and smaller projects are immediate.
+func (a *App) refreshListingForRequest(r *http.Request) bool {
+	if a.project == nil || len(a.project.Files) <= 500 {
+		return true
+	}
+	if r.URL.Query().Get("refresh") != "1" && time.Since(a.lastLargeScan) < 10*time.Second {
+		return false
+	}
+	a.lastLargeScan = time.Now()
+	return true
+}
+
 func (a *App) stateHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
 	a.mu.Lock()
-	state := a.stateLocked(true, messages.LanguageFromContext(r.Context()))
+	state := a.stateLocked(a.refreshListingForRequest(r), messages.LanguageFromContext(r.Context()))
 	a.mu.Unlock()
 	writeJSON(w, http.StatusOK, state)
 }

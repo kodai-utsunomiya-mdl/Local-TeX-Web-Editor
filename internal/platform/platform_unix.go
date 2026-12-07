@@ -32,6 +32,10 @@ func IsReparsePoint(path string) (bool, error) {
 	return info.Mode()&os.ModeSymlink != 0, nil
 }
 
+func IsTraversalLink(_ string, info os.FileInfo) (bool, error) {
+	return info.Mode()&os.ModeSymlink != 0, nil
+}
+
 func IsRegularFile(_ string, info os.FileInfo) (bool, error) {
 	return info.Mode().IsRegular(), nil
 }

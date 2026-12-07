@@ -86,6 +86,7 @@ const icon = await readFile(path.join(resources, 'app-icon.icns'));
 if (icon.toString('ascii', 0, 4) !== 'icns' || icon.readUInt32BE(4) !== icon.length) throw new Error('The application icon has an invalid ICNS header.');
 
 const info = {
+  CFBundleURLTypes: [{ CFBundleURLName: 'Local TeX Web Editor', CFBundleURLSchemes: ['localtexeditor'] }],
   CFBundleName: 'Local TeX Web Editor', CFBundleDisplayName: 'Local TeX Web Editor',
   CFBundleIdentifier: 'io.github.kodai-utsunomiya-mdl.local-tex-editor',
   CFBundleExecutable: 'LocalTeXWebEditor', CFBundlePackageType: 'APPL',

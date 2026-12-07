@@ -2659,6 +2659,13 @@ test('TeX の失敗を画面に出し，実行中のコンパイルを停止す�
   expect(afterFailure.equals(previousPDF)).toBe(true);
   await expect(page.getByTestId('build-status')).toHaveAttribute('data-status', 'failed');
   await expect(page.getByTestId('build-log')).toContainText('Undefined control sequence');
+  await expect(page.getByTestId('log-locations')).toBeVisible();
+  await page.locator('#log-expand').click();
+  await expect(page.locator('#log-expand')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#log-view-raw').click();
+  await expect(page.getByTestId('build-log')).toBeVisible();
+  await page.locator('#log-view-issues').click();
+  await page.locator('#log-expand').click();
   const errorLocation = page.getByTestId('log-locations').locator(`button[data-path="main.tex"][data-line="${failingLine}"]`).first();
   await errorLocation.click();
   await expect(page.getByTestId('editor')).toHaveAttribute('data-path', 'main.tex');

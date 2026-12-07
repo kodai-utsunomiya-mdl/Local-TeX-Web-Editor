@@ -6,6 +6,7 @@ import AppKit
 final class EditorApplication: NSObject, NSApplicationDelegate {
     private var backend: Process?
     private var opening: Process?
+    private var wakeForTab = false
     private var output: Pipe?
     private var pendingOutput = Data()
     private var connection: (url: URL, token: String)?
@@ -47,7 +48,7 @@ final class EditorApplication: NSObject, NSApplicationDelegate {
         process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/local-tex-web-editor")
         process.arguments = reopening
             ? arguments.filter { !["--startup", "--background", "--no-browser"].contains($0) }
-            : arguments
+            : (wakeForTab ? arguments + ["--background"] : arguments)
         return process
     }
 
@@ -138,6 +139,15 @@ final class EditorApplication: NSObject, NSApplicationDelegate {
             }
         }.resume()
         return .terminateLater
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let uri = urls.first?.absoluteString.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "/")),
+              uri == "localtexeditor://connect" || uri == "localtexeditor://open" else { return }
+        wakeForTab = uri == "localtexeditor://connect"
+        if !wakeForTab && backend?.isRunning == true {
+            _ = applicationShouldHandleReopen(application, hasVisibleWindows: false)
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

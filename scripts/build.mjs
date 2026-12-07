@@ -13,7 +13,16 @@ const bundle = await build({
   logLevel: 'info'
 });
 console.log(`JavaScript loaded at startup: ${initialJavaScript(bundle.metafile).bytes.toLocaleString('en-US')} bytes.`);
-await cp(path.join(root, 'web/src/index.html'), path.join(out, 'index.html'));
+// Keep the source styles modular. A cold browser should not have to queue
+// dozens of blocking requests before it can paint the project and editor.
+const page = await readFile(path.join(root, 'web/src/index.html'), 'utf8');
+const styles = [...page.matchAll(/<link rel="stylesheet" href="\/([\w-]+\.css)">/g)]
+  .filter(match => match[1] !== 'pdf_viewer.css');
+const css = await Promise.all(styles.map(match => readFile(path.join(root, 'web/src', match[1]), 'utf8')));
+await writeFile(path.join(out, 'editor.css'), css.join('\n'));
+let html = page;
+for (const [index, match] of styles.entries()) html = html.replace(match[0], index ? '' : '<link rel="stylesheet" href="/editor.css">');
+await writeFile(path.join(out, 'index.html'), html);
 for (const name of ['offline.html', 'offline.js', 'theme-init.js']) await cp(path.join(root, 'web/src', name), path.join(out, name));
 const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version;
 await writeFile(path.join(out, 'service-worker.js'), (await readFile(path.join(root, 'web/src/service-worker.js'), 'utf8')).replaceAll('__APP_VERSION__', version));

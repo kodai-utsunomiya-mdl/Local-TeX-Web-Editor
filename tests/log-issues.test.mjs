@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractLogIssues } from '../web/src/log-issues-data.js';
+import { buildFailureHint, extractLogIssues } from '../web/src/log-issues-data.js';
 
 test('the final TeX pass removes reference warnings that a later pass resolves', () => {
   const log = String.raw`This is pdfTeX, Version 1
@@ -41,4 +41,11 @@ l.28 Text
     ['citation', 'references.bib', 14], ['error', 'chapters/章.tex', 17], ['reference', 'main.tex', 22], ['error', 'main.tex', 28],
   ]);
   assert.equal(issues[0].severity, 'error');
+});
+
+test('errors from installed packages explain an engine mismatch and preserve the log', () => {
+  const log = "C:/texlive/pxchfon.sty:12: LaTeX Error: This\n file needs format \x60pLaTeX2e'";
+  assert.match(buildFailureHint(log, 'ja'), /upLaTeX/);
+  assert.equal(extractLogIssues(log, ['main.tex'])[0].severity, 'error');
+  assert.match(buildFailureHint("! LaTeX Error: File 'myfig.pdf' not found.", 'en'), /myfig\.pdf/);
 });

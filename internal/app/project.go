@@ -180,6 +180,7 @@ func (a *App) openProjectLocked(rawPath string) error {
 		return messages.Errorf("プロジェクトの設定を保存できません: %w", err)
 	}
 	a.config = config
+	a.lastLargeScan = time.Now()
 	a.project = &Project{Root: root, Main: settings.Main, Mode: settings.Mode, Files: files, Directories: directories, DirectoryModifiedAt: directoryModifiedAt}
 	a.build = nil
 	a.lastPDF, a.lastPDFID = "", ""
@@ -374,13 +375,17 @@ func listProjectEntries(root string) ([]ProjectFile, []string, map[string]time.T
 			return nil
 		}
 		visited++
-		if visited > 50000 {
+		if visited > 200000 {
 			return fail(http.StatusBadRequest, "ファイルが多すぎます．原稿を含むフォルダーを直接選んでください．")
 		}
 		if entry.IsDir() && excludedDirectory(entry.Name()) {
 			return filepath.SkipDir
 		}
-		linked, err := platform.IsReparsePoint(path)
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		linked, err := platform.IsTraversalLink(path, info)
 		if err != nil {
 			return err
 		}
@@ -401,10 +406,6 @@ func listProjectEntries(root string) ([]ProjectFile, []string, map[string]time.T
 			}
 			return nil
 		}
-		info, err := entry.Info()
-		if err != nil {
-			return err
-		}
 		if entry.IsDir() {
 			directories = append(directories, relative)
 			directoryModifiedAt[relative] = info.ModTime().UTC()
@@ -418,7 +419,7 @@ func listProjectEntries(root string) ([]ProjectFile, []string, map[string]time.T
 			return nil
 		}
 		files = append(files, ProjectFile{Path: relative, Size: info.Size(), Kind: projectFileKind(relative), ModifiedAt: info.ModTime().UTC()})
-		if len(files) > 10000 {
+		if len(files) > 100000 {
 			return fail(http.StatusBadRequest, "ファイルが多すぎます．原稿のフォルダーを直接選んでください．")
 		}
 		return nil

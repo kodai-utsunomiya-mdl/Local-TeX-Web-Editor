@@ -4,13 +4,13 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download Windows ZIP](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.22/local-tex-web-editor-0.1.22-windows-x64.zip)
+[![Download Windows ZIP](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-windows-x64.zip)
 &nbsp;&nbsp;
-[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.22/local-tex-web-editor-0.1.22-macos-universal.zip)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-macos-universal.zip)
 
-**v0.1.22** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
+**v0.1.23** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
-Download v0.1.22 using the ZIP buttons above. Microsoft Store manages updates for the Store edition.
+Download v0.1.23 using the ZIP buttons above. Microsoft Store manages updates for the Store edition.
 
 Edit TeX, Markdown, and plain text in your browser on Windows or macOS. The app is **completely free**, with all features included and no in-app purchases, paid upgrades, subscriptions, or trial expiry. Launching the app opens a `localhost` page in your default browser, with the editor and PDF preview in the same window.
 
@@ -68,7 +68,7 @@ Microsoft Store manages installation and app updates. The setup guide below cont
 #### ZIP download
 
 1. Open [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases) and select the latest version.
-2. Under **Assets**, download `local-tex-web-editor-0.1.22-windows-x64.zip`. The **Source code** archives contain the files for development.
+2. Under **Assets**, download `local-tex-web-editor-0.1.23-windows-x64.zip`. The **Source code** archives contain the files for development.
 3. Extract the ZIP and double-click `local-tex-web-editor.exe`.
 4. The first launch adds shortcuts to the Start menu and desktop. Use either shortcut to open the app next time. **Settings → App shortcuts** can also create them.
 5. On Home, [set up TeX from the app](#set-up-tex-from-the-app) if TeX is not installed, or [select your existing installation](#use-an-existing-tex-installation) if you already use TeX. Then choose **Create from a template** on Home to create a sample.
@@ -77,7 +77,7 @@ The Windows executable in the ZIP download does not have a code signature. If Sm
 
 ### macOS
 
-1. Under **Assets** in [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases), download `local-tex-web-editor-0.1.22-macos-universal.zip`. The same ZIP supports Apple Silicon and Intel.
+1. Under **Assets** in [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases), download `local-tex-web-editor-0.1.23-macos-universal.zip`. The same ZIP supports Apple Silicon and Intel.
 2. Extract the ZIP and move `Local TeX Web Editor.app` to **Applications**.
 3. Open **Local TeX Web Editor** from Finder or Spotlight. The editor opens in your browser.
 4. On Home, [set up TeX from the app](#set-up-tex-from-the-app) if TeX is not installed, or [select your existing installation](#use-an-existing-tex-installation) if you already use TeX. Then choose **Create from a template** on Home to create a sample.
@@ -153,7 +153,7 @@ If you started from Home with no project open, click **Create a sample…** to o
 
 For a first document, select **English article** or **Japanese document** in the template chooser. Click **Choose a folder** beside **Destination folder** and select a parent folder, such as Documents. Enter an unused name, such as `my-first-paper`, in **New project folder name**, then click **Create and open**. The app creates the project inside that parent folder and selects the compiler for its template. Select `main.tex` in the file list.
 
-For an existing document, choose **Open project folder** on Home, use **Browse…** or enter the folder path, and click **Open**. Select the main `.tex` document and click **Compile**. The app uses the nearest latexmkrc. If the manuscript has no configuration and needs an engine other than pdfLaTeX, choose it in **Settings → Compiler** and save your selection.
+For an existing document, choose **Open project folder** on Home, use **Browse…** or enter the folder path, and click **Open**. Select the main `.tex` document and click **Compile**. The app uses the nearest latexmkrc. Without a project configuration it checks the document’s TeX engine directive and upLaTeX setup. You can also choose an engine in **Settings → Compiler**.
 
 Click **Compile** in the top toolbar. The app saves the document and runs TeX. The resulting PDF appears beside the source. If compilation reports a missing package, follow [Manage TeX packages and installations](#manage-tex-packages-and-installations), then compile again.
 
@@ -252,6 +252,8 @@ The ZIP contains the project files and their relative folders at its root, inclu
 
 1. Open **Settings → Start at login**.
 2. Choose **Disable** to turn it off, or **Enable start at login** to turn it back on. **Open system startup settings…** opens the relevant OS settings when needed.
+If the bookmarked page opens while the local app is stopped, choose **Start the app and reconnect** and confirm the browser prompt. On Windows ZIP installations, launch the updated executable once to register it. The waiting page can also check an already running app.
+
 3. After restarting your computer, restore your previous browser tabs as usual. The editor opens the project and its recorded tabs and positions. If the browser opens first, a waiting page reconnects when the app is ready.
 
 Start at login runs the app in the background and opens no additional browser tab. **Disable** turns it off for later logins. **Quit** still stops the current app session; opening the app starts it again. You can also leave start at login disabled and open the app yourself before returning to the restored tab.
@@ -552,7 +554,7 @@ When editing a chapter included with `\input`, a shared preamble, or another sup
 
 The app records the PDF page and zoom for each document. If compilation of a different document fails, you can continue working with the previous successful PDF and its SyncTeX data.
 
-**Settings → Compiler** defaults to **Use the latexmkrc nearest the document**. The editor starts latexmk in the first folder containing `.latexmkrc` or `latexmkrc` on the path from the document up to the project root. With no matching configuration it uses pdfLaTeX from the root. Newly opened folders, ZIP imports, and the built-in templates use this default.
+**Settings → Compiler** defaults to **Use the latexmkrc nearest the document**. The editor starts latexmk in the first folder containing `.latexmkrc` or `latexmkrc` on the path from the document up to the project root. Without a matching configuration, an explicit TeX editor directive or an upLaTeX preamble selects the engine. With no indication it uses pdfLaTeX from the project root. Newly opened folders, ZIP imports, and the built-in templates use this default.
 
 The first time you reopen an older project, a saved value matching the old default switches to the new default. Older versions stored manual selections of the same value identically, so these also switch once. Any compiler you select in Settings after updating is remembered for that project.
 
@@ -571,7 +573,7 @@ The app does not impose a compilation time limit. Use the stop button to stop a 
 
 ## App files and storage
 
-The table below gives the measured sizes of the **v0.1.22** ZIP files and extracted applications (1 MB = 1,000,000 bytes). [v0.1.22 release downloads](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.22)
+The table below gives the measured sizes of the **v0.1.23** ZIP files and extracted applications (1 MB = 1,000,000 bytes). [v0.1.23 release downloads](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/tag/v0.1.23)
 
 | Platform | ZIP download | App after extraction |
 | --- | ---: | ---: |
@@ -622,7 +624,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 Build a Windows distribution executable:
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.22" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.23" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 `build:windows-resources` generates Windows x64 resources from the bundled ICO. The executable embeds nine icon sizes from 16 to 256 px.
@@ -638,7 +640,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-This creates `dist/local-tex-web-editor-0.1.22-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
+This creates `dist/local-tex-web-editor-0.1.23-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
 
 Command-line options:
 
