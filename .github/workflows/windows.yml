@@ -161,7 +161,7 @@ jobs:
 
   macos-build:
     name: Build the universal macOS application
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     env:
       CGO_ENABLED: '0'
@@ -210,7 +210,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-26
             architecture: arm64
           - runner: macos-15-intel
             architecture: x64

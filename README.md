@@ -14,11 +14,15 @@ Local TeX Web Editor is a free editor for documents and code on your computer. I
 
 ![Local TeX Web Editor showing a TeX document and its PDF in dark mode](docs/screenshots/editor-tex-dark.png)
 
-## Local editing and compilation
+## Main features
 
-Open the folder that already contains your manuscript and figures. Compilation uses your own TeX installation, so a figure-heavy document can take longer than [Overleaf’s free-plan compilation limit](https://docs.overleaf.com/getting-started/free-and-premium-plans/plan-limits) and still finish locally. Use an existing TeX Live installation and project-specific `latexmkrc`, or install TinyTeX from Home on a new computer.
+Compilation runs on your computer. The app sets no time limit, so papers with many figures or bibliography passes can finish using your own TeX installation.
 
-The editor is designed to stay responsive during everyday writing. Opening a TeX manuscript does not wait for the Markdown math renderer, and reading a long PDF does not wait for every page to render. Multiple open projects share one local server.
+- On a new computer, install TeX with Japanese typesetting support from the app and start with a template. For an existing project, keep using TeX Live or MacTeX and the manuscript’s `latexmkrc`.
+- Use command and citation completion while writing, then move between corresponding passages in the source and PDF while proofreading. Hover over a citation or equation number to inspect the reference in place. Compilation messages provide a suggested fix and a link to the affected source line when available.
+- Edit two files side by side and search across chapters, including unsaved text. Preview replacements before choosing which matches to change. Use revision history to restore individual passages.
+- Edit Markdown with headings, tables and equations in view. Paste cells from a spreadsheet, switch to the markup or save the formatted document as a PDF.
+- Work with ordinary files in local folders. Register source files and images as a template, import an Overleaf ZIP, or package a main manuscript with its inputs and test the extracted copy.
 
 ## First document
 
@@ -376,8 +380,6 @@ local-tex-editor-build-doc-*/
 After a failed or stopped build, use the last successful PDF while revising the source.
 
 ## App files and storage
-
-Browser tabs share one local server and use the installed browser engine. Markdown math rendering and programming-language highlighting load when you open those file types. In large projects the file tree draws folders as you expand them, and the PDF viewer prioritizes the pages you are reading.
 
 The Windows ZIP is about 10 MB and the universal Mac ZIP about 19 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
