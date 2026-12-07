@@ -1,4 +1,5 @@
 export const english = {
+  'パスをコピーしました．': 'Copied the file path.',
   'さらに表示 ({value0} 件)': 'Show more ({value0} remaining)',
   'PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．': 'The local app is not responding. Start the app to reconnect this tab.',
   'アプリを起動': 'Start app',

@@ -309,10 +309,10 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
     finally { mutating = false; update(); if (action.dialog.open) (action === removal ? removeCancel : deleteCancel).focus(); }
   }
 
-  async function open({ openManager = false, packages = null, reinstall = false } = {}) {
+  async function open({ openManager = false, packages = null, reinstall = false, query = '' } = {}) {
     if (destroyed || isBlocked()) return;
     returnFocus = document.activeElement; const opened = ++generation;
-    selected.clear(); limit = 100; search.input.value = ''; inventory = null;
+    selected.clear(); limit = 100; search.input.value = query; inventory = null;
     ui.open(); renderList(); close.focus();
     await refreshList();
     if (opened !== generation || !ui.dialog.open || busy()) return;

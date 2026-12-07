@@ -44,6 +44,30 @@ test('PDF の読み込みを待つ間も原稿を開け，必要な時にだけ 
   expect(errors).toEqual([]);
 });
 
+test('TeX を開くときは Markdown の編集機能を読み込まず，読込中に選び直したタブを優先する', async ({ page, session }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await writeFile(path.join(session.project, 'later.md'), '# Markdown\n\n$E=mc^2$\n');
+  await openProject(session);
+  let requested = 0, release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(/\/chunks\/markdown-runtime-[^/]+\.js$/, async route => { requested++; await gate; await route.continue(); });
+  try {
+    await openEditor(page, session);
+    expect(requested).toBe(0);
+    await page.getByTestId('file-later.md').click();
+    await expect.poll(() => requested).toBe(1);
+    await page.getByTestId('file-main.tex').click();
+    const loaded = page.waitForResponse(response => /\/chunks\/markdown-runtime-/.test(response.url()));
+    release(); await loaded;
+    await expect(page.getByTestId('editor')).toHaveAttribute('data-path','main.tex');
+    await page.getByTestId('file-later.md').click();
+    await expect(page.locator('#markdown-rich-primary .ProseMirror')).toContainText('Markdown');
+    expect(requested).toBe(1);
+    expect(errors).toEqual([]);
+  } finally { release(); }
+});
+
 for (const language of ['ja', 'en']) {
   test.describe(`ブラウザの復元 (${language})`, () => {
     test.use({ interfaceLanguage: language, serviceWorkers: 'allow' });

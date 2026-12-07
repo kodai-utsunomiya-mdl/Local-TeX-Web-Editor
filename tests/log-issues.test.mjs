@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle } from '../web/src/log-issues-data.js';
+import { buildFailureHint, diagnosticActions, extractLogIssues, issueGuidance, issueTitle } from '../web/src/log-issues-data.js';
 
 test('the final TeX pass removes reference warnings that a later pass resolves', () => {
   const log = String.raw`This is pdfTeX, Version 1
@@ -113,4 +113,13 @@ test('the compiler can wrap the name of the closing environment across terminal 
   const [issue]=extractLogIssues(log,['wrong-end.tex']);
   assert.match(issueTitle(issue,'ja'), /enumerate/);
   assert.match(buildFailureHint(log,'ja'), /itemize.*enumerate/);
+});
+
+test('a missing file suggests existing project paths relative to the compiler', () => {
+  const error = { severity:'error', message:"LaTeX Error: File 'figure.pdf' not found." };
+  assert.deepEqual(diagnosticActions(error,['figures/figure.pdf','chapters/art/figure.pdf'],'C:/Thesis','C:/Thesis/chapters'),[
+    {kind:'path',path:'../figures/figure.pdf'}, {kind:'path',path:'art/figure.pdf'}
+  ]);
+  const missing = {severity:'error',message:"LaTeX Error: File 'localstyle.sty' not found."};
+  assert.deepEqual(diagnosticActions(missing,[],'/p'),[{kind:'package',query:'localstyle'}]);
 });

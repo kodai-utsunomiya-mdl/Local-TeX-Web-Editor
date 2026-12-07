@@ -5,12 +5,12 @@ import createDOMPurify from 'dompurify';
 import katex from 'katex';
 import { markdownMath } from './markdown-math.js';
 
-const markdownExtensions = /\.(?:md|markdown)$/i;
+import { isMarkdownPath } from './markdown-document.js';
+export { isMarkdownPath };
 const imageData = /^data:image\/(?:png|jpeg|gif|webp|avif);base64,[a-z\d+/=\s]+$/i;
 const imageExtensions = /\.(?:png|apng|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
 const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
-export function isMarkdownPath(path) { return markdownExtensions.test(path || ''); }
 
 // Resolve against the Markdown file, while keeping all local reads inside the
 // project. The backend applies the same project boundary to the actual file.

@@ -1,3 +1,4 @@
+import { selectRichContextPosition } from '../web/src/markdown-context-selection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EditorState as SourceState, EditorSelection } from '@codemirror/state';
@@ -6,7 +7,7 @@ import { parseMarkdown } from '../web/src/markdown-rich-document.js';
 import { editorInsertionItems, prepareEditorContext, editorContextIsCurrent } from '../web/src/editor-context-menu.js';
 
 function targetFor(kind, state, hit) {
-  const target = { kind, path: kind === 'source' ? 'notes.tex' : 'notes.md', active: 0, current: true };
+  const target = { kind, selectRichContextPosition, path: kind === 'source' ? 'notes.tex' : 'notes.md', active: 0, current: true };
   target.activate = () => { target.active++; };
   target.isCurrent = () => target.current;
   target.view = {

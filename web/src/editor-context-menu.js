@@ -1,5 +1,4 @@
 import { Transaction as SourceTransaction } from '@codemirror/state';
-import { NodeSelection, Selection } from 'prosemirror-state';
 import { t, onLanguageChange } from './i18n.js';
 import { isMac } from './platform-keys.js';
 
@@ -41,10 +40,7 @@ export function prepareEditorContext(editor, { x, y, keyboard = false }) {
         view.dispatch({ selection: selected ? { anchor: selected.anchor, head: selected.head } : { anchor: hit }, annotations: SourceTransaction.addToHistory.of(false) });
       }
     } else if (!selectionContains(view.state.selection, hit.pos)) {
-      const node = hit.inside >= 0 ? view.state.doc.nodeAt(hit.inside) : null;
-      const selection = node?.isAtom && NodeSelection.isSelectable(node)
-        ? NodeSelection.create(view.state.doc, hit.inside) : Selection.near(view.state.doc.resolve(hit.pos));
-      view.dispatch(view.state.tr.setSelection(selection).setMeta('addToHistory', false));
+      editor.selectRichContextPosition(view, hit);
     }
   }
   const selection = view.state.selection;

@@ -6,9 +6,8 @@ import { indentWithTab, isolateHistory, undo, redo } from '@codemirror/commands'
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
 import { autocompletion, closeCompletion } from '@codemirror/autocomplete';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
-import { markdown } from '@codemirror/lang-markdown';
+import { isMarkdownPath as isMarkdown } from './markdown-document.js';
 import { PDFViewer } from './pdf-viewer.js';
-import { MarkdownPreview, extractMarkdownOutline } from './markdown-preview.js';
 import { AssetPreview } from './asset-preview.js';
 import { sourceSearch, openSourceSearchPanel } from './source-search.js';
 import { attachEditorZoom, prepareEditorResize } from './editor-zoom.js';
@@ -29,8 +28,6 @@ import { createTemplateManager } from './template-manager.js';
 import { createFileTemplatePicker } from './file-template-picker.js';
 import { buildFailureHint } from './log-issues-data.js';
 import { createLogIssues } from './log-issues.js';
-import { createMarkdownEditing } from './markdown-editing.js';
-import { MarkdownRichEditor } from './markdown-rich-editor.js';
 import { createProjectHome } from './project-home.js';
 import { createProjectZIP, exportProjectZIP } from './project-zip.js';
 import { projectStatusFor } from './project-status.js';
@@ -45,7 +42,7 @@ import { createTeXCompletionSource } from './tex-completion.js';
 import { sourceFolding, revealSourceRange } from './source-folding.js';
 import { createOutlineTree } from './outline-tree.js';
 import { wholeDocumentOutline } from './document-outline.js';
-import { programLanguage } from './program-language.js';
+import { programLanguageName } from './program-language-name.js';
 import { createFileActions, fileActionText, fileDestinationConflict, entryContains, mapEntryPath, suggestEntryCopyPath } from './file-actions.js';
 import { tags } from '@lezer/highlight';
 import { SessionStore } from './session-store.js';
@@ -165,6 +162,62 @@ let applicationUpdateLocked = false;
 let fileTemplatePicker = null;
 let logIssues = null;
 let markdownEditing = null;
+let markdownPreview = null;
+let markdownRuntime = null;
+let loadingMarkdown = null;
+let programModes = null;
+
+function initializeMarkdownUI(runtime) {
+  markdownPreview = new runtime.MarkdownPreview({
+    container: $('markdown-preview-container'), token,
+    onUserScroll: scrollSourceWithMarkdown,
+    onNavigate: action => navigate(action),
+    onError: error => showError(error),
+    onOpenFile: (path, { fragment } = {}) => runTask(() => navigate(async () => {
+      await openFile(path);
+      const doc = activeDocument();
+      if (doc?.path === path && isMarkdown(path) && fragment) markdownPreview.update(doc.state.doc.toString(), { path, projectRoot: state.meta.project.root, immediate: true, fragment });
+      await afterNavigationFrame();
+    })),
+    onSourceLine: (line, path) => runTask(() => navigate(async () => {
+      pauseMarkdownScrollSync();
+      await goToSource(path, line);
+      pauseMarkdownScrollSync();
+    })),
+  });
+  markdownEditing = runtime.createMarkdownEditing({
+    container: $('markdown-editing'), getDocument: currentDocumentSnapshot, applyEdit: applyMarkdownEdit, focusDocument: focusSourceDocument,
+    getRichEditor: activeRichEditor,
+    onImage: () => openWritingTool(() => insertTools.openImage()),
+    onTable: () => openWritingTool(() => insertTools.openTable()),
+    onNewPage: () => openWritingTool(() => documentTools.openMarkdownPage()),
+    onError: showError,
+  });
+  markdownPreview?.setScrollSync(state.preferences.markdownScrollSync);
+}
+
+function loadMarkdownRuntime() {
+  if (!loadingMarkdown) {
+    loadingMarkdown = import('./markdown-runtime.js').then(runtime => {
+      initializeMarkdownUI(runtime);
+      markdownRuntime = runtime;
+    }).catch(error => { loadingMarkdown = null; throw error; });
+  }
+  return loadingMarkdown;
+}
+
+async function prepareEditorLanguage(path) {
+  if (isMarkdown(path)) await loadMarkdownRuntime();
+  else if (!programModes && programLanguageName(path)) programModes = await import('./program-language.js');
+}
+
+async function readEditorFile(path, options) {
+  const [file] = await Promise.all([
+    api('/api/file?path=' + encodeURIComponent(path), options),
+    prepareEditorLanguage(path),
+  ]);
+  return file;
+}
 let editorContextMenu = null;
 let projectHome = null;
 let projectZIP = null;
@@ -304,7 +357,6 @@ function documentText(doc) {
   if (doc.textSnapshotDoc !== doc.state.doc) { doc.textSnapshotDoc = doc.state.doc; doc.textSnapshot = doc.state.doc.toString(); }
   return doc.textSnapshot;
 }
-function isMarkdown(path) { return /\.(md|markdown)$/i.test(path || ''); }
 function projectIsAvailable() { return !!state.meta?.project && (!state.meta.projectStatus || state.meta.projectStatus.status === 'available'); }
 function assertProjectAvailable() {
   if (!projectIsAvailable()) throw new Error(state.meta?.projectStatus?.message || t('プロジェクトの場所を確認できません．フォルダーを選び直してください．'));
@@ -419,15 +471,19 @@ function updateDocumentPreview({ immediate = false } = {}) {
   $('show-preview').textContent = useMarkdown ? t("プレビュー") : 'PDF';
   $('splitter').setAttribute('aria-label', t("編集画面とプレビューの幅を変更"));
   if (useMarkdown) {
+    if (!markdownPreview) {
+      runTask(async () => { await loadMarkdownRuntime(); updateDocumentPreview({ immediate: true }); });
+      return;
+    }
     $('markdown-preview-panel').hidden = false;
     if (changed) viewer.search.close(false);
     const path = markdownDocument?.path || '';
     $('markdown-document-name').textContent = path || t("Markdown ファイルを開いてください");
     $('markdown-document-name').title = path;
     markdownPreview.update(markdownDocument ? documentText(markdownDocument) : '', { path, projectRoot: state.meta?.project?.root, immediate });
-    if (changed) markdownPreview.show();
+    markdownPreview.show();
   } else {
-    if (changed) { markdownPreview.hide(); requestAnimationFrame(() => viewer.refreshLayout()); }
+    if (changed) { markdownPreview?.hide(); requestAnimationFrame(() => viewer.refreshLayout()); }
     $('markdown-preview-panel').hidden = true;
   }
 }
@@ -470,7 +526,7 @@ function scheduleMarkdownScrollSync() {
 function applyMarkdownScrollSync(enabled) {
   state.preferences.markdownScrollSync = enabled;
   $('markdown-scroll-sync').checked = enabled;
-  markdownPreview.setScrollSync(enabled);
+  markdownPreview?.setScrollSync(enabled);
   if (!enabled) { cancelAnimationFrame(markdownScrollFrame); markdownScrollFrame = 0; }
 }
 function scrollSourceWithMarkdown(position) {
@@ -567,7 +623,7 @@ const bibLanguage = StreamLanguage.define({
 
 function documentPathExtension(path) {
   const extension = path.split('.').pop().toLowerCase();
-  const language = isMarkdown(path) ? markdown() : extension === 'bib' ? bibLanguage : /^(tex|sty|cls|ltx|def|bst)$/.test(extension) ? StreamLanguage.define(stex) : programLanguage(path);
+  const language = isMarkdown(path) ? markdownRuntime.markdown() : extension === 'bib' ? bibLanguage : /^(tex|sty|cls|ltx|def|bst)$/.test(extension) ? StreamLanguage.define(stex) : programModes?.programLanguage(path) || [];
   return [sourceFolding(path), language, EditorView.updateListener.of(update => receiveEditorUpdate(update, path))];
 }
 function makeEditorState(path, content) {
@@ -678,7 +734,7 @@ function ensureRichEditor(slot, name) {
   if (!slot.view || !isMarkdown(slot.path) || editorMode(name) !== 'rich') return;
   const properties = { text: slot.view.state.doc.toString(), path: slot.path, projectRoot: state.meta?.project?.root };
   if (slot.rich) { slot.rich.setDocument(properties); return; }
-  slot.rich = new MarkdownRichEditor({ host: slot.richHost, ...properties, token,
+  slot.rich = new markdownRuntime.MarkdownRichEditor({ host: slot.richHost, ...properties, token,
     zoom: {
       getSize: () => state.preferences.editorFontSize,
       isActive: () => editorMode(name) === 'rich' && !!state.documents.get(slot.path) && !state.closed && !state.homeVisible,
@@ -739,7 +795,7 @@ async function openMarkdownLink(path, { fragment } = {}, pane = state.activePane
     const doc = activeDocument();
     if (doc?.path === path && isMarkdown(path) && fragment) {
       const counts = new Map();
-      const heading = extractMarkdownOutline(documentText(doc)).find(item => {
+      const heading = markdownRuntime.extractMarkdownOutline(documentText(doc)).find(item => {
         const slug = item.title.toLowerCase().trim().replace(/[^\p{L}\p{N}\p{M}_\-\s]/gu, '').replace(/\s/g, '-') || 'section';
         const count = counts.get(slug) || 0; counts.set(slug, count + 1);
         return (count ? `${slug}-${count}` : slug) === fragment;
@@ -937,7 +993,7 @@ async function openFile(path, { pane = state.activePane, focus = true } = {}) {
   if (!doc) {
     let promise = state.pendingFiles.get(path);
     if (!promise) {
-      promise = api(`/api/file?path=${encodeURIComponent(path)}`).then(file => {
+      promise = readEditorFile(path).then(file => {
         if (generation !== state.projectGeneration || state.pendingFiles.get(path) !== promise) return null;
         const loaded = makeDocument(file);
         state.documents.set(path, loaded);
@@ -1347,7 +1403,7 @@ async function closeAllDocuments() {
     destroyEditors();
     state.documents.clear(); state.assets.clear(); state.tabOrder = [];
     state.activePath = ''; state.lastMarkdownPath = '';
-    assetPreview.hide(); markdownPreview.reset();
+    assetPreview.hide(); markdownPreview?.reset();
     $('editor').hidden = true; $('editor-empty').hidden = false;
     $('active-filename').textContent = t('原稿');
     $('active-filename').removeAttribute('title');
@@ -1534,7 +1590,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   state.texIndex.clear(); state.completionItems = { citations: [], labels: [] }; state.indexError = ''; state.indexing = false;
     clearTimeout(state.pollTimer); state.pollTimer = null;
     state.documents.clear(); state.assets.clear(); state.tabOrder = []; state.directoryState.clear(); state.fileOrder = {}; state.pendingFiles.clear(); state.activePath = ''; ++state.openSequence;
-    assetPreview.hide(); markdownPreview.reset();
+    assetPreview.hide(); markdownPreview?.reset();
     state.previewMode = 'pdf'; state.previewChoice = 'auto'; state.lastMarkdownPath = '';
     $('pdf-preview').hidden = false; $('markdown-preview-panel').hidden = true;
     destroyEditors(); $('editor').hidden = true; $('editor-empty').hidden = false;
@@ -1976,7 +2032,7 @@ async function applyImportedFile(result) {
     if (state.build.pdfReady && paths.some(path => sourceAffectsPDF(path, state.build.pdfMarkdownInputs))) state.build.pdfSourceChanged = true;
   }
   for (const [, slot] of visibleEditorSlots()) for (const path of paths) slot.rich?.refreshImages(path, { caseInsensitive: state.meta?.platform === 'windows' });
-  markdownPreview.refresh();
+  markdownPreview?.refresh();
   await indexProject();
   updatePreviewNote(); persistSession(); clearError();
 }
@@ -2048,6 +2104,7 @@ async function applyEntryChange(result) {
   rememberEditorPosition(); ++state.projectGeneration;
   state.pendingFiles.clear(); clearTimeout(state.outlineTimer);
   const affected = value => !!value && entryContains({ path: oldPath, directory }, value);
+  if (!removed) await prepareEditorLanguage(path);
   const mapped = value => affected(value) ? (removed ? '' : mapEntryPath(value, oldPath, path, directory)) : value;
   const wasActive = affected(state.activePath), wasMarkdown = affected(state.lastMarkdownPath);
   const previousPane = state.activePane;
@@ -2083,7 +2140,7 @@ async function applyEntryChange(result) {
     }
     return location;
   });
-  if (wasMarkdown) markdownPreview.reset();
+  if (wasMarkdown) markdownPreview?.reset();
   state.texIndex.clear(); state.indexing = false; state.indexError = ''; rebuildIndex();
   await applyMeta(result.state);
   for (const [name, slot] of visibleEditorSlots()) {
@@ -2123,6 +2180,7 @@ async function createFile(event) {
   try {
     assertNewFilePathAvailable(path);
     const { content } = fileTemplatePicker.getValue();
+    await prepareEditorLanguage(path);
     const file = await api('/api/file', { method: 'PUT', body: { path, content, revision: '' } });
     created = makeDocument(file); state.documents.set(file.path, created);
     const sequence = ++state.statusRequestSequence;
@@ -2298,7 +2356,7 @@ async function startBuild() {
   setOperation(useMarkdown ? 'previewing' : 'compiling'); $('build-status').textContent = t("ファイルを保存しています…"); clearError();
   try {
     await saveAll();
-    if (useMarkdown) { updateDocumentPreview({ immediate: true }); markdownPreview.refresh(); return; }
+    if (useMarkdown) { updateDocumentPreview({ immediate: true }); markdownPreview?.refresh(); return; }
     const build = await api('/api/build', { method: 'POST', body: { main } });
     applyBuild(build);
   } catch (error) {
@@ -2542,7 +2600,7 @@ async function shutdown() {
     clearInterval(state.heartbeat); state.build = null; setConnected(false);
     try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* No persistent storage is required. */ }
     destroyEditors();
-    state.documents.clear(); state.assets.clear(); assetPreview.hide(); markdownPreview.reset(); viewer.reset().catch(() => {});
+    state.documents.clear(); state.assets.clear(); assetPreview.hide(); markdownPreview?.reset(); viewer.reset().catch(() => {});
     $('app-shell').classList.add('app-closed');
     $('workbench').hidden = true; $('welcome').hidden = true; $('recovery-banner').hidden = true; $('toast').hidden = true;
     $('closed-screen').hidden = false;
@@ -2872,7 +2930,7 @@ async function restoreDraft() {
     const answer = await choose({ title: t("編集中の内容を草稿に記録しました"), description: t("{value0} の編集内容を残して，選んだ草稿を開きますか？", { value0: entry.path }), primary: t("選んだ草稿を開く"), secondary: '' });
     if (answer !== 'primary') return;
   }
-  const remote = await diskForDraft(entry);
+  const [remote] = await Promise.all([diskForDraft(entry), prepareEditorLanguage(entry.path)]);
   const doc = makeDocument(remote);
   doc.draftId = entry.id; doc.revision = entry.baseRevision || '';
   const content = normalise(entry.content);
@@ -2923,7 +2981,7 @@ async function loadProjectSession(root, generation) {
   const markdownFile = state.previewChoice === 'markdown' && state.meta.project.files?.find(file => file.path === state.lastMarkdownPath);
   if (markdownFile && markdownFile.path !== state.session?.activePath) {
     try {
-      const file = await api(`/api/file?path=${encodeURIComponent(markdownFile.path)}`);
+      const file = await readEditorFile(markdownFile.path);
       if (generation !== state.projectGeneration) return;
       state.documents.set(file.path, makeDocument(file)); rememberTab(file.path);
     } catch (error) { if (generation === state.projectGeneration) showError(error); }
@@ -2988,7 +3046,7 @@ function restoreSourcePosition(name, position) {
 }
 function captureNavigationLocation() {
   if (!state.meta?.project) return null;
-  return { projectRoot: state.meta.project.root, source: sourcePosition(), pdf: viewer.document ? viewer.getViewState() : null, asset: assetPreview.getViewState?.(), markdown: markdownPreview.getViewState?.(), previewChoice: state.previewChoice, previewVisible: $('app-shell').classList.contains('preview-mode'), previewOpen: state.preferences.panelLayout.previewVisible, surface: state.lastSurface };
+  return { projectRoot: state.meta.project.root, source: sourcePosition(), pdf: viewer.document ? viewer.getViewState() : null, asset: assetPreview.getViewState?.(), markdown: markdownPreview?.getViewState?.(), previewChoice: state.previewChoice, previewVisible: $('app-shell').classList.contains('preview-mode'), previewOpen: state.preferences.panelLayout.previewVisible, surface: state.lastSurface };
 }
 async function restoreNavigationLocation(location) {
   if (!location || state.closed || state.operation || location.projectRoot !== state.meta?.project?.root) return false;
@@ -3011,7 +3069,7 @@ async function restoreNavigationLocation(location) {
   if (location.markdown?.path) {
     let doc = state.documents.get(location.markdown.path);
     if (!doc && state.meta?.project?.files?.some(file => file.path === location.markdown.path)) {
-      const file = await api(`/api/file?path=${encodeURIComponent(location.markdown.path)}`, { projectRoot: location.projectRoot });
+      const file = await readEditorFile(location.markdown.path, { projectRoot: location.projectRoot });
       if (generation !== state.projectGeneration) return false;
       doc = makeDocument(file); state.documents.set(file.path, doc); rememberTab(file.path); renderTabs();
     }
@@ -3030,7 +3088,7 @@ async function restoreNavigationLocation(location) {
   if (generation !== state.projectGeneration) return false;
   const restoredAsset = location.asset ? await assetPreview.applyViewState(location.asset) : false;
   if (generation !== state.projectGeneration) return false;
-  const restoredMarkdown = location.markdown ? await markdownPreview.applyViewState(location.markdown) : false;
+  const restoredMarkdown = location.markdown ? await markdownPreview?.applyViewState(location.markdown) : false;
   if (generation !== state.projectGeneration) return false;
   if ((location.surface === 'pdf' && !restoredPDF) || (location.surface === 'asset' && !restoredAsset) || (location.surface === 'markdown' && !restoredMarkdown)) return false;
   state.lastSurface = location.surface || 'source';
@@ -3076,6 +3134,7 @@ async function applyProjectReplacements(changes) {
   setOperation('replacing');
   try {
     await state.saveQueue;
+    if (changes.some(change => isMarkdown(change.path))) await loadMarkdownRuntime();
     return await replaceProjectDocuments(api, changes, openDocumentSnapshots(), (documents, plans) => {
       const planned = new Map(plans.map(change => [change.path, change]));
       for (const result of documents) {
@@ -3173,7 +3232,7 @@ async function exportProjectArchive(saveAs = false, root = state.meta?.project?.
 }
 
 function updateIndex(path, content, rebuild = true) {
-  const metadata = /\.tex$/i.test(path) ? extractTexMetadata(content, path) : { outline: isMarkdown(path) ? extractMarkdownOutline(content) : [], labels: [] };
+  const metadata = /\.tex$/i.test(path) ? extractTexMetadata(content, path) : { outline: isMarkdown(path) ? markdownRuntime.extractMarkdownOutline(content) : [], labels: [] };
   state.texIndex.set(path, { path, ...metadata, citations: /\.bib$/i.test(path) ? extractCitations(content, path) : [] });
   const doc = state.documents.get(path);
   if (doc && doc.state.doc.toString() === content) doc.indexedDoc = doc.state.doc;
@@ -3367,23 +3426,7 @@ const viewer = new PDFViewer({
 const assetPreview = new AssetPreview({ token, onNavigate: action => navigate(action), onDarkModeChange: changePDFDarkMode, getCitations: () => state.completionItems.citations,
   onError: error => { const action = updatedApplicationAction(); if (action) showError(error, action); },
 });
-const markdownPreview = new MarkdownPreview({
-  container: $('markdown-preview-container'), token,
-  onUserScroll: scrollSourceWithMarkdown,
-  onNavigate: action => navigate(action),
-  onError: error => showError(error),
-  onOpenFile: (path, { fragment } = {}) => runTask(() => navigate(async () => {
-    await openFile(path);
-    const doc = activeDocument();
-    if (doc?.path === path && isMarkdown(path) && fragment) markdownPreview.update(doc.state.doc.toString(), { path, projectRoot: state.meta.project.root, immediate: true, fragment });
-    await afterNavigationFrame();
-  })),
-  onSourceLine: (line, path) => runTask(() => navigate(async () => {
-    pauseMarkdownScrollSync();
-    await goToSource(path, line);
-    pauseMarkdownScrollSync();
-  })),
-});
+
 
 navigationHistory = new NavigationHistory({ capture: captureNavigationLocation, restore: restoreNavigationLocation, onChange: updateNavigationControls });
 outlineTree = createOutlineTree({ container: $('outline-tree'), onJump: (path, line) => runTask(() => navigate(() => goToSource(path, line, 1, { align: 'start' }))) });
@@ -3470,15 +3513,16 @@ fileTemplatePicker = createFileTemplatePicker({
   host: $('new-file-template-picker'), pathInput: $('new-file-path'), api,
   onChange: ({ ready }) => { $('create-file').disabled = !ready || !!state.operation || state.closed || !projectIsAvailable(); },
 });
-logIssues = createLogIssues({ container: $('log-locations'), onLogLine: revealRawLogLine, onOpen: (path, line) => runTask(() => navigate(() => goToSource(path, line))) });
-markdownEditing = createMarkdownEditing({
-  container: $('markdown-editing'), getDocument: currentDocumentSnapshot, applyEdit: applyMarkdownEdit, focusDocument: focusSourceDocument,
-  getRichEditor: activeRichEditor,
-  onImage: () => openWritingTool(() => insertTools.openImage()),
-  onTable: () => openWritingTool(() => insertTools.openTable()),
-  onNewPage: () => openWritingTool(() => documentTools.openMarkdownPage()),
-  onError: showError,
+logIssues = createLogIssues({
+  container: $('log-locations'), onLogLine: revealRawLogLine,
+  onOpen: (path, line) => runTask(() => navigate(() => goToSource(path, line))),
+  onAction: action => runTask(async () => {
+    if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
+    else if (action.kind === 'package') await texManagement.open({query:action.query});
+    else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
+  }),
 });
+
 editorContextMenu = createEditorContextMenu({
   root: $('editor-pane'),
   isBlocked: () => !!state.operation || state.closed || state.homeVisible || state.externalProjectChanged || !!document.querySelector('dialog[open]'),
@@ -3490,7 +3534,7 @@ editorContextMenu = createEditorContextMenu({
       const view = rich?.view || slot.view, content = rich ? view.dom : view.contentDOM;
       if (!content.contains(target) || rich?.readOnly || rich?.composing || view.state.readOnly) continue;
       const path = slot.path, projectRoot = state.meta?.project?.root;
-      return { kind, view, path, pane, scrollRoot: rich ? slot.richHost : view.scrollDOM,
+      return { kind, view, path, pane, selectRichContextPosition: markdownRuntime?.selectRichContextPosition, scrollRoot: rich ? slot.richHost : view.scrollDOM,
         activate: () => { state.lastSurface = 'source'; activateEditorPane(pane); },
         isCurrent: () => slot.path === path && state.meta?.project?.root === projectRoot && editorMode(pane) === kind &&
           (pane === 'primary' || state.splitEditors) && (kind === 'rich' ? slot.rich?.view === view : slot.view === view),

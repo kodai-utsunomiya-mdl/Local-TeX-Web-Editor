@@ -43,7 +43,7 @@ function errorContext(rows, at) {
 export function extractLogIssues(log, files = [], projectRoot = '', { main = '', workingDirectory = '', limit = 500 } = {}) {
   const rows = String(log || '').replace(/\x1b\[[0-9;]*m/g, '').split(/\r?\n/);
   const known = files.map(file => typeof file === 'string' ? file : file.path).filter(Boolean);
-  const folder = workingDirectory || rows.find(row => /^\[(?:作業フォルダー|Working folder)\] /.test(row))?.replace(/^\[[^\]]+\] /, '').trim() || projectRoot;
+  const folder = workingDirectory || compilerWorkingFolder(log, projectRoot);
   const resolve = createLogPathResolver(known, projectRoot, folder);
   const engine = /^This is (?:pdfTeX|XeTeX|LuaHBTeX|LuaTeX|e-?pTeX|e-?upTeX|pTeX|upTeX)/;
   let lastTeX = 0, lastBib = 0;
@@ -224,4 +224,34 @@ export function issueGuidance(issue, language = 'en') {
   if (/Underfull\s+\\[hv]box/i.test(message))
     return localized('文字間や縦方向の空きが大きくなった箇所です．PDF で不自然な空きがあれば，強制改行や段落・図表の配置を見直してください．','TeX had to stretch the spacing. If the gap looks distracting in the PDF, review forced breaks or the placement of paragraphs, tables and figures.');
   return '';
+}
+
+export function diagnosticActions(issue, files, root, workingDirectory = root) {
+  if (/needs format\s+['\x60](?:pLaTeX2e|upLaTeX2e)/i.test(issue.message)) return [{ kind: 'compiler' }];
+  const missing = /(?:File|I can't find file)\s+['"\x60]([^'"\x60]+)['"](?:\s+not found)?/i.exec(issue.message);
+  if (issue.severity !== 'error' || !missing) return [];
+  const base = missing[1].replaceAll('\\', '/').split('/').at(-1);
+  if (!base) return [];
+  const result = [];
+  if (/\.(sty|cls)$/i.test(base)) result.push({kind:'package', query:base.replace(/\.[^.]+$/, '')});
+  const normalize = value => value.replaceAll('\\','/').replace(/\/+$/,'');
+  const windows = /^[A-Za-z]:[\\/]|^[\\/]{2}/.test(root);
+  const match = value => windows ? value.toLowerCase() : value;
+  const project = normalize(root), cwd = normalize(workingDirectory || root);
+  if (match(cwd) !== match(project) && !match(cwd).startsWith(match(project) + '/')) return result;
+  const here = cwd.slice(project.length).split('/').filter(Boolean);
+  for (const file of files) {
+    const path = typeof file === 'string' ? file : file.path;
+    const parts = path.split('/');
+    if (match(parts.at(-1)) !== match(base)) continue;
+    let common = 0;
+    while (common < here.length && common < parts.length && match(here[common]) === match(parts[common])) common++;
+    const relative = [...here.slice(common).map(() => '..'), ...parts.slice(common)].join('/');
+    if (relative !== missing[1].replace(/^\.\//,'')) result.push({kind:'path', path:relative});
+    if (result.filter(item => item.kind === 'path').length >= 3) break;
+  }
+  return result;
+}
+export function compilerWorkingFolder(log, root) {
+  return /^\[(?:作業フォルダー|Working folder)\] (.+)$/m.exec(log)?.[1]?.trim() || root;
 }

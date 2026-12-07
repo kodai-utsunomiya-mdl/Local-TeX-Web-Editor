@@ -23,3 +23,6 @@
 .log-excerpt, .log-original { flex-basis: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .log-excerpt { padding: 3px 6px; border-left: 2px solid var(--border); }
 .log-original { color: var(--muted); font-size: 11px; }
+
+.log-action-group .log-issue { width: 100%; }
+.log-action-group > .button { margin: 4px 6px 0 0; }

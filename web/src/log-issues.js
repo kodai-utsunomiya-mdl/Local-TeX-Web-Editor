@@ -1,5 +1,5 @@
 import { getLanguage, onLanguageChange } from './i18n.js';
-import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle } from './log-issues-data.js';
+import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle, diagnosticActions, compilerWorkingFolder } from './log-issues-data.js';
 
 const labels = {
   all: ['すべて', 'All'], error: ['エラー', 'Errors'], reference: ['相互参照', 'References'], citation: ['文献', 'Citations'], box: ['本文のはみ出しなど', 'Overfull / underfull boxes'], warning: ['その他の警告', 'Other warnings'],
@@ -10,13 +10,14 @@ const labels = {
 };
 const label = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
 
-export function createLogIssues({ container, onOpen, onLogLine }) {
+export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
   const filters = document.createElement('div'); filters.className = 'log-issue-filters'; filters.setAttribute('role', 'group');
   const status = document.createElement('p'); status.className = 'log-issue-status';
   const list = document.createElement('div'); list.className = 'log-issue-list'; list.dataset.testid = 'log-issue-list';
   const guidance = document.createElement('p'); guidance.className = 'log-guidance'; guidance.hidden = true;
   container.replaceChildren(guidance, filters, status, list); container.classList.add('log-issues');
   let selected = 'all', issues = [], running = false, failedLog = '', previousKey = '';
+  let projectFiles = [], root = '', cwd = '';
   const matching = kind => kind === 'all' ? issues : issues.filter(item => kind === 'error' ? item.severity === 'error' : item.category === kind);
   function render() {
     container.hidden = false;
@@ -62,7 +63,18 @@ export function createLogIssues({ container, onOpen, onLogLine }) {
         const original = document.createElement('span'); original.className = 'log-original';
         original.textContent = (getLanguage() === 'ja' ? 'TeX の原文: ' : 'TeX: ') + item.message; row.append(original);
       }
-      list.append(row);
+      const actions = diagnosticActions(item, projectFiles, root, cwd);
+      if (!actions.length) { list.append(row); continue; }
+      const group = document.createElement('div'); group.className = 'log-action-group'; group.append(row);
+      for (const action of actions) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'button button-small';
+        const ja = getLanguage() === 'ja';
+        button.textContent = action.kind === 'compiler' ? (ja ? 'コンパイラー設定を開く' : 'Open compiler settings')
+          : action.kind === 'package' ? (ja ? 'パッケージ管理で確認' : 'Check package manager')
+          : (ja ? '同名ファイルのパスをコピー: ' : 'Copy path to matching file: ') + action.path;
+        button.addEventListener('click', () => onAction(action)); group.append(button);
+      }
+      list.append(group);
     }
   }
   const unsubscribe = onLanguageChange(render);
@@ -70,7 +82,7 @@ export function createLogIssues({ container, onOpen, onLogLine }) {
     update(log, files, projectRoot, options = {}) {
       const key = `${options.running}:${options.failed}:${options.main}:${projectRoot}:${log}`;
       if (key === previousKey) return;
-      previousKey = key; running = !!options.running; failedLog = options.failed ? log : '';
+      previousKey = key; projectFiles = files; root = projectRoot || ''; cwd = compilerWorkingFolder(log, root); running = !!options.running; failedLog = options.failed ? log : '';
       issues = extractLogIssues(log, files, projectRoot, options);
       issues.sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error")); render();
     },

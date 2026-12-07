@@ -1,9 +1,7 @@
 import { t } from './i18n.js';
 import { createImportDialog, element, labelledInput, translated } from './import-dialog.js';
-import { sameMarkdownSelection } from './markdown-editing-commands.js';
-import { isMarkdownPath } from './markdown-preview.js';
+import { sameMarkdownSelection, isMarkdownPath } from './markdown-document.js';
 import { documentDownloadName, extractPDFText, markdownPageDetails, suggestedMarkdownPagePath } from './document-conversion.js';
-import { prepareMarkdownPrint } from './markdown-print.js';
 
 function pageError(error) {
   if (error.message === 'markdown-page-title') return new Error(t('ページのタイトルを 200 文字以内で入力してください．'));
@@ -136,6 +134,7 @@ export function createDocumentTools({ api, token, getDocument, getProject, getPD
     printStatus.textContent = t('印刷プレビューを準備しています…');
     printDialog.open(); printName.input.focus();
     try {
+      const { prepareMarkdownPrint } = await import('./markdown-print.js');
       const document = await prepareMarkdownPrint(printPreview, snapshot, { token, signal, urls: printURLs });
       if (generation !== printGeneration) return;
       document.title = documentDownloadName(snapshot.path, 'pdf').replace(/\.pdf$/i, '');
