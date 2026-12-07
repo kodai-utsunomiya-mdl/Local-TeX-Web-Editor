@@ -384,6 +384,10 @@ func (a *App) stateLocked(refresh bool, language ...string) State {
 	if len(language) > 0 {
 		selected = language[0]
 	}
+	return a.stateWithListingLocked(refresh, selected, "")
+}
+
+func (a *App) stateWithListingLocked(refresh bool, selected, known string) State {
 	projectStatus := a.refreshProjectStatusLocked(refresh, selected)
 	executable, _ := os.Executable()
 	if executable != "" {
@@ -402,11 +406,19 @@ func (a *App) stateLocked(refresh bool, language ...string) State {
 	}
 	if a.project != nil {
 		copy := *a.project
-		copy.Files = append([]ProjectFile{}, copy.Files...)
-		copy.Directories = append([]string{}, copy.Directories...)
-		copy.DirectoryModifiedAt = make(map[string]time.Time, len(a.project.DirectoryModifiedAt))
-		for path, modifiedAt := range a.project.DirectoryModifiedAt {
-			copy.DirectoryModifiedAt[path] = modifiedAt
+		if len(copy.Files) > 500 {
+			copy.ListingRevision = projectListingRevision(&copy)
+		}
+		if known != "" && known == copy.ListingRevision {
+			copy.ListingUnchanged = true
+			copy.Files, copy.Directories, copy.DirectoryModifiedAt = nil, nil, nil
+		} else {
+			copy.Files = append([]ProjectFile{}, copy.Files...)
+			copy.Directories = append([]string{}, copy.Directories...)
+			copy.DirectoryModifiedAt = make(map[string]time.Time, len(a.project.DirectoryModifiedAt))
+			for path, modifiedAt := range a.project.DirectoryModifiedAt {
+				copy.DirectoryModifiedAt[path] = modifiedAt
+			}
 		}
 		result.Project = &copy
 	}
@@ -441,7 +453,7 @@ func (a *App) stateHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	state := a.stateLocked(a.refreshListingForRequest(r), messages.LanguageFromContext(r.Context()))
+	state := a.stateWithListingLocked(a.refreshListingForRequest(r), messages.LanguageFromContext(r.Context()), r.URL.Query().Get("listing"))
 	a.mu.Unlock()
 	writeJSON(w, http.StatusOK, state)
 }

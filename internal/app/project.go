@@ -29,6 +29,8 @@ type ProjectFile struct {
 }
 
 type Project struct {
+	ListingRevision     string               `json:"listingRevision,omitempty"`
+	ListingUnchanged    bool                 `json:"listingUnchanged,omitempty"`
 	Root                string               `json:"root"`
 	Main                string               `json:"main"`
 	Mode                string               `json:"mode"`

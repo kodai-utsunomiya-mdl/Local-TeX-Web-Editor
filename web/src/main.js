@@ -1119,14 +1119,21 @@ function renderTree() {
 function applyProjectListing(project) {
   const current = state.meta?.project;
   if (!current || project?.root !== current.root) return;
-  const listingChanged = projectListingSignature(current) !== projectListingSignature(project);
   const settingsChanged = current.main !== project.main || current.mode !== project.mode;
+  const listingChanged = !project.listingUnchanged && (
+    project.listingRevision && current.listingRevision
+      ? project.listingRevision !== current.listingRevision
+      : projectListingSignature(current) !== projectListingSignature(project)
+  );
+  current.listingRevision = project.listingRevision || '';
   if (!listingChanged && !settingsChanged) return;
   current.main = project.main; current.mode = project.mode;
-  current.files = project.files || []; current.directories = project.directories || [];
-  current.directoryModifiedAt = project.directoryModifiedAt || {};
   state.projectEntriesVersion++;
-  if (listingChanged) { renderTree(); renderPaneSelectors(); }
+  if (listingChanged) {
+    current.files = project.files || []; current.directories = project.directories || [];
+    current.directoryModifiedAt = project.directoryModifiedAt || {};
+    renderTree(); renderPaneSelectors();
+  }
   if (settingsChanged) renderControls();
 }
 
@@ -1220,7 +1227,7 @@ async function saveDocument(doc) {
         const files = project.files.some(file => file.path === result.entry.path)
           ? project.files.map(file => file.path === result.entry.path ? result.entry : file)
           : [...project.files, result.entry];
-        applyProjectListing({ ...project, files, directoryModifiedAt: result.directoryModifiedAt || project.directoryModifiedAt });
+        applyProjectListing({ ...project, listingRevision: '', files, directoryModifiedAt: result.directoryModifiedAt || project.directoryModifiedAt });
       }
       if (result.historyWarning) toast(result.historyWarning);
       markPDFSourceChanged(doc.path);
@@ -2471,7 +2478,10 @@ async function heartbeat({ forceFiles = false } = {}) {
   const entriesVersion = state.projectEntriesVersion;
   const sequence = ++state.statusRequestSequence;
   try {
-    const meta = await api(forceFiles ? '/api/state?refresh=1' : '/api/state');
+    const query = new URLSearchParams();
+    if (forceFiles) query.set('refresh', '1');
+    if (state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
+    const meta = await api(query.size ? '/api/state?' + query : '/api/state');
     if (state.closed || generation !== state.projectGeneration) return;
     notifyApplicationUpdate(meta);
     if (!applyProjectStatuses(meta, sequence)) return;
