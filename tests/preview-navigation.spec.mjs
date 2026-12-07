@@ -150,13 +150,13 @@ for (const kind of ['pdf', 'asset']) {
       document.getElementById('pdf-name').textContent = 'thesis2027_utsunomiya.pdf';
       document.getElementById('pdf-document').textContent = 'chapters/research-notes/thesis2027_utsunomiya.tex';
     });
-    for (const width of [820, 760, 640, 620, 600, 500, 420, 400, 350, 320, 240, 820]) {
+    for (const width of [820, 760, 700, 680, 640, 620, 600, 500, 420, 400, 350, 320, 240, 820]) {
       await page.setViewportSize({ width: Math.max(360, width + 32), height: 760 });
       await page.evaluate(({ kind, width }) => {
         document.body.classList.add('preview-mode');
         document.getElementById(kind === 'pdf' ? 'pdf-pane' : 'asset-preview').style.width = `${width}px`;
       }, { kind, width });
-      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 640 : 420)));
+      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 700 : 420)));
       if (kind === 'pdf') {
         await expect(page.getByTestId('pdf-more')).toBeVisible();
         await expect(toolbar.locator('[data-navigation-back]')).toBeVisible();

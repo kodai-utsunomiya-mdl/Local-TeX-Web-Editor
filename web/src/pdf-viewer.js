@@ -47,7 +47,7 @@ export class PDFViewer {
     });
     this.search = new PDFSearch({ pane: document.getElementById('pdf-preview') || document.getElementById('pdf-pane'), toolbar: document.querySelector('.pdf-toolbar'), scroll: this.elements.scroll });
     const toolbar = document.querySelector('.pdf-toolbar');
-    this.toolbar = new PDFToolbar({ toolbar, panel: document.getElementById('pdf-view-controls'), button: document.getElementById('pdf-more'), menu: document.getElementById('pdf-menu'), compactWidth: 640,
+    this.toolbar = new PDFToolbar({ toolbar, panel: document.getElementById('pdf-view-controls'), button: document.getElementById('pdf-more'), menu: document.getElementById('pdf-menu'), compactWidth: 700,
       alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in'], document.getElementById('download-pdf')],
       moveWhenNarrow: [{ element: toolbar?.querySelector('.preview-choice'), below: 500 },
         { element: this.elements.prev, below: 420 }, { element: this.elements.next, below: 420 }] });
