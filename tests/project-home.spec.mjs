@@ -138,6 +138,8 @@ test('コンパイル状況の更新中も，カードのキー操作を続け�
   await page.keyboard.press('Tab');
   await expect(currentCard(page).locator('[data-action="zip"]')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(currentCard(page).locator('[data-action="rename"]')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
 });
 
@@ -155,7 +157,8 @@ test('各プロジェクトの ZIP メニューをキーで操作し，取消し
   await page.keyboard.press('Escape'); await expect(currentZIP).toBeFocused();
   await expect(menu).toBeHidden(); await expect(currentZIP).toHaveAttribute('aria-expanded', 'false');
   await currentZIP.press('ArrowDown'); await page.keyboard.press('Tab');
-  await expect(menu).toBeHidden(); await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
+  await expect(menu).toBeHidden();
+  await expect(currentCard(page).locator('[data-action="rename"]')).toBeFocused();
 
   const previousZIP = page.locator('[data-project-path="/projects/other"] [data-action="zip"]');
   await previousZIP.focus(); await page.keyboard.press('ArrowDown');

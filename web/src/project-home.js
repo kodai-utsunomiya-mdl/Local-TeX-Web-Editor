@@ -102,6 +102,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
       const rename = translated('button', '名前を変更…', {
         type: 'button', class: 'button button-small', 'data-action': 'rename', 'aria-haspopup': 'dialog',
       });
+      rename.setAttribute("aria-label", rename.textContent + " · " + projectName(path));
       rename.disabled = blocked || running || !available;
       rename.addEventListener('click', () => onRename?.(path));
       actions.append(open,zip,rename,remove);
