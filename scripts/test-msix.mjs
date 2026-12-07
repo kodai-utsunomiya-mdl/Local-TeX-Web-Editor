@@ -4,6 +4,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, expect } from '@playwright/test';
 import { installAndCheckTeX, removeAndCheckTeX } from './tex-setup-checks.mjs';
+import { captureWritingScreens } from './store-writing-screens.mjs';
 
 if (process.platform !== 'win32') throw new Error('Run the MSIX browser checks on Windows.');
 const options = new Map();
@@ -447,6 +448,7 @@ $\widehat w$ & Estimated coefficient vector \\
     throw error;
   }), names => names.some(name => name.endsWith('.json')), 'The app did not save UI preferences in package LocalState.');
   assert.deepEqual(errors, []);
+  await captureWritingScreens({page, temporary, output, setLanguage: setInterfaceLanguage, originalProject: project});
   const removed = await removeAndCheckTeX({ api, request, temporary, output: path.join(output, 'tex-setup'), directory: setup.directory });
   await page.locator('#shutdown-button').click();
   await waitFor(async () => {

@@ -76,7 +76,7 @@ export function createProjectZIP({ button, homeButton, api, getProject, isBlocke
   const importItem = translated('button', 'ZIP を読み込む…', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'import' });
   const downloadItem = translated('button', 'プロジェクトを ZIP でダウンロード', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'download' });
   const saveAsItem = translated('button', 'ZIP にして名前を付けて保存…', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'save-as' });
-  const manuscriptItem = translated('button', '選んだ原稿の提出用 ZIP…', {type:'button', role:'menuitem',tabindex:'-1','data-action':'manuscript'});
+  const manuscriptItem = translated('button', '原稿を選んで ZIP に書き出す…', {type:'button', role:'menuitem',tabindex:'-1','data-action':'manuscript'});
   menu.append(importItem, element('div', { role: 'separator', class: 'file-menu-separator' }), downloadItem, saveAsItem, manuscriptItem);
   document.body.append(menu);
   button.setAttribute('aria-controls', menu.id); button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');

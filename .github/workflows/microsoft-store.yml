@@ -11,6 +11,9 @@ on:
       - 'packaging/windows/**'
       - 'scripts/build*.mjs'
       - 'scripts/test-msix*'
+      - 'scripts/store-*.mjs'
+      - 'README.md'
+      - 'README.ja.md'
       - 'scripts/tex-setup-checks.mjs'
       - 'tests/fixtures/tex-setup/**'
       - 'package*.json'
@@ -27,6 +30,9 @@ on:
       # Store submissions use the same push as the tested macOS and Windows release.
       - 'scripts/test-macos*.mjs'
       - 'scripts/test-msix*'
+      - 'scripts/store-*.mjs'
+      - 'README.md'
+      - 'README.ja.md'
       - 'scripts/tex-setup-checks.mjs'
       - 'tests/fixtures/tex-setup/**'
       - 'scripts/build*.mjs'
@@ -134,11 +140,8 @@ jobs:
             Write-Host 'The package build did not produce listing files.'
             exit 0
           }
-          $images = @(
-            'editor-tex-dark.png', 'editor-markdown-light.png', 'editor-tex-management.png',
-            'tex-setup-home.png', 'tex-setup-plan.png', 'tex-setup-location.png', 'tex-setup-progress.png', 'tex-setup-complete.png',
-            'project-zip-menu-en.png', 'project-zip-import-en.png', 'project-zip-menu-ja.png', 'project-zip-import-ja.png'
-          )
+          $images = @(node --input-type=module -e "import {captureFiles} from './scripts/store-screenshots.mjs'; console.log(captureFiles.join('\n'))")
+          if ($LASTEXITCODE -or $images.Count -lt 1) { throw 'Could not read the expected screenshot list.' }
           $captured = @($images | ForEach-Object { Join-Path 'test-results/msix' $_ })
           $missing = @($captured | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) })
           if ($missing.Count -eq 0) {

@@ -237,7 +237,7 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 		names[n] = true
 		total += info.Size()
 		if total > 512<<20 || len(seen) > 10000 {
-			return z, fail(413, "提出用 ZIP のファイル数または容量が上限を超えています．")
+			return z, fail(413, "原稿の ZIP のファイル数または容量が上限を超えています．")
 		}
 		m := manuscriptMember{Source: f, Name: n, Size: info.Size(), info: info}
 		if linkSourceFile(f) {
@@ -307,7 +307,7 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 		names[name] = true
 		total += fi.Size()
 		if total > 512<<20 {
-			return z, fail(413, "提出用 ZIP が 512 MiB を超えています．")
+			return z, fail(413, "原稿の ZIP が 512 MiB を超えています．")
 		}
 		z.Files = append(z.Files, manuscriptMember{Source: absolute, Name: name, Size: fi.Size(), info: fi, localRoot: tree, localName: local})
 	}
@@ -574,7 +574,7 @@ func (a *App) manuscriptZipHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	filename := strings.TrimSuffix(path.Base(plan.Main), path.Ext(plan.Main)) + "-submission.zip"
+	filename := strings.TrimSuffix(path.Base(plan.Main), path.Ext(plan.Main)) + "-source.zip"
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
 	http.ServeContent(w, r, filename, time.Time{}, source.reader)
@@ -691,12 +691,12 @@ func (a *App) verifyManuscript(ctx context.Context, source *projectArchiveSource
 	if err != nil {
 		return err
 	}
-	return checkSubmissionInputs(ctx, dir, wd, strings.TrimSuffix(pdf, filepath.Ext(pdf)), bin)
+	return checkManuscriptInputs(ctx, dir, wd, strings.TrimSuffix(pdf, filepath.Ext(pdf)), bin)
 }
 
 // Verification must not silently pick up an absolute path to the author's
 // original figures, bibliography or a private texmf tree.
-func checkSubmissionInputs(ctx context.Context, root, cwd, stem, bin string) error {
+func checkManuscriptInputs(ctx context.Context, root, cwd, stem, bin string) error {
 	roots := []string{root}
 	tool := filepath.Join(bin, "kpsewhich")
 	if runtime.GOOS == "windows" {

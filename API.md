@@ -56,7 +56,7 @@ directories はルートからの相対パスの配列で，空のフォルダ�
 
 ### POST /api/project/manuscript-zip
 
-`main` にメイン原稿を指定する．`additional` は手動で追加するファイルの相対パス，`stripComments` と `includeLocalTeX` は提出するコピーの設定である．最初の要求でファイル一覧と `token` を取得する．同じ設定と `token` を渡すと ZIP を返す．`verify` を有効にすると，展開先でのコンパイルと入力ファイルの確認を行う．
+`main` にメイン原稿を指定する．`additional` は手動で追加するファイルの相対パス，`stripComments` と `includeLocalTeX` は ZIP に含めるコピーの設定である．最初の要求でファイル一覧と `token` を取得する．同じ設定と `token` を渡すと ZIP を返す．`verify` を有効にすると，展開先でのコンパイルと入力ファイルの確認を行う．
 
 ### POST /api/project/pick
 

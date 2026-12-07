@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { storeScreenshots } from './store-screenshots.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,11 +12,6 @@ const workflowPaths = {
   store: '.github/workflows/microsoft-store.yml',
   build: '.github/workflows/windows.yml',
 };
-const screenshotFiles = [
-  'editor-tex-dark.png', 'editor-markdown-light.png', 'editor-tex-management.png',
-  'tex-setup-home.png', 'tex-setup-plan.png', 'tex-setup-location.png',
-  'tex-setup-progress.png', 'tex-setup-complete.png',
-];
 
 function digest(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
@@ -79,7 +75,9 @@ export function createStoreMetadata(document, releaseBody, appVersion, commit, r
   const imageSection = section(document, 'Images and captions', 2);
   const captions = new Map([...imageSection.matchAll(/^\| `([^`]+\.png)` \| ([^|]+) \| ([^|]+) \|$/gm)]
     .map((match) => [match[1], { 'en-us': match[2].trim(), 'ja-jp': match[3].trim() }]));
-  for (const file of screenshotFiles) assert.ok(captions.has(file), `Missing screenshot caption: ${file}`);
+  for (const language of ['en-us', 'ja-jp']) {
+    for (const file of storeScreenshots(language)) assert.ok(captions.has(file), 'Missing screenshot caption: ' + file);
+  }
   const notes = {
     'en-us': textBlock(english, "What's new"),
     'ja-jp': textBlock(japanese, 'このバージョンの最新情報'),
@@ -92,7 +90,7 @@ export function createStoreMetadata(document, releaseBody, appVersion, commit, r
     features: textBlock(content, featuresHeading).split('\n').map((line) => line.trim()).filter(Boolean),
     releaseNotes: notes[language],
     icon: { fileName: 'store-logo-300.png' },
-    screenshots: screenshotFiles.map((fileName) => ({ fileName, description: captions.get(fileName)[language] })),
+    screenshots: storeScreenshots(language).map((fileName) => ({ fileName, description: captions.get(fileName)[language] })),
   });
   return {
     productId,

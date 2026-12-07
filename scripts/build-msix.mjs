@@ -1,3 +1,4 @@
+import { captureFiles } from './store-screenshots.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { appendFile, copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -83,11 +84,7 @@ try {
   for (const size of [16, 24, 32, 48, 256]) await icon(path.join(stage, 'Assets', `Square44x44Logo.targetsize-${size}_altform-unplated.png`), size);
   await icon(path.join(listing, 'store-logo-300.png'), 300);
 } finally { await browser.close(); }
-for (const filename of [
-  'editor-tex-dark.png', 'editor-markdown-light.png', 'editor-tex-management.png',
-  'tex-setup-home.png', 'tex-setup-plan.png', 'tex-setup-location.png', 'tex-setup-progress.png', 'tex-setup-complete.png',
-  'project-zip-menu-en.png', 'project-zip-import-en.png', 'project-zip-menu-ja.png', 'project-zip-import-ja.png',
-]) {
+for (const filename of captureFiles) {
   const captured = path.join(root, 'test-results/msix', filename);
   const source = await exists(captured) ? captured : path.join(root, 'docs/screenshots', filename);
   if (filename !== 'editor-tex-dark.png' && filename !== 'editor-markdown-light.png' && !await exists(source)) continue;
@@ -114,7 +111,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   <Properties>
     <DisplayName>Local TeX Web Editor</DisplayName>
     <PublisherDisplayName>${xml(identity.publisherDisplayName)}</PublisherDisplayName>
-    <Description>Write LaTeX papers and Markdown notes on your PC, with a PDF preview beside your source.</Description>
+    <Description>Edit documents and code on your PC, compile LaTeX, and preview PDFs and Markdown.</Description>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -126,7 +123,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   </Resources>
   <Applications>
     <Application Id="App" Executable="local-tex-web-editor.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="Local TeX Web Editor" Description="Write LaTeX papers and Markdown notes, and preview your PDF."
+      <uap:VisualElements DisplayName="Local TeX Web Editor" Description="Edit local documents and code, typeset papers and preview PDFs."
                           Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" BackgroundColor="transparent" />
       <Extensions>
         <uap:Extension Category="windows.protocol" Executable="local-tex-web-editor.exe" EntryPoint="Windows.FullTrustApplication">

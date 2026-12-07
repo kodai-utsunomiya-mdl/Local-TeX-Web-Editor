@@ -45,19 +45,19 @@ For MSIX submissions, Microsoft provides Store signing after review. This route 
 ### Short description
 
 ```text
-Write papers in LaTeX and notes in Markdown. Compile on your own PC with no time limit, and proofread the PDF beside your source. Free, with no account required.
+Edit documents and code on your PC. Compile LaTeX papers without a time limit and proofread the PDF beside your source. Free, with no account required.
 ```
 
 ### Description
 
 ```text
-Open a folder on your computer to turn your usual browser into a writing workspace. Write a paper or report, compile it, and read the PDF beside the manuscript. Your source, figures and bibliography stay in your own folders.
+Open a local folder in your usual browser to work on manuscripts, bibliographies, notes or source code. Write a paper or report, compile it, and read the PDF beside the manuscript. Your source, figures and bibliography stay in your own folders.
 
 When proofreading, double-click a passage in the PDF to edit the corresponding line. Hover over a citation or equation number to check the reference without losing your place. If compilation stops, read the suggested fix and follow the line number back to the source.
 
 Continue an existing project with TeX Live, or install TeX from the app and create your first PDF from a template. English and Japanese templates are included. Compilation runs on your computer, so long papers can finish without an app-imposed time limit.
 
-For notes and documentation, edit Markdown with headings, tables and equations shown as you write. When a manuscript is ready to share, export its source, figures and bibliography as a submission ZIP and test the extracted copy before sending it. You can also open projects exported from Overleaf. All features are free and no account is required.
+For notes and documentation, edit Markdown with headings, tables and equations shown as you write. Export a manuscript with its figures and bibliography as a ZIP and check that the extracted copy compiles. You can also open projects exported from Overleaf. All features are free and no account is required.
 ```
 
 ### Product features
@@ -110,19 +110,19 @@ Version 0.1.24
 ### 短い説明
 
 ```text
-LaTeX と Markdown で論文やノートを書ける無料のエディタです．手元の PC で時間制限なく組版し，原稿と PDF を並べて推敲できます．
+PC 上の文書やコードを編集する無料のエディタです．LaTeX の原稿と PDF を並べて推敲でき，長い論文も手元で時間制限なく組版できます．
 ```
 
 ### 説明
 
 ```text
-手元の原稿フォルダーを開くと，普段のブラウザが執筆画面になります．論文やレポートを書いてコンパイルすると，原稿の隣に PDF が表示されます．日本語の文書にも対応しています．原稿や図は自分の PC に保存され，アカウント登録は不要です．
+普段のブラウザで手元のフォルダーを開き，原稿，参考文献，ノートやプログラムを編集できます．論文やレポートを書いてコンパイルすると，原稿の隣に PDF が表示されます．日本語の文書にも対応しています．原稿や図は自分の PC に保存され，アカウント登録は不要です．
 
 長い論文を推敲するときは，PDF の直したい箇所をダブルクリックすると原稿の該当行に戻れます．文中の引用や式番号にカーソルを合わせれば，読んでいるページのまま文献や式を確認できます．コンパイルでエラーが出たときは，対処の案内を読み，行番号から原稿を開いて修正できます．
 
 既存の TeX Live を使って，これまでの原稿の続きを書けます．初めて LaTeX を使う方は，アプリから TeX を導入し，日本語のテンプレートで最初の PDF を作れます．組版は自分の PC で実行するため，長い原稿にもアプリによるコンパイル時間の上限はありません．
 
-Markdown では，見出しや表，数式の仕上がりを見ながらノートを編集できます．提出や共有の際には，選んだ原稿と必要な図・参考文献を ZIP にまとめ，展開したコピーが組版できることを確認してから渡せます．Overleaf から書き出したプロジェクトも ZIP のまま読み込めます．すべての機能を無料で使えます．
+Markdown では，見出しや表，数式の仕上がりを見ながらノートを編集できます．メイン原稿と関連する図・参考文献を ZIP にまとめ，展開したコピーが組版できることも確認できます．Overleaf から書き出したプロジェクトも ZIP のまま読み込めます．すべての機能を無料で使えます．
 ```
 
 ### 製品の機能
@@ -166,30 +166,35 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 
 ・PDF の参照リンクにカーソルを合わせると，ページを移動せずに文献や数式，図表を確認できます．
 ・別のプロジェクトを新しいタブで開けます．ホームと編集画面のどちらからもプロジェクト名を変更できます．
-・ファイルを移動するときにリンクの変更箇所を確認できます．提出時には原稿と図・参考文献をまとめ，ZIP を展開して組版を試せます．
+・ファイルを移動するときにリンクの変更箇所を確認できます．選んだ原稿と図・参考文献をまとめ，ZIP を展開して組版を試せます．
 ・拡大したログで行番号を押すと原稿の該当箇所に移ります．接続が途切れたときは，接続が戻ると草稿と編集位置を再度保存します．
 ```
 
 ## Images and captions
 
-Use the **1600 × 1000** PNG screenshots captured from the installed MSIX by `scripts/test-msix.mjs`. They are written to `test-results/msix/` and copied into the `microsoft-store-listing` artifact after both package-build paths. Check that `screenshot-source.json` says `installed-msix` and that the installed-package tests succeeded. If a run failed before capturing all images, its listing artifact uses the available repository screenshots. This size meets the desktop minimum of 1366 × 768. Upload the same images separately for each listing language, with the corresponding captions below.
+Use the 1600 × 1000 PNGs captured from the installed MSIX. The Store gallery shows the source and PDF, visual Markdown, split editors, PDF references, search, compilation guidance, revision history and TeX setup. Choose the matching language for filenames ending in `-en.png` or `-ja.png`. The remaining setup images illustrate the installation guide. `screenshot-source.json` records the origin of the captures.
 
 | Image | English caption | 日本語の説明 |
 | --- | --- | --- |
 | `editor-tex-dark.png` | Proofread the typeset paper alongside the LaTeX source. | LaTeX の原稿と組版した PDF を見比べながら論文を推敲． |
 | `editor-markdown-light.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し，数式，表の仕上がりを見ながら Markdown のノートを編集． |
-| `editor-tex-management.png` | See the selected TeX installation and search installed packages before adding or removing them. | 選択中の TeX の保存先と導入済みのパッケージを確認し，検索して追加・削除へ進める管理画面． |
-| `tex-setup-home.png` | Open TeX setup from Home. | ホームから TeX のセットアップを開く． |
+| `source-editors-en.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
+| `source-editors-ja.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
+| `pdf-reference-en.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて，ページを移動せずに論文の題名と著者を確認． |
+| `pdf-reference-ja.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて，ページを移動せずに論文の題名と著者を確認． |
+| `project-search-en.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し，複数のファイルの変更前後を見て置換箇所を選択． |
+| `project-search-ja.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し，複数のファイルの変更前後を見て置換箇所を選択． |
+| `compile-guidance-en.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き，対処の案内と元のメッセージを確認． |
+| `compile-guidance-ja.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き，対処の案内と元のメッセージを確認． |
+| `edit-history-en.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ，戻したい変更箇所を選択． |
+| `edit-history-ja.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ，戻したい変更箇所を選択． |
 | `tex-setup-plan.png` | Review the tools and packages included in TeX setup. | 導入するプログラムとパッケージを確認する． |
-| `tex-setup-location.png` | Check the download sources, required space and destination before installing. | 取得元，容量，保存先を確認して導入を始める． |
-| `tex-setup-progress.png` | Follow the actual download and installation progress. | ダウンロードと導入の進捗を確認する． |
-| `tex-setup-complete.png` | Finish TeX setup and create a sample project. | TeX の導入を終えて，サンプルの作成へ進む． |
 
 For the Store app icon, export a **300 × 300 PNG** from [the existing app icon](../internal/branding/app-icon.svg). The package's manifest icons are also required by the package format and are prepared with the MSIX. A separate Store icon gives the listing a consistent image.
 
 Desktop listings accept up to 10 screenshots, each as PNG up to 50 MB. At least one screenshot is required. Captions can contain up to 200 characters. Use images of the submitted app's interface. [Microsoft's image specifications](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/screenshots-and-images)
 
-The eight screenshots show editing, TeX management and each step of setup. The five setup images follow a real installation started from the app. The management image is captured after setup succeeds, with the installed package list filtered by `math`.
+The first two views show the manuscript and Markdown editors. The following views show the actual editor state during a task. The TeX setup plan appears once at the end of the gallery.
 
 ## Reviewer notes
 

@@ -22,7 +22,7 @@ test('the Store listing uses the prepared short release notes and all installed-
   assert.equal(result.productId, '9P6QF32N19HG');
   assert.equal(result.appVersion, appVersion);
   assert.deepEqual(Object.keys(result.listings), ['en-us', 'ja-jp']);
-  for (const listing of Object.values(result.listings)) {
+  for (const [language, listing] of Object.entries(result.listings)) {
     assert.ok(listing.description.length > 0 && listing.description.length <= 10000);
     assert.ok(listing.shortDescription.length > 0 && listing.shortDescription.length <= 1000);
     assert.notEqual(listing.shortDescription, listing.description);
@@ -30,6 +30,10 @@ test('the Store listing uses the prepared short release notes and all installed-
     assert.ok(listing.releaseNotes.includes(appVersion));
     assert.ok(listing.features.length > 0 && listing.features.length <= 20);
     assert.equal(listing.screenshots.length, 8);
+    const suffix = language === 'ja-jp' ? 'ja' : 'en';
+    for (const view of ['project-search', 'pdf-reference', 'compile-guidance', 'edit-history', 'source-editors']) {
+      assert.ok(listing.screenshots.some(image => image.fileName === view + '-' + suffix + '.png'));
+    }
     assert.equal(listing.screenshots[1].fileName, 'editor-markdown-light.png');
     assert.deepEqual(listing.icon, { fileName: 'store-logo-300.png' });
   }
