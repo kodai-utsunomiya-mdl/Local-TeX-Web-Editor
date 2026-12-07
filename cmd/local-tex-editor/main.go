@@ -142,6 +142,8 @@ func run() error {
 		return err
 	}
 	defer application.Close()
+	closeCrashLog := installCrashLog(*configDir)
+	defer closeCrashLog()
 	host := listener.Addr().String()
 	application.SetAddress(host)
 	url := "http://" + host + "/"
@@ -164,6 +166,9 @@ func run() error {
 			return err
 		}
 		defer os.Remove(*readyFile)
+	}
+	if *readyFile == "" && (!noBrowser || *background || *startup) {
+		platform.RegisterCrashRestart(*configDir)
 	}
 	fmt.Println(string(data))
 	serveResult := make(chan error, 1)

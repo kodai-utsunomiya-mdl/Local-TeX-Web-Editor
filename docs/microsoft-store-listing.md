@@ -131,12 +131,14 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.23
+Version 0.1.24
 
-- Start the local app directly from a bookmarked waiting page.
-- Open larger projects and expand the compilation panel to read errors, suggested fixes or the original log.
-- Automatic compilation recognizes TeX engine directives and upLaTeX preambles when there is no project latexmkrc.
-- The editor loads fewer stylesheets and can open the browser before scanning the last project.
+- Click an error or warning with a source location in the expanded compilation log to return to the affected line. A failed build opens the log at its normal height.
+- Hover or focus a PDF link to read a cited work, equation, theorem, figure, table or section in place. The preview can read bibliography entries from the PDF when the BibTeX database is outside the project.
+- Open independent projects in separate browser tabs. Rename the project folder from Home or by clicking its name at the top left of the editor.
+- Review affected TeX and Markdown paths before moving a file or folder, and select the documents to update.
+- Export the main manuscript and its inputs as a submission ZIP. Options include removing ordinary TeX comments, including listed personal TeX packages and compiling a freshly extracted copy.
+- Pending drafts and editing positions retry after a connection interruption. Offline retries back off, draft patches use less temporary memory and large project listings reuse their revision between scans. PDF styles can recover after an interrupted download.
 ```
 
 ## 日本語の掲載内容
@@ -238,12 +240,14 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.23
+バージョン 0.1.24
 
-・ブックマークの待機画面から PC 上のアプリを起動できます．
-・大きなプロジェクトを開けるようにし，コンパイルの警告やエラーを拡大して，対処の案内と元のログを読めるようにしました．
-・latexmkrc がないときは原稿のエンジン指定や upLaTeX のプリアンブルを調べます．
-・前回のフォルダーの読み込みを待たずにブラウザを開き，初期画面の表示に必要な通信を減らしました．
+- 拡大したコンパイルログでファイル名と行番号のあるエラーや警告を押すと，原稿の該当行が表示されます．コンパイルエラーが出た直後は通常の高さで表示します．
+- PDF の文献，数式，定理，図表や節へのリンクにポインターを合わせると，参照先をその場で読めます．文献データベースがプロジェクトの外にある場合も，PDF の参考文献欄を使えます．
+- 「開く」から別のプロジェクトを新しいブラウザタブで開けます．ホームの最近のプロジェクトと編集画面左上の名前から，プロジェクトフォルダーの名前を変更できます．
+- ファイルやフォルダーの移動前に，TeX と Markdown の参照の変更箇所を確認し，更新する原稿を選べます．
+- ZIP メニューから，選んだメイン原稿と必要なファイルを提出用に書き出せます．通常の TeX コメントの除去，個別に導入した TeX ファイルの同梱，展開先での試し組版を選べます．
+- 接続が戻ると，保存を待っていた草稿と編集位置を再送します．切断中の通信回数，草稿の差分作成と大きなプロジェクトを開いている間の処理を減らしました．PDF の表示に必要なスタイルの読み込みが途切れた場合も，再取得できます．
 ```
 
 ## Images and captions
@@ -285,7 +289,7 @@ Sample project: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/down
 1. Launch Local TeX Web Editor and use Open to select that folder.
 2. Open notes.md. It starts in Visual editing with the preview closed. Edit a rendered sentence and save with Ctrl+S. Switch to Source to edit the Markdown notation and use the separate preview. Show preview / Hide preview controls its visibility.
 3. Open Settings, switch Language between English and Japanese, and change the theme. These changes do not alter document contents.
-4. To test setup in version 0.1.23, open Home or Settings > Set up TeX…. Review TinyTeX v2026.11, the packages, about 250 MB of downloads and the destination under the app's LocalState folder. Choose Download and install. Allow about 2 GB of free space and an internet connection. Follow the progress log; Close and continue editing allows editing while setup continues. On a disposable first attempt, Stop setup and confirm that it can be started again.
+4. To test setup in version 0.1.24, open Home or Settings > Set up TeX…. Review TinyTeX v2026.11, the packages, about 250 MB of downloads and the destination under the app's LocalState folder. Choose Download and install. Allow about 2 GB of free space and an internet connection. Follow the progress log; Close and continue editing allows editing while setup continues. On a disposable first attempt, Stop setup and confirm that it can be started again.
 5. After setup succeeds, the app selects the new environment. Choose pdfLaTeX as the compilation mode for the sample. An existing TeX installation can also be selected in Settings, for example C:\texlive\2026\bin\windows.
 6. Open main.tex, set the preview to Auto, and click Compile. A PDF appears on the right.
 7. Double-click a sentence in the PDF to open its source line. Ctrl-click that source line to navigate back to the PDF.

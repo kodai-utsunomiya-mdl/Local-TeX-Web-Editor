@@ -78,7 +78,7 @@ func (a *App) readHistorySettings() (historySettings, error) {
 
 func (a *App) historyDirectory(root, path string, create bool) (string, error) {
 	base := filepath.Join(a.options.ConfigDir, "history")
-	name := revision([]byte(root + "\x00" + path))
+	name := revision([]byte(a.projectDataRoot(root) + "\x00" + path))
 	for _, directory := range []string{base, filepath.Join(base, name)} {
 		if create {
 			if err := os.Mkdir(directory, 0700); err != nil && !errors.Is(err, os.ErrExist) {

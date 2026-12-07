@@ -111,7 +111,7 @@ for (const kind of ['pdf', 'asset']) {
 
     const section = stage.locator('a[href="#section.smith2026"]');
     await section.hover();
-    await expect(tooltip).not.toBeVisible();
+    await expect(tooltip.locator('canvas').first()).toBeVisible();
     await expect(section).not.toHaveAttribute('data-pdf-citation-key');
     await expect(stage.locator('a[href^="https://"]')).not.toHaveAttribute('data-pdf-citation-key');
     await smith.click();
@@ -155,7 +155,8 @@ for (const kind of ['pdf', 'asset']) {
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
     await page.screenshot({ path: testInfo.outputPath(`${kind}-citation-title.png`) });
     await page.evaluate(() => { window.citationEntries = []; window.preview.citationTitles.refresh(); });
-    await expect(page.getByRole('tooltip')).not.toBeVisible();
+    await expect(page.getByRole('tooltip')).toContainText('PDF p. 2');
+    await expect(page.getByRole('tooltip')).not.toContainText('A bibliography from the next PDF');
     await expect(smith).not.toHaveAttribute('data-pdf-citation-key');
     expect(await page.evaluate(() => window.errors)).toEqual([]);
   });

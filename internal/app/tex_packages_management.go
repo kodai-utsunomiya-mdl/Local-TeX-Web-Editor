@@ -196,7 +196,7 @@ func (a *App) checkTeXManagementAvailable() error {
 	if a.closed {
 		return fail(http.StatusServiceUnavailable, "アプリは終了しています．")
 	}
-	if a.isTeXSetupRunningLocked() || a.isRunningLocked() {
+	if a.isTeXSetupRunningLocked() || a.anyWorkspaceBuildingLocked() {
 		return texManagementBusyError()
 	}
 	return nil
@@ -387,7 +387,7 @@ func (a *App) texPackageRemovalPreviewHandler(w http.ResponseWriter, r *http.Req
 	}
 	defer a.texSetupMu.Unlock()
 	a.mu.Lock()
-	busy := a.isTeXSetupRunningLocked() || a.isRunningLocked()
+	busy := a.isTeXSetupRunningLocked() || a.anyWorkspaceBuildingLocked()
 	a.mu.Unlock()
 	if busy {
 		writeError(w, fail(http.StatusConflict, "TeX の処理が終了してから削除予定を確認してください．"))

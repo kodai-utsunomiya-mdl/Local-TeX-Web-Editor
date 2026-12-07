@@ -164,6 +164,7 @@ func (a *App) assetImportHandler(w http.ResponseWriter, r *http.Request) {
 			a.noteSavedSourceLocked(result.Path)
 			if files, directories, directoryModifiedAt, listErr := listProjectEntries(a.project.Root); listErr == nil {
 				a.project.Files, a.project.Directories = files, directories
+				a.project.ListingRevision = ""
 				a.project.DirectoryModifiedAt = directoryModifiedAt
 			}
 		}

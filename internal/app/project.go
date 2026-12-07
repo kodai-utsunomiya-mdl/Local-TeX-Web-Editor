@@ -29,6 +29,7 @@ type ProjectFile struct {
 }
 
 type Project struct {
+	Identity            string               `json:"identity,omitempty"`
 	ListingRevision     string               `json:"listingRevision,omitempty"`
 	ListingUnchanged    bool                 `json:"listingUnchanged,omitempty"`
 	Root                string               `json:"root"`
@@ -56,6 +57,7 @@ type projectSettings struct {
 }
 
 type configuration struct {
+	DataRoots              map[string]string          `json:"projectDataRoots,omitempty"`
 	SettingsGeneration     string                     `json:"settingsGeneration,omitempty"`
 	DraftsGeneration       string                     `json:"draftsGeneration,omitempty"`
 	TexBin                 string                     `json:"texBin"`
@@ -114,6 +116,10 @@ func (a *App) saveConfig(config configuration) error {
 
 func cloneConfig(config configuration) configuration {
 	copy := config
+	copy.DataRoots = make(map[string]string, len(config.DataRoots))
+	for k, v := range config.DataRoots {
+		copy.DataRoots[k] = v
+	}
 	copy.TeXInstallations = append([]managedTeXInstallation{}, config.TeXInstallations...)
 	copy.RecentProjects = append([]string{}, config.RecentProjects...)
 	copy.Projects = make(map[string]projectSettings, len(config.Projects))
@@ -198,7 +204,7 @@ func (a *App) openProjectLocked(rawPath string) error {
 }
 
 func (a *App) updateSettingsLocked(texBin, main, mode *string) error {
-	if a.isRunningLocked() {
+	if a.isRunningLocked() || texBin != nil && !samePath(*texBin, a.config.TexBin) && a.anyWorkspaceBuildingLocked() {
 		return fail(http.StatusConflict, "コンパイルが終わるか，停止してから設定を変更してください．")
 	}
 	if texBin != nil && a.isTeXSetupRunningLocked() && a.texSetup.state.Operation != "install" && !samePath(strings.TrimSpace(*texBin), a.config.TexBin) {

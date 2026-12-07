@@ -1,3 +1,4 @@
+import { getLanguage } from './i18n.js';
 const linkSelector = '.annotationLayer [data-internal-link] a[href]';
 let nextTooltipId = 0;
 
@@ -38,10 +39,12 @@ const summary = entries => entries.map(entry => [entry.title, details(entry), en
 const restoreAttribute = (element, name, value) => value === null ? element.removeAttribute(name) : element.setAttribute(name, value);
 
 export class PDFCitationTitles {
-  constructor({ container, eventBus, getCitations = () => [] }) {
+  constructor({ container, eventBus, getCitations = () => [], getPDF = () => null }) {
     this.container = container;
     this.eventBus = eventBus;
     this.getCitations = getCitations;
+    this.getPDF = getPDF;
+    this.previewSequence = 0;
     this.document = container.ownerDocument;
     this.window = this.document.defaultView;
     this.original = new WeakMap();
@@ -135,10 +138,15 @@ export class PDFCitationTitles {
     clearTimeout(this.hideTimer);
     if (!this.container.contains(link)) return;
     const entries = this.updateLink(link);
-    if (!entries.length) { this.hide(); return; }
+    if (!entries.length) {
+      if (link !== this.activeLink || this.displayMode !== 'destination') { this.hide(); this.activeLink = link; this.displayMode='destination'; this.showDestination(link); }
+      return;
+    }
     if (link !== this.activeLink) this.hide();
+    this.previewSequence++;clearTimeout(this.previewTimer);this.renderTask?.cancel();this.renderTask=null;
     this.createTooltip();
     this.activeLink = link;
+    this.displayMode = 'citation';
     // The custom tooltip is also available on keyboard focus. Temporarily
     // remove the native title to avoid displaying two popups on pointer hover.
     link.removeAttribute('title');
@@ -155,6 +163,35 @@ export class PDFCitationTitles {
       source.textContent = [entry.key, entries.length > 1 ? entry.path : ''].filter(Boolean).join(' · '); item.append(source);
       this.tooltip.append(item);
     }
+    this.position(link);
+  }
+
+  showDestination(link) {
+    const sequence = ++this.previewSequence, pdf = this.getPDF();
+    if (!pdf) return;
+    const current = () => sequence === this.previewSequence && this.activeLink === link && link.isConnected && pdf === this.getPDF();
+    this.previewTimer = setTimeout(async () => {
+      try {
+        const {destinationPreview} = await import('./pdf-destination-preview.js');
+        if (!current()) return;
+        const result = await destinationPreview(pdf,citationDestinationFromHref(link.getAttribute('href')),Math.max(120,Math.min(540,this.window.innerWidth-54)),current,task=>{this.renderTask=task;});
+        if (!result || !current()) return;
+        this.createTooltip(); this.tooltip.replaceChildren();
+        const label=this.document.createElement('strong'); label.textContent=(getLanguage()==='ja'?'参照先':'Reference')+' · PDF p. '+result.number;
+        this.tooltip.append(label);
+        if(result.heading){const heading=this.document.createElement('p');heading.className='pdf-destination-heading';heading.textContent=result.heading;this.tooltip.append(heading);}
+        if(result.text){const p=this.document.createElement('p'); p.textContent=result.text; this.tooltip.append(p);}
+        if(result.canvas)this.tooltip.append(result.canvas);
+        if(result.continuation)this.tooltip.append(result.continuation);
+        const described = new Set((link.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+        described.add(this.tooltip.id); link.setAttribute('aria-describedby',[...described].join(' '));
+        this.position(link);
+      } catch { /* The hyperlink remains usable if the PDF has no readable destination. */ }
+      finally { if(current()) this.renderTask=null; }
+    },180);
+  }
+
+  position(link) {
     this.tooltip.hidden = false;
     const anchor = link.getBoundingClientRect(), popup = this.tooltip.getBoundingClientRect();
     const width = this.window.innerWidth, height = this.window.innerHeight;
@@ -172,10 +209,11 @@ export class PDFCitationTitles {
   }
 
   hide() {
+    this.previewSequence++; clearTimeout(this.previewTimer); this.renderTask?.cancel(); this.renderTask=null;
     clearTimeout(this.hideTimer);
     const link = this.activeLink;
     this.activeLink = null;
-    if (this.tooltip) this.tooltip.hidden = true;
+    if (this.tooltip) { this.tooltip.hidden = true;this.tooltip.replaceChildren(); }
     if (link) {
       const describedBy = (link.getAttribute('aria-describedby') || '').split(/\s+/).filter(value => value && value !== this.tooltip?.id);
       if (describedBy.length) link.setAttribute('aria-describedby', describedBy.join(' '));

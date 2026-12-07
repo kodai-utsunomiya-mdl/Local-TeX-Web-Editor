@@ -25,7 +25,7 @@ func texSetupWindowsUpdateFixture(t *testing.T) (*App, *texSetupRun) {
 	if _, err := texSetupCommandPath(root); err != nil {
 		t.Skipf("this test location cannot provide a TeX-compatible Windows path: %v", err)
 	}
-	return &App{}, &texSetupRun{root: root, bin: bin}
+	return &App{appShared: &appShared{}}, &texSetupRun{root: root, bin: bin}
 }
 
 func TestTeXSetupSelfUpdateRunsOnlyThePreparedWindowsUpdater(t *testing.T) {

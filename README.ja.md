@@ -4,13 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-windows-x64.zip)
+[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-windows-x64.zip)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.23/local-tex-web-editor-0.1.23-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-macos-universal.zip)
 
-**v0.1.23** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.24** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
-上のボタンから v0.1.23 の ZIP をダウンロードできる．Store 版は Microsoft Store から更新できる．
+上のボタンから v0.1.24 の ZIP をダウンロードできる．Store 版は Microsoft Store から更新できる．
 
 Windows と macOS のブラウザで TeX，Markdown，テキストの原稿を編集する **完全無料** のアプリ．アプリ内購入，有料アップグレード，サブスクリプション，試用期限はなく，すべての機能を使える．起動時には既定のブラウザで `localhost` の画面が開き，原稿と PDF を同じウィンドウで確認できる．
 
@@ -68,7 +68,7 @@ macOS 版の最低 OS は，アプリのビルドに使う [Go 1.25 の対応 OS
 #### ZIP をダウンロードする
 
 1. [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases) を開き，最新のバージョンを選ぶ．
-2. **Assets** の `local-tex-web-editor-0.1.23-windows-x64.zip` をダウンロードする．`Source code` は開発用のソースである．
+2. **Assets** の `local-tex-web-editor-0.1.24-windows-x64.zip` をダウンロードする．`Source code` は開発用のソースである．
 3. ZIP を展開し，`local-tex-web-editor.exe` をダブルクリックする．
 4. 初回の起動時に，スタートメニューとデスクトップへショートカットが作成される．次回はそのショートカットから開ける．**設定 → 起動用のショートカット** からも作成できる．
 5. ホーム画面が開いたら，TeX がない場合は [アプリから TeX を導入する](#アプリから-tex-を導入する)，すでにある場合は [既存の TeX を選ぶ](#既存の-tex-を選ぶ) へ進む．続いてホームの **Create from a template (テンプレートから作成)** からサンプルを作れる．
@@ -77,7 +77,7 @@ Windows の ZIP に含まれる実行ファイルにはコード署名が付い�
 
 ### macOS
 
-1. [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases) の **Assets** から `local-tex-web-editor-0.1.23-macos-universal.zip` をダウンロードする．Apple Silicon と Intel で共通の ZIP を使う．
+1. [Releases](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases) の **Assets** から `local-tex-web-editor-0.1.24-macos-universal.zip` をダウンロードする．Apple Silicon と Intel で共通の ZIP を使う．
 2. ZIP を展開し，`Local TeX Web Editor.app` を「アプリケーション」フォルダーへ移す．
 3. Finder や Spotlight から `Local TeX Web Editor` を開く．ブラウザに編集画面が開く．
 4. ホーム画面が開いたら，TeX がない場合は [アプリから TeX を導入する](#アプリから-tex-を導入する)，すでにある場合は [既存の TeX を選ぶ](#既存の-tex-を選ぶ) へ進む．続いてホームの **Create from a template (テンプレートから作成)** からサンプルを作れる．
@@ -335,7 +335,13 @@ Mac では，保存・検索・コンパイル・SyncTeX のクリック操作�
 
 ファイル，フォルダー，ファイル一覧の空いている部分を右クリックすると，その場所へ新規ファイルやフォルダーを作成できる．「コンピューターからファイルを追加…」では，ファイル選択画面から選んだファイルをプロジェクトへコピーする．「＋」の隣のボタンからも開ける．コピー先のフォルダーを選び，同名のファイルがある場合は「置き換える」「別名で追加」「スキップ」から選ぶ．開いているタブや草稿があるファイルを置き換える場合は，先にタブを閉じるか草稿を確認する．複数のファイルを選べ，1 ファイルの上限は **128 MiB** である．「＋」からプロジェクト内のパスを指定して新しいファイルを作る方法も使える．
 
-右クリックメニューでは，相対パス・絶対パスのコピー，名前の変更，「削除…」も選べる．項目にフォーカスして `Shift + F10` またはメニューキーを押しても開く．矢印キーで操作を選び，`F2` で名前の変更，`Delete` で削除の確認画面へ進める．フォルダーの確認画面には中身と未保存の原稿が表示され，フォルダーを中身ごと削除できる．名前を変えると，開いているタブと編集中の本文も新しいパスへ移る．別の原稿に書いたリンクや参照先は必要に応じて書き換える．
+右クリックメニューでは，相対パス・絶対パスのコピー，名前の変更，「削除…」も選べる．項目にフォーカスして `Shift + F10` またはメニューキーを押しても開く．矢印キーで操作を選び，`F2` で名前の変更，`Delete` で削除の確認画面へ進める．フォルダーの確認画面には中身と未保存の原稿が表示され，フォルダーを中身ごと削除できる．名前を変えると，開いているタブと編集中の本文も新しいパスへ移る．TeX と Markdown の参照では，移動前後のパスを確認し，更新する原稿を選べる．マクロで組み立てたパスなどは個別に確認する．
+
+フォルダーの選択画面で「新しいタブで開く」を選ぶと，プロジェクトごとに原稿の編集，コンパイル，プレビューを進められる．編集画面左上のプロジェクト名を押すか，ホームの最近のプロジェクトで「名前を変更」を選ぶと，PC 上のフォルダー名を変更できる．
+
+「ZIP」→「選んだ原稿の提出用 ZIP…」でメイン原稿を選び，同梱する入力ファイルを確認できる．文献や図，プリアンブルが原稿フォルダーの外にあれば，共通の親フォルダーをプロジェクトとして開く．一度組版すると，TeX が実行時に読み込んだ入力ファイルも確認できる．書き出すコピーからのコメント除去，ファイルの追加，個別に導入した TeX ファイルの同梱，展開先での試し組版を選べる．
+
+PDF 内の参照リンクにポインターを合わせるかキーボードでフォーカスすると，参照先を表示する．文献にはプロジェクトの文献情報を使い，見つからないときは PDF の参考文献欄を表示する．その他の参照では参照先付近を表示する．Esc で閉じる．コンパイルログでは，拡大表示中もファイル名と行番号のある項目を押すと原稿の該当行に移動する．
 
 ファイルの右クリックでは **「ダウンロード」** と **「名前を付けて保存…」** を選べる．「ダウンロード」はブラウザのダウンロード設定に従ってコピーを保存する．「名前を付けて保存…」は Windows または Mac の保存画面を開き，PC 上の任意のフォルダーとファイル名を選べる．同名のファイルがあれば上書きを確認する．編集中のファイルでは，どちらの操作も未保存の変更を含む現在の本文を使う．別の場所へコピーを保存した後も，元のタブで編集を続けられる．「名前を付けて保存…」で元のファイルを選ぶと，通常の保存と同じ外部変更の確認と編集履歴の記録を行う．画像，PDF，そのほかのファイルにも使える．
 
@@ -624,7 +630,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 Windows 用の配布ファイルは次のコマンドで作成する．
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.23" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.24" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 `build:windows-resources` は同梱の ICO から Windows x64 用の resource を生成する．実行ファイルのビルド時に，16〜256 px の 9 サイズのアイコンが組み込まれる．
@@ -640,7 +646,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.23-macos-universal.zip` に，Apple Silicon と Intel で動く `.app`，日英の README，ライセンスを収録する．
+`dist/local-tex-web-editor-0.1.24-macos-universal.zip` に，Apple Silicon と Intel で動く `.app`，日英の README，ライセンスを収録する．
 
 起動時のオプション:
 

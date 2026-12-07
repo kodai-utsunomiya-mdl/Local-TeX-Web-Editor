@@ -75,7 +75,7 @@ func (a *App) beginUpdateAttempt(automatic bool) error {
 		return nil
 	}
 	a.mu.Lock()
-	busy := a.closed || a.settingsResetPending || a.isRunningLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
+	busy := a.closed || a.settingsResetPending || a.anyWorkspaceBuildingLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
 	a.mu.Unlock()
 	if busy {
 		if automatic {
@@ -188,7 +188,7 @@ func (a *App) commitApplicationUpdate(id string) {
 		a.settingsMu.Unlock()
 		return
 	}
-	busy := a.closed || a.settingsResetPending || a.isRunningLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
+	busy := a.closed || a.settingsResetPending || a.anyWorkspaceBuildingLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
 	if attempt.automatic && (a.config.AutomaticAppUpdates != nil && !*a.config.AutomaticAppUpdates || time.Now().Before(u.deferredUntil)) {
 		busy = true
 	}

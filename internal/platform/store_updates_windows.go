@@ -225,7 +225,7 @@ func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options St
 	installed := false
 	defer func() {
 		if registered && !installed {
-			kernel32.NewProc("UnregisterApplicationRestart").Call()
+			RegisterCrashRestart(options.ConfigDir)
 		}
 	}()
 	var change *nativeCOMObject
@@ -332,15 +332,23 @@ func storeRestartArguments(configDir string) (string, error) {
 	return commandLine, nil
 }
 
+// Offer to reopen the same browser endpoint after a Windows application
+// failure. Registering with Windows costs no resident helper process.
+func RegisterCrashRestart(configDir string) {
+	_ = registerWindowsRestart(configDir, 4|8)
+}
+
 func registerStoreRestart(configDir string) error {
+	return registerWindowsRestart(configDir, 8)
+}
+
+func registerWindowsRestart(configDir string, flags uintptr) error {
 	arguments, err := storeRestartArguments(configDir)
 	if err != nil {
 		return err
 	}
 	wide, _ := syscall.UTF16PtrFromString(arguments)
-	// Restart for app updates only. Ordinary crashes, hangs, and OS reboots do
-	// not inherit this registration's behavior.
-	hr, _, _ := kernel32.NewProc("RegisterApplicationRestart").Call(uintptr(unsafe.Pointer(wide)), 1|2|8)
+	hr, _, _ := kernel32.NewProc("RegisterApplicationRestart").Call(uintptr(unsafe.Pointer(wide)), flags)
 	if int32(hr) < 0 {
 		return storeWindowsError(hr)
 	}

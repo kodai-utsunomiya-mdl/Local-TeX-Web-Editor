@@ -388,10 +388,12 @@ func (a *App) entryHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Action   string `json:"action"`
-		Path     string `json:"path"`
-		NewPath  string `json:"newPath"`
-		Revision string `json:"revision"`
+		Action    string   `json:"action"`
+		Path      string   `json:"path"`
+		NewPath   string   `json:"newPath"`
+		Revision  string   `json:"revision"`
+		LinkToken string   `json:"linkToken"`
+		LinkFiles []string `json:"linkFiles"`
 	}
 	if r.Method == http.MethodGet {
 		input.Path = r.URL.Query().Get("path")
@@ -492,7 +494,28 @@ func (a *App) entryHandler(w http.ResponseWriter, r *http.Request) {
 			writeError(w, err)
 			return
 		}
+		undoLinks := func() error { return nil }
+		if len(input.LinkFiles) > 0 {
+			plan, e := planMoveLinks(r.Context(), root, entry.Path, newPath, a.project.Files)
+			if e != nil {
+				writeError(w, e)
+				return
+			}
+			if plan.Token != input.LinkToken {
+				writeError(w, fail(409, "参照が変更されました．もう一度移動先を確認してください．"))
+				return
+			}
+			undoLinks, e = a.applyMoveLinks(root, plan, input.LinkFiles, messages.LanguageFromContext(r.Context()))
+			if e != nil {
+				writeError(w, e)
+				return
+			}
+		}
 		if err = platform.MoveWithoutReplace(source, destination); err != nil {
+			if undo := undoLinks(); undo != nil {
+				writeError(w, undo)
+				return
+			}
 			writeError(w, messages.Errorf("名前を変更できません: %w", err))
 			return
 		}
@@ -504,7 +527,14 @@ func (a *App) entryHandler(w http.ResponseWriter, r *http.Request) {
 			config := cloneConfig(a.config)
 			config.Projects[root] = projectSettings{Main: main, Mode: a.project.Mode}
 			if err = a.saveConfig(config); err != nil {
-				_ = platform.MoveWithoutReplace(destination, source)
+				if undo := platform.MoveWithoutReplace(destination, source); undo != nil {
+					writeError(w, undo)
+					return
+				}
+				if undo := undoLinks(); undo != nil {
+					writeError(w, undo)
+					return
+				}
 				writeError(w, err)
 				return
 			}
@@ -560,5 +590,10 @@ func (a *App) entryHandler(w http.ResponseWriter, r *http.Request) {
 	if a.lastPDFID != "" {
 		a.lastPDFChanged = true
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"oldPath": entry.Path, "path": newPath, "directory": entry.Directory, "removed": r.Method == http.MethodDelete, "historyWarning": historyWarning, "state": a.stateLocked(true, messages.LanguageFromContext(r.Context()))})
+	updatedLinks := []string{}
+	for _, old := range input.LinkFiles {
+		updatedLinks = append(updatedLinks, changedEntryPath(old, entry.Path, newPath, entry.Directory))
+		a.noteSavedSourceLocked(old)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"updatedLinks": updatedLinks, "oldPath": entry.Path, "path": newPath, "directory": entry.Directory, "removed": r.Method == http.MethodDelete, "historyWarning": historyWarning, "state": a.stateLocked(true, messages.LanguageFromContext(r.Context()))})
 }

@@ -18,17 +18,17 @@ import (
 )
 
 type projectDeletion struct {
-	Path            string             `json:"path"`
-	Name            string             `json:"name"`
-	FileCount       int                `json:"fileCount"`
-	DirectoryCount  int                `json:"directoryCount"`
-	Size            int64              `json:"size"`
-	Entries         []projectEntryItem `json:"entries"`
-	Revision        string             `json:"revision"`
-	DraftPaths      []string           `json:"draftPaths"`
-	entry           projectEntry
-	projects        []string
-	draftRevisions  map[string]string
+	Path           string             `json:"path"`
+	Name           string             `json:"name"`
+	FileCount      int                `json:"fileCount"`
+	DirectoryCount int                `json:"directoryCount"`
+	Size           int64              `json:"size"`
+	Entries        []projectEntryItem `json:"entries"`
+	Revision       string             `json:"revision"`
+	DraftPaths     []string           `json:"draftPaths"`
+	entry          projectEntry
+	projects       []string
+	draftRevisions map[string]string
 }
 
 func projectTreeContains(root, path string) bool {
@@ -221,7 +221,7 @@ func (a *App) inspectProjectDeletionLocked(ctx context.Context, root string) (pr
 	_, _ = fmt.Fprintf(hash, "%s\x00%s\n", root, entry.Revision)
 	paths := map[string]bool{}
 	for _, project := range result.projects {
-		key := "drafts:" + project
+		key := "drafts:" + a.projectDataRoot(project)
 		path, pathErr := a.checkedProjectStoragePath(key)
 		var value json.RawMessage
 		if pathErr == nil {
@@ -306,8 +306,19 @@ func (a *App) removeDeletedProjectStateLocked(inspection projectDeletion) error 
 		}
 	}
 	a.config = config
-	if a.project != nil && samePath(a.project.Root, inspection.Path) {
-		a.clearDeletedProjectLocked()
+	if w := a.primary; w.project != nil && projectTreeContains(inspection.Path, w.project.Root) {
+		w.clearDeletedProjectLocked()
+	}
+	for key, w := range a.workspaces {
+		if projectTreeContains(inspection.Path, key) {
+			w.clearDeletedProjectLocked()
+			delete(a.workspaces, key)
+			for id, bound := range a.tabProjects {
+				if bound == w {
+					delete(a.tabProjects, id)
+				}
+			}
+		}
 	}
 	var failures []error
 	if err := a.saveConfig(config); err != nil {
@@ -318,7 +329,7 @@ func (a *App) removeDeletedProjectStateLocked(inspection projectDeletion) error 
 			failures = append(failures, err)
 		}
 		for _, prefix := range []string{"drafts:", "session:"} {
-			key := prefix + root
+			key := prefix + a.projectDataRoot(root)
 			path, err := a.checkedProjectStoragePath(key)
 			if errors.Is(err, os.ErrNotExist) {
 				continue
@@ -373,7 +384,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 			writeError(w, fail(http.StatusBadRequest, "削除するプロジェクトのフォルダー名を正確に入力してください．"))
 			return
 		}
-		if a.project != nil && samePath(root, a.project.Root) && a.isRunningLocked() {
+		if a.projectBuildInTreeLocked(root) {
 			writeError(w, fail(http.StatusConflict, "コンパイルが終了してからプロジェクトを削除してください．"))
 			return
 		}
@@ -385,7 +396,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodDelete {
 			if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil {
 				writeJSON(w, http.StatusConflict, map[string]any{
-					"error": messages.Text(messages.LanguageFromContext(r.Context()), "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
+					"error":   messages.Text(messages.LanguageFromContext(r.Context()), "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
 					"project": current,
 				})
 				return
@@ -401,7 +412,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	language := messages.LanguageFromContext(r.Context())
 	if input.Revision == "" || input.Revision != inspection.Revision {
 		writeJSON(w, http.StatusConflict, map[string]any{
-			"error": messages.Text(language, "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
+			"error":   messages.Text(language, "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
 			"project": inspection,
 		})
 		return

@@ -38,7 +38,7 @@ h1, h2, h3, p { margin: 0; }
 .brand-name { font-size: 15px; font-weight: 640; letter-spacing: -.3px; }
 .header-divider { height: 25px; width: 1px; background: var(--border); }
 .project-heading { min-width: 70px; max-width: 220px; display: flex; margin-right: 8px; flex: 0 1 auto; }
-.project-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.project-heading #project-name { background:transparent; color:inherit; padding:2px 0; border:0; text-align:left; font-family:inherit; cursor:pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .connection-status { color: var(--muted); font-size: 10px; letter-spacing: .1px; }
 .connection-status.connected::before { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 5px 1px 0; border-radius: 50%; background: #38a483; }
 .connection-status.disconnected { color: var(--danger); }
@@ -597,3 +597,17 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
 
 #decision-downloads { display: grid; gap: 6px; margin: 8px 0; max-height: 30vh; overflow: auto; }
 #decision-downloads a { color: var(--accent); overflow-wrap: anywhere; }
+
+.manuscript-dialog { width:min(760px,94vw); max-height:85vh; }
+.manuscript-body { overflow:auto; max-height:58vh; }
+.manuscript-body label,.move-reference { display:block; overflow-wrap:anywhere; }
+.move-reference { margin:3px 0 6px 18px; }
+
+#project-name:not(:disabled):hover { text-decoration:underline; }
+#project-name:not(:disabled)::after { content:" ✎"; color:var(--muted); }
+
+@media (max-width:640px) {
+  .app-header[data-project-open="true"] { position:relative; padding-top:22px; }
+  .app-header[data-project-open="true"] .project-heading { display:flex; position:absolute; top:2px; left:8px; max-width:calc(100% - 16px); }
+  .project-heading #project-name { line-height:1.2; }
+}

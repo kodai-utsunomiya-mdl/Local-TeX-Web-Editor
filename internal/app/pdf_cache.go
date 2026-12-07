@@ -31,7 +31,7 @@ type cachedBuild struct {
 }
 
 func (a *App) projectCacheDirectory(root string) string {
-	key := sha256.Sum256([]byte(root))
+	key := sha256.Sum256([]byte(a.projectDataRoot(root)))
 	return filepath.Join(a.options.ConfigDir, "cache", hex.EncodeToString(key[:16]))
 }
 

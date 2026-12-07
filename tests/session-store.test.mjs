@@ -734,3 +734,21 @@ test('releasing a pause after a permanent stop cannot restart saved records', as
   await delay(5);
   assert.equal(server.calls.length, 0);
 });
+
+test('reconnecting saves the latest pending editing position without another keystroke', async context => {
+  const server = storageServer();
+  let online = false;
+  const store = new SessionStore(async (...args) => {
+    if (!online) throw Object.assign(new Error('Connection refused'), { status: 0 });
+    return server.api(...args);
+  });
+  context.after(() => store.stop());
+  const key = 'session:research';
+  store.write(key, { line: 7 }, 10000);
+  await assert.rejects(store.flush(), /Connection refused/);
+  store.write(key, { line: 19 }, 10000);
+  online = true;
+  store.retryInterruptedWrites();
+  await until(() => server.current(key).value?.line === 19);
+  assert.equal(store.pending, false);
+});

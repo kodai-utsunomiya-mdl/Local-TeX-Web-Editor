@@ -12,6 +12,8 @@ Windows と macOS のブラウザでローカルの TeX / Markdown プロジェ�
 - テキストの編集には UTF-8 を使う．既存の CRLF と UTF-8 BOM を保存時に尊重する．読めない文字コードは画面へ説明する．ファイルの SHA-256 を revision として返し，保存時の競合を HTTP 409 で通知する．
 - HTML / CSS / JS と UI のライブラリは実行ファイルに同梱し，認証なしで配信する．ユーザーファイルやプロジェクトの情報は API の認証後に扱う．
 
+ブラウザタブを識別する `X-Editor-Tab`，選んだフォルダーの `X-Editor-Workspace` と改名後も共通の `X-Editor-Project-ID` で，タブごとの操作先を指定する．
+
 ## API
 
 ### GET /api/state
@@ -43,6 +45,18 @@ directories はルートからの相対パスの配列で，空のフォルダ�
 ### POST /api/project/open
 
 入力 `{ "path": "絶対パス" }`．state と同じ形式を返す．コンパイル中は 409．
+
+### POST /api/project/rename
+
+`path` で指定した登録済みプロジェクトのフォルダーを，同じ親フォルダー内で `name` に改名する．編集履歴，草稿，組版済み PDF は改名後も利用できる．
+
+### POST /api/entry/links
+
+`path` と `newPath` に対して，参照元のファイル，行番号，移動前後のパス，確認した版を識別する `token` を返す．`PATCH /api/entry` で `linkToken` と `linkFiles` を渡すと，選んだファイルの参照を更新する．確認中に対象が変わった場合は HTTP 409 を返す．
+
+### POST /api/project/manuscript-zip
+
+`main` にメイン原稿を指定する．`additional` は手動で追加するファイルの相対パス，`stripComments` と `includeLocalTeX` は提出するコピーの設定である．最初の要求でファイル一覧と `token` を取得する．同じ設定と `token` を渡すと ZIP を返す．`verify` を有効にすると，展開先でのコンパイルと入力ファイルの確認を行う．
 
 ### POST /api/project/pick
 

@@ -4,3 +4,6 @@
 .pdf-citation-entry strong { display: block; font-weight: 600; }
 .pdf-citation-entry p { margin: 4px 0 0; }
 .pdf-citation-entry .pdf-citation-source { font-size: 11px; color: var(--muted); }
+
+.pdf-citation-tooltip:has(canvas) { max-width: min(580px, calc(100vw - 16px)); }
+.pdf-citation-tooltip canvas { display:block; max-width:100%; object-fit:contain; background:white; }

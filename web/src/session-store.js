@@ -21,23 +21,26 @@ function changedRange(previous, next) {
 }
 
 function jsonTokens(serialized) {
-  return [...serialized.matchAll(/"(?:\\[\s\S]|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g)];
+  return serialized.matchAll(/"(?:\\[\s\S]|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/g);
 }
 
 export function createStoragePatch(base, serialized) {
-  const previous = jsonTokens(base.serialized), next = jsonTokens(serialized);
+  const previous = jsonTokens(base.serialized);
+  const next = jsonTokens(serialized);
   let ranges = [];
-  // A draft changes its text, timestamp and caret position together. Comparing
-  // each JSON token lets all of those edits travel without resending the text
-  // between them. A change to the JSON shape uses a single range instead.
-  if (previous.length === next.length && previous.length) {
-    for (let index = 0; index < previous.length; ++index) {
-      if (previous[index][0] === next[index][0]) continue;
-      const range = changedRange(previous[index][0], next[index][0]);
-      ranges.push({ from: previous[index].index + range.from, to: previous[index].index + range.to, insert: range.insert });
-      if (ranges.length > 256) break;
+  // Traverse both streams together so a large manuscript needs memory for
+  // the actual edits and the current tokens only.
+  for (;;) {
+    const a = previous.next(), b = next.next();
+    if (a.done || b.done) {
+      if (a.done !== b.done) ranges = [];
+      break;
     }
-  } else ranges = [changedRange(base.serialized, serialized)];
+    if (a.value[0] === b.value[0]) continue;
+    const range = changedRange(a.value[0], b.value[0]);
+    ranges.push({ from: a.value.index + range.from, to: a.value.index + range.to, insert: range.insert });
+    if (ranges.length > 256) break;
+  }
   if (!ranges.length || ranges.length > 256) ranges = [changedRange(base.serialized, serialized)];
   const totalBytes = encoder.encode(base.serialized).byteLength;
   let position = 0, bytes = 0;
@@ -107,6 +110,31 @@ export class SessionStore {
     return value;
   }
 
+  renameKey(from, to) {
+    const record = this.records.get(from);
+    if (!record || from === to) return;
+    clearTimeout(record.timer);
+    record.timer = null;
+    this.records.delete(from);
+    this.records.set(to, record);
+    if (record.saved < record.version) this.scheduleWrite(to, record, 0);
+  }
+
+  scheduleWrite(key, record, delay) {
+    clearTimeout(record.timer);
+    record.timer = setTimeout(() => {
+      if (this.records.get(key) === record) this.flushKey(key).catch(() => {});
+    }, delay);
+  }
+
+  retryInterruptedWrites() {
+    for (const [key, record] of this.records) {
+      if (record.retryDelay && !this.stopped && !this.unloading && !this.isPaused(key)) {
+        this.scheduleWrite(key, record, 0);
+      }
+    }
+  }
+
   record(key) {
     let record = this.records.get(key);
     if (!record) {
@@ -158,12 +186,13 @@ export class SessionStore {
       try { localStorage.setItem(`local-tex-editor-backup:${key}`, JSON.stringify({ value, updatedAt: value.updatedAt || Date.now(), draftsGeneration: this.getDraftsGeneration() })); } catch { /* The server write below is independent of browser quota. */ }
     }
     this.onStatus?.('saving', key);
-    if (!this.stopped && !this.unloading && !this.isPaused(key)) record.timer = setTimeout(() => this.flushKey(key).catch(() => {}), delay);
+    if (!this.stopped && !this.unloading && !this.isPaused(key)) this.scheduleWrite(key, record, Math.max(delay, record.retryDelay || 0));
   }
 
   acknowledge(key, record, response, version) {
     if (this.stopped || this.records.get(key) !== record || version < record.saved) return;
     record.base = storedValue(response);
+    record.retryDelay = 0;
     record.conflict = null;
     record.saved = version;
     if (record.saved === record.version && !this.isPaused(key)) {
@@ -205,7 +234,7 @@ export class SessionStore {
         if (record.saved >= version) continue;
         record.inFlight = { serialized, revision };
         try {
-          const response = await this.request('/api/storage', { method: 'PUT', body: { key, value: JSON.parse(serialized), ...(isDraft ? { baseRevision } : {}) }, projectRoot: null, timeout: 20000 });
+          const response = await this.request('/api/storage', { method: 'PUT', headers: isDraft ? {} : { Prefer: 'return=minimal' }, body: { key, value: JSON.parse(serialized), ...(isDraft ? { baseRevision } : {}) }, projectRoot: null, timeout: 20000 });
           this.acknowledge(key, record, response, version);
         } catch (error) {
           if (this.stopped || this.records.get(key) !== record) return;
@@ -226,7 +255,21 @@ export class SessionStore {
     })();
     record.running = work;
     try { await work; }
-    catch (error) { if (this.stopped || this.isPaused(key)) return; if (!this.unloading) this.onStatus?.('error', key, error); throw error; }
+    catch (error) {
+      if (this.stopped || this.isPaused(key) || this.records.get(key) !== record) return;
+      if (!this.unloading) {
+        if (error.status === 0 && !record.conflict) {
+          const firstFailure = !record.retryDelay;
+          record.retryDelay = Math.min(30000, (record.retryDelay || 500) * 2);
+          this.scheduleWrite(key, record, record.retryDelay);
+          if (firstFailure) this.onStatus?.('error', key, error);
+        } else {
+          record.retryDelay = 0;
+          this.onStatus?.('error', key, error);
+        }
+      }
+      throw error;
+    }
     finally { record.running = null; }
   }
 

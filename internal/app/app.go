@@ -35,37 +35,14 @@ type Options struct {
 }
 
 type App struct {
-	connectedEditors      map[string]int
+	*appShared
+	routes                http.Handler
+	inFlight              int
+	lastUse               time.Time
 	compileSources        sourceRevisionCache // accessed only by the active compilation
-	settingsMu            sync.RWMutex
-	settingsResetPending  bool
-	folderPickerRequests  int
-	uiMu                  sync.Mutex
-	mu                    sync.Mutex
-	cacheMu               sync.RWMutex
-	shortcutMu            sync.Mutex
-	startupMu             sync.Mutex
-	startupHooks          *startupHooks
-	templateMu            sync.Mutex
-	shortcutCreator       func(string) (platform.ShortcutResult, error)
-	shortcutSetupCheck    func(string) bool
-	saveFilePicker        fileSavePicker
-	options               Options
-	packageIdentity       *platform.PackageIdentity
-	config                configuration
-	restoreRecentOnce     sync.Once
-	recentToRestore       string
 	lastLargeScan         time.Time
 	project               *Project
 	build                 *buildRun
-	texSetup              *texSetupRun
-	texSetupHooks         *texSetupHooks
-	texSetupMu            sync.Mutex
-	texEnvironment        *TeXEnvironment
-	address               string
-	closed                bool
-	shutdownOnce          sync.Once
-	workers               sync.WaitGroup
 	lastPDF               string
 	lastPDFID             string
 	lastPDFMain           string
@@ -76,11 +53,45 @@ type App struct {
 	pdfOrder              []string
 	compiledPDFs          map[string]CompiledPDF
 	synctexVersions       map[string]*synctexVersion
-	synctexSlots          chan struct{}
+}
 
-	browserEnd     chan struct{}
-	updates        *applicationUpdates
-	updateApplying bool
+type appShared struct {
+	dataRoots            sync.Map
+	defaultWorkspace     *App
+	primary              *App
+	workspaces           map[string]*App
+	tabProjects          map[string]*App
+	connectedEditors     map[string]int
+	settingsMu           sync.RWMutex
+	settingsResetPending bool
+	folderPickerRequests int
+	uiMu                 sync.Mutex
+	mu                   sync.Mutex
+	cacheMu              sync.RWMutex
+	shortcutMu           sync.Mutex
+	startupMu            sync.Mutex
+	startupHooks         *startupHooks
+	templateMu           sync.Mutex
+	shortcutCreator      func(string) (platform.ShortcutResult, error)
+	shortcutSetupCheck   func(string) bool
+	saveFilePicker       fileSavePicker
+	options              Options
+	packageIdentity      *platform.PackageIdentity
+	config               configuration
+	restoreRecentOnce    sync.Once
+	recentToRestore      string
+	texSetup             *texSetupRun
+	texSetupHooks        *texSetupHooks
+	texSetupMu           sync.Mutex
+	texEnvironment       *TeXEnvironment
+	address              string
+	closed               bool
+	shutdownOnce         sync.Once
+	workers              sync.WaitGroup
+	synctexSlots         chan struct{}
+	browserEnd           chan struct{}
+	updates              *applicationUpdates
+	updateApplying       bool
 }
 
 type State struct {
@@ -151,14 +162,16 @@ func New(options Options) (*App, error) {
 	if err := recoverSettingsReset(options.ConfigDir); err != nil {
 		return nil, err
 	}
-	a := &App{
-		options: options, packageIdentity: identity, pdfVersions: make(map[string]string), pdfMains: make(map[string]string), compiledPDFs: make(map[string]CompiledPDF),
-		synctexVersions: make(map[string]*synctexVersion), synctexSlots: make(chan struct{}, 2),
-		browserEnd: make(chan struct{}),
+	shared := &appShared{options: options, packageIdentity: identity, synctexSlots: make(chan struct{}, 2), browserEnd: make(chan struct{}), workspaces: map[string]*App{}, tabProjects: map[string]*App{}}
+	a := newProjectWorkspace(shared)
+	shared.primary = a
+	if err := recoverProjectRename(a.options.ConfigDir); err != nil {
+		return nil, err
 	}
 	if err := a.loadConfig(); err != nil {
 		return nil, err
 	}
+	a.loadDataRoots(a.config)
 	a.initApplicationUpdates()
 	if options.TexBin != "" {
 		a.config.TexBin = options.TexBin
@@ -208,7 +221,7 @@ func (a *App) Close() error {
 	platform.CancelFolderPicker()
 	platform.CancelSavePicker()
 	a.cancelTeXSetup()
-	_ = a.stopBuild()
+	a.stopWorkspaceBuilds()
 	if setupDone != nil {
 		<-setupDone
 	}
@@ -227,6 +240,18 @@ func (a *App) Close() error {
 }
 
 func (a *App) Handler() http.Handler {
+	return a.authenticate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		workspace, err := a.workspaceForRequest(r)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		defer func() { a.mu.Lock(); workspace.inFlight--; a.mu.Unlock() }()
+		workspace.routes.ServeHTTP(w, r)
+	}))
+}
+
+func (a *App) projectRoutes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", a.stateHandler)
 	mux.HandleFunc("/api/instance", func(w http.ResponseWriter, r *http.Request) {
@@ -243,9 +268,11 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/project/open", a.openHandler)
 	mux.HandleFunc("/api/project/recent", a.recentProjectHandler)
 	mux.HandleFunc("/api/project/delete", a.projectDeleteHandler)
+	mux.HandleFunc("/api/project/rename", a.renameProjectHandler)
 	mux.HandleFunc("/api/project/pick", a.pickHandler)
 	mux.HandleFunc("/api/project/import", a.projectImportHandler)
 	mux.HandleFunc("/api/project/download", a.projectDownloadHandler)
+	mux.HandleFunc("/api/project/manuscript-zip", a.manuscriptZipHandler)
 	mux.HandleFunc("/api/project/save-as", a.projectSaveAsHandler)
 	mux.HandleFunc("/api/settings", a.settingsHandler)
 	mux.HandleFunc("/api/settings/reset", a.settingsResetHandler)
@@ -265,6 +292,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/api/file/download", a.fileDownloadHandler)
 	mux.HandleFunc("/api/file/save-as", a.fileSaveAsHandler)
 	mux.HandleFunc("/api/entry", a.entryHandler)
+	mux.HandleFunc("/api/entry/links", a.moveLinksHandler)
 	mux.HandleFunc("/api/project/search", a.projectSearchHandler)
 	mux.HandleFunc("/api/project/replace", a.projectReplaceHandler)
 	mux.HandleFunc("/api/history", a.historyHandler)
@@ -285,7 +313,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, fail(http.StatusNotFound, "API が見つかりません．"))
 	})
-	return a.authenticate(mux)
+	return mux
 }
 
 func (a *App) authenticate(next http.Handler) http.Handler {
@@ -411,10 +439,11 @@ func (a *App) stateWithListingLocked(refresh bool, selected, known string) State
 		ProjectStatus: projectStatus, RecentProjectStatuses: a.recentProjectStatusesLocked(projectStatus, selected),
 	}
 	if a.project != nil {
-		copy := *a.project
-		if len(copy.Files) > 500 {
-			copy.ListingRevision = projectListingRevision(&copy)
+		if len(a.project.Files) > 500 && a.project.ListingRevision == "" {
+			a.project.ListingRevision = projectListingRevision(a.project)
 		}
+		copy := *a.project
+		copy.Identity = a.workspaceIdentity(copy.Root)
 		if known != "" && known == copy.ListingRevision {
 			copy.ListingUnchanged = true
 			copy.Files, copy.Directories, copy.DirectoryModifiedAt = nil, nil, nil
@@ -469,22 +498,33 @@ func (a *App) openHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Path string `json:"path"`
+		Path   string `json:"path"`
+		NewTab bool   `json:"newTab"`
 	}
 	if err := readJSON(w, r, &input); err != nil {
 		writeError(w, err)
 		return
 	}
 	a.mu.Lock()
-	if a.isRunningLocked() {
+	if a.isRunningLocked() && !(input.NewTab && r.Header.Get("X-Editor-Tab") != "") {
 		a.mu.Unlock()
 		writeError(w, fail(http.StatusConflict, "コンパイルが終わるか，停止してから別のプロジェクトを開いてください．"))
 		return
 	}
-	err := a.openProjectLocked(input.Path)
+	target := a
+	var err error
+	if r.Header.Get("X-Editor-Tab") != "" || len(a.tabProjects) > 0 || a != a.primary {
+		target, err = a.openTabProjectLocked(input.Path)
+	} else {
+		err = a.openProjectLocked(input.Path)
+	}
 	var state State
 	if err == nil {
-		state = a.stateLocked(false, messages.LanguageFromContext(r.Context()))
+		if !input.NewTab {
+			a.defaultWorkspace = target
+			a.bindEditorLocked(r.Header.Get("X-Editor-Tab"), target)
+		}
+		state = target.stateLocked(false, messages.LanguageFromContext(r.Context()))
 	}
 	a.mu.Unlock()
 	if err != nil {
@@ -554,6 +594,7 @@ func (a *App) fileHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			if files, directories, directoryModifiedAt, listErr := listProjectEntries(a.project.Root); listErr == nil {
 				a.project.Files = files
+				a.project.ListingRevision = ""
 				a.project.Directories = directories
 				a.project.DirectoryModifiedAt = directoryModifiedAt
 				document.DirectoryModifiedAt = directoryModifiedAt
@@ -695,7 +736,7 @@ func (a *App) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 		a.texSetup.cancel()
 	}
 	a.mu.Unlock()
-	_ = a.stopBuild()
+	a.stopWorkspaceBuilds()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	go func() {
 		time.Sleep(100 * time.Millisecond)

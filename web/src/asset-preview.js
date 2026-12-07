@@ -208,7 +208,7 @@ export class AssetPreview {
   ensurePDFViewer({ pdfjs, EventBus, PDFViewer, PDFLinkService, LinkTarget }) {
     if (this.pdfViewer) return;
     this.eventBus = new EventBus();
-    this.citationTitles = new PDFCitationTitles({ container: this.elements['pdf-stage'], eventBus: this.eventBus, getCitations: this.getCitations });
+    this.citationTitles = new PDFCitationTitles({ container: this.elements['pdf-stage'], eventBus: this.eventBus, getCitations: this.getCitations, getPDF: () => this.document });
     this.linkService = new PDFLinkService({ eventBus: this.eventBus, externalLinkTarget: LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer', ignoreDestinationZoom: true });
     connectPDFNavigation(this.linkService, action => this.navigate(action), async () => { await afterNavigationFrame(); this.pdfViewer.update(); });
     this.pdfViewer = new PDFViewer({

@@ -1,4 +1,10 @@
 export const english = {
+  '元の大きさに戻す': 'Restore size',
+  '名前を変更…': 'Rename…',
+  'プロジェクト名を変更': 'Rename project',
+  '新しいタブで開く': 'Open in a new tab',
+  'ブラウザで新しいタブを許可してください．': 'Allow the browser to open a new tab.',
+  '選んだ原稿の提出用 ZIP…': 'Submission ZIP for a manuscript…',
   'PDF の表示設定を読み込めませんでした．接続を確認し，PDF の表示をやり直してください．': 'The PDF viewer stylesheet could not be loaded. Check the connection and reopen the PDF preview.',
   'PC 上のアプリとの接続が切れました．「再接続」でアプリを起動して，このタブの編集を続けられます．': 'The local app disconnected. Select Reconnect to start it and continue editing in this tab.',
   'このタブを閉じる前に，変更を保存しますか？': 'Save changes before closing this tab?',
@@ -32,6 +38,7 @@ export const english = {
   '処理に失敗しました (HTTP {value0})．': 'The operation failed (HTTP {value0}).',
   '操作を取り消しました．': 'The operation was cancelled.',
   'PC 上のアプリから応答がありません．処理が続いている場合は，少し待ってから再接続してください．': 'The local app is not responding. If it is still working, wait a moment and reconnect.',
+  'PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．': 'The local app is disconnected. This tab will resume saving drafts and editing positions when the connection returns.',
   'PC 上のアプリに接続できません．{value0}': 'Could not connect to the local app. {value0}',
   '再接続': 'Reconnect',
   'アプリが {value0} に更新されました．「新しい版で開く」から画面を読み込み直せます．': 'The app has been updated to {value0}. Choose “Open the new version” to reload this page.',

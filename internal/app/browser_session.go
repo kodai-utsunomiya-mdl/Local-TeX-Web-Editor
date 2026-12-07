@@ -47,6 +47,7 @@ func (a *App) browserSessionHandler(w http.ResponseWriter, r *http.Request) {
 			a.connectedEditors[id]--
 			if a.connectedEditors[id] == 0 {
 				delete(a.connectedEditors, id)
+				delete(a.tabProjects, id)
 			}
 		}()
 	}

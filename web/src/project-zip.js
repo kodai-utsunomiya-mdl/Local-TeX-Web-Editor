@@ -52,7 +52,7 @@ export async function exportProjectZIP({ project, currentProjectRoot = project.r
   return { downloaded: true };
 }
 
-export function createProjectZIP({ button, homeButton, api, getProject, isBlocked, canExport, onImport, onOpen, onExport, onError }) {
+export function createProjectZIP({ button, homeButton, api, getProject, isBlocked, canExport, onImport, onOpen, onExport, onManuscript, onError }) {
   const ui = createImportDialog('project-zip-dialog', 'ZIP からプロジェクトを作成');
   ui.dialog.classList.add('project-zip-dialog');
   const intro = translated('p', 'Overleaf などからダウンロードした ZIP を，新しいプロジェクトとして開きます．', { class: 'field-help project-zip-intro' });
@@ -76,7 +76,8 @@ export function createProjectZIP({ button, homeButton, api, getProject, isBlocke
   const importItem = translated('button', 'ZIP を読み込む…', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'import' });
   const downloadItem = translated('button', 'プロジェクトを ZIP でダウンロード', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'download' });
   const saveAsItem = translated('button', 'ZIP にして名前を付けて保存…', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'save-as' });
-  menu.append(importItem, element('div', { role: 'separator', class: 'file-menu-separator' }), downloadItem, saveAsItem);
+  const manuscriptItem = translated('button', '選んだ原稿の提出用 ZIP…', {type:'button', role:'menuitem',tabindex:'-1','data-action':'manuscript'});
+  menu.append(importItem, element('div', { role: 'separator', class: 'file-menu-separator' }), downloadItem, saveAsItem, manuscriptItem);
   document.body.append(menu);
   button.setAttribute('aria-controls', menu.id); button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
   let picker = null, reading = false, created = null, suggestedName = '', returnFocus = null;
@@ -89,7 +90,7 @@ export function createProjectZIP({ button, homeButton, api, getProject, isBlocke
   function refresh() {
     const blocked = isBlocked();
     button.disabled = homeButton.disabled = blocked;
-    importItem.disabled = blocked; downloadItem.disabled = saveAsItem.disabled = blocked || !canExport();
+    manuscriptItem.disabled = blocked || !canExport(); importItem.disabled = blocked; downloadItem.disabled = saveAsItem.disabled = blocked || !canExport();
     if (blocked) closeMenu();
     for (const field of [archive.input, parent.input, name.input]) field.disabled = reading || !!created;
     browse.disabled = reading || !!created;
@@ -172,6 +173,7 @@ export function createProjectZIP({ button, homeButton, api, getProject, isBlocke
   });
   homeButton.addEventListener('click', open);
   importItem.addEventListener('click', () => { closeMenu(true); open(); });
+  manuscriptItem.addEventListener('click', () => { closeMenu(false); Promise.resolve(onManuscript()).catch(onError); });
   downloadItem.addEventListener('click', () => exportArchive(false)); saveAsItem.addEventListener('click', () => exportArchive(true));
   menu.addEventListener('keydown', event => {
     const items = [...menu.querySelectorAll('button:not(:disabled)')], index = items.indexOf(document.activeElement);

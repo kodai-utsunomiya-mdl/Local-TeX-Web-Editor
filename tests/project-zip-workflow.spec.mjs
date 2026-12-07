@@ -168,7 +168,7 @@ for (const language of ['ja', 'en']) test.describe(`${language} ZIP interface`, 
   test('ZIP メニューと読み込み画面を表示し，狭い画面でも操作できる', async ({ page, session }, testInfo) => {
     await openProject(session); const archive = await savedProjectZIP(session); await openEditor(page, session);
     await page.locator('#project-zip-button').click();
-    await expect(zipMenu(page).getByRole('menuitem')).toHaveCount(3);
+    await expect(zipMenu(page).getByRole('menuitem')).toHaveCount(4);
     await testInfo.attach(`project-zip-menu-${language}.png`, { body: await page.screenshot(), contentType: 'image/png' });
     await page.keyboard.press('Escape'); await expect(page.locator('#project-zip-button')).toBeFocused();
     await menuAction(page, 'import'); await fillImport(page, session, archive, language === 'ja' ? '研究の原稿' : 'Research paper');

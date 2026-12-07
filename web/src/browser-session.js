@@ -3,7 +3,7 @@ import { getLanguage } from './i18n.js';
 // Observe the local application's availability while the editor is open.
 // Freezing, discarding or closing a tab does not end the local application.
 export class BrowserSession {
-  constructor({ token, clientId = '', fetch: request = globalThis.fetch.bind(globalThis), onConnectionChange, onMessage, retryDelays = [250, 500, 1000] }) {
+  constructor({ token, clientId = '', fetch: request = globalThis.fetch.bind(globalThis), onConnectionChange, onMessage, retryDelays = [250, 500, 1000, 2000, 5000, 10000] }) {
     this.token = token;
     this.clientId = clientId;
     this.request = request;

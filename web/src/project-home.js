@@ -6,7 +6,7 @@ const projectName = path => String(path).replace(/[\\/]+$/, '').split(/[\\/]/).p
 const uniquePaths = paths => [...new Set(paths.filter(path => typeof path === 'string' && path))];
 
 export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => [], beginAction = async () => {}, endAction = () => {},
-  onOpen, onResume, onExport = async () => {}, canExport = () => true, onDeleted = () => {}, refreshStatus = async () => {}, onRecentChanged = () => {},
+  onOpen, onResume, onRename, onExport = async () => {}, canExport = () => true, onDeleted = () => {}, refreshStatus = async () => {}, onRecentChanged = () => {},
   onError = () => {}, onNotice = () => {}, isBlocked = () => false }) {
   list.classList.add('project-home-list');
   let starting = false, active = null, submitting = false, ending = false, checking = false, removing = false, exporting = false, destroyed = false, renderedSignature = '', zipPath = '';
@@ -99,7 +99,9 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); openZIPMenu(path, event.key === 'ArrowUp'); }
       });
       remove.addEventListener('click', () => { void inspect(path); });
-      actions.append(open, zip, remove);
+      const rename=translated('button','名前を変更…',{type:'button',class:'button button-small','data-action':'rename'});
+      rename.disabled=blocked||running||!available;rename.onclick=()=>onRename?.(path);
+      actions.append(open,zip,rename,remove);
       if (!available) {
         const retry = translated('button', '再確認', { type: 'button', class: 'button button-small', 'data-action': 'refresh' });
         retry.disabled = blocked;

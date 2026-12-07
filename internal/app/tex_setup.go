@@ -212,7 +212,7 @@ func (a *App) startTeXSetupLocked(input texSetupInput) error {
 	if a.isTeXSetupRunningLocked() {
 		return fail(http.StatusConflict, "TeX の導入が進行中です．完了を待つか停止してください．")
 	}
-	if a.isRunningLocked() {
+	if a.anyWorkspaceBuildingLocked() {
 		return fail(http.StatusConflict, "コンパイルが終了してから TeX を導入してください．")
 	}
 	archive, supported := a.texSetupDistributionLocked()

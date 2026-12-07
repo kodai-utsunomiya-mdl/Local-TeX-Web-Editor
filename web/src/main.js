@@ -271,7 +271,9 @@ class APIError extends Error {
 }
 
 function setConnected(connected) {
+  const restored = connected && !state.connected;
   state.connected = connected;
+  if (restored) sessionStore.retryInterruptedWrites();
   if (!connected && !state.closed && state.operation !== 'shutdown') $('shutdown-button').disabled = false;
   if (connected && state.connectionError) clearError();
   const label = $('connection-status');
@@ -280,11 +282,19 @@ function setConnected(connected) {
   label.textContent = state.closed ? t("アプリを終了しました") : connected ? t("この PC に接続済み") : t("接続を確認してください");
 }
 
+const tabWorkspaceKey = 'local-tex-editor-tab-project';
+let tabProject = '', tabProjectID = '';
+try { tabProject = fragment.get('workspace') || sessionStorage.getItem(tabWorkspaceKey) || ''; tabProjectID = fragment.get('workspace') ? '' : sessionStorage.getItem(tabWorkspaceKey+'-id') || ''; } catch { /* storage is optional */ }
+
 async function api(path, { method = 'GET', body, binary = false, responseType = 'json', headers: additionalHeaders = {}, timeout = 15000, projectRoot = state.meta?.project?.root, signal, keepalive = false } = {}) {
   if (state.resetDetected) throw new DOMException(t('初期化後の状態を使うため，アプリを開き直してください．'), 'AbortError');
   if (state.closed) throw new Error(t("アプリは終了しています．実行ファイルから開き直してください．"));
   if (!token) throw new APIError(t("接続に必要な情報が見つかりません．アプリの実行ファイルを起動して開いたページを使用してください．"), 401);
   const headers = { ...additionalHeaders, 'X-Local-Token': token, Accept: 'application/json', 'Accept-Language': getLanguage() };
+  headers['X-Editor-Tab'] = browserClientId;
+  const workspace = state.meta?.project?.root || tabProject;
+  if (workspace) headers['X-Editor-Workspace'] = encodeURIComponent(workspace);
+  const identity=state.meta?.project?.identity || tabProjectID;if(identity)headers['X-Editor-Project-ID']=identity;
   if (state.settingsGeneration !== null) headers['X-Settings-Generation'] = state.settingsGeneration;
   if (projectRoot && !/^\/api\/(state|project\/(open|pick)|shutdown)(\?|$)/.test(path)) headers['X-Project-Root'] = encodeURIComponent(projectRoot);
   const multipart = body instanceof FormData;
@@ -369,9 +379,37 @@ function showProjectStatusNotice() {
   if (message && message !== state.projectStatusNotice && !state.homeVisible) showError(new Error(message), { label: t('プロジェクト'), run: showHome });
   state.projectStatusNotice = message;
 }
+function adoptProjectName(project) {
+  const previous=state.meta?.project;
+  if (!project?.identity || previous?.identity!==project.identity || previous.root===project.root) return;
+  const old=previous.root;
+  previous.root=project.root;tabProject=project.root;
+  try { sessionStorage.setItem(tabWorkspaceKey,project.root); } catch { /* optional */ }
+  if (viewer.lastRequest?.projectRoot===old) viewer.lastRequest.projectRoot=project.root;
+  if (assetPreview.projectRoot===old) assetPreview.projectRoot=project.root;
+  navigationHistory?.mapEntries(entry=>{if(entry.projectRoot===old)entry.projectRoot=project.root;return entry;});
+  for (const prefix of ['session:','drafts:']) sessionStore.renameKey(prefix+old,prefix+project.root);
+  renderWorkspaceView();
+}
+async function renameProject(path) {
+  if (!path || state.operation || state.closed) return;
+  const {renameProjectDialog}=await import('./manuscript-actions.js');
+  await renameProjectDialog(path,async name=>{
+    setOperation('renaming-project');
+    try {
+      syncDrafts();persistSession();await sessionStore.flush();
+      const result=await api('/api/project/rename',{method:'POST',body:{path,name},timeout:0});
+      adoptProjectName(result.state.project);
+      await applyMeta(result.state,false);
+      try { localStorage.setItem('local-tex-editor-project-rename',JSON.stringify([result.oldRoot,result.root,Date.now()])); } catch {}
+    } finally { setOperation(''); }
+  });
+}
+
 function applyProjectStatuses(meta, sequence = ++state.statusRequestSequence) {
   if (!state.meta || sequence < state.statusAppliedSequence) return false;
   state.statusAppliedSequence = sequence;
+  adoptProjectName(meta.project);
   const availableBefore = projectIsAvailable();
   state.meta.recentProjects = meta.recentProjects || [];
   state.meta.recentProjectStatuses = meta.recentProjectStatuses || [];
@@ -1535,7 +1573,10 @@ function renderWorkspaceView() {
   if (!state.closed) { $('welcome').hidden = !home; $('workbench').hidden = home; }
   $('go-home').setAttribute('aria-current', home ? 'page' : 'false');
   $('project-name').textContent = home ? t('プロジェクト') : basename(project.root);
-  $('project-name').title = home ? '' : project.root;
+  $('project-name').disabled = home || !!state.operation || !project;
+  $('project-name').closest('header').dataset.projectOpen = String(!home && !!project);
+  $('project-name').title = home ? '' : t('プロジェクト名を変更')+' · '+project.root;
+  $('project-name').setAttribute('aria-label',home?t('プロジェクト'):t('プロジェクト名を変更')+' · '+basename(project.root));
   if (!state.closed) document.title = home ? `${t('プロジェクト')} — Local TeX Web Editor`
     : state.activePath ? `${isDirty(activeDocument()) ? '● ' : ''}${basename(state.activePath)} — Local TeX Web Editor` : 'Local TeX Web Editor';
 }
@@ -1578,6 +1619,7 @@ async function completeProjectDeletion(result) {
 
 async function applyMeta(meta, resetProject = false, sequence = ++state.statusRequestSequence) {
   if (state.closed || state.resetDetected || sequence < state.statusAppliedSequence) return false;
+  if (!resetProject) adoptProjectName(meta.project);
   if (!resetProject && state.meta?.project && meta.project?.root !== state.meta.project.root) {
     handleExternalProjectChange();
     return;
@@ -1587,6 +1629,9 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   const generation = resetProject ? ++state.projectGeneration : state.projectGeneration;
   state.statusAppliedSequence = sequence;
   state.meta = meta;
+  tabProject = meta.project?.root || ''; tabProjectID=meta.project?.identity || '';
+  try{sessionStorage.setItem(tabWorkspaceKey+'-id',tabProjectID);}catch{}
+  try { if (tabProject) sessionStorage.setItem(tabWorkspaceKey, tabProject); else sessionStorage.removeItem(tabWorkspaceKey); } catch { /* optional */ }
   launchScheme = editorLaunchScheme(Boolean(meta.packageIdentity));
   state.projectEntriesVersion++;
   state.texPackages = meta.texPackages || null;
@@ -1625,7 +1670,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
 
 function showProjectDialog() {
   if (state.operation || state.closed) return;
-  if (isRunning()) { showError(new Error(t("コンパイルが終了してからプロジェクトを切り替えてください．"))); return; }
+  $('open-project').disabled = isRunning();
   $('project-path').value = state.meta?.project?.root || '';
   $('project-tex-bin').value = state.meta?.texBin || '';
   $('project-tex-help').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : isMac ? t("例: /Library/TeX/texbin") : t("例: C:\\texlive\\2025\\bin\\windows");
@@ -2016,6 +2061,19 @@ function showNewFile(folder = '') {
   $('new-file-path').setSelectionRange($('new-file-path').value.length, $('new-file-path').value.length);
 }
 
+async function fileActionAPI(endpoint,options={}) {
+  if(endpoint === '/api/entry' && options.method === 'PATCH'){
+    const plan=await api('/api/entry/links',{method:'POST',projectRoot:options.projectRoot,body:{path:options.body.path,newPath:options.body.newPath},timeout:0});
+    if(plan.files?.length || plan.unreadable?.length){
+      const {reviewMove}=await import('./manuscript-actions.js');
+      const paths=await reviewMove(plan,path=>isDirty(state.documents.get(path)));
+      if(paths===null) throw new DOMException(t('操作を取り消しました．'),'AbortError');
+      options={...options,body:{...options.body,linkToken:plan.token,linkFiles:paths}};
+    }
+  }
+  return api(endpoint,options);
+}
+
 async function beginFileAction() {
   setOperation('file-action');
   await state.saveQueue;
@@ -2086,7 +2144,7 @@ async function handleFileDrop({ source, target, placement }) {
       const entry = await api(`/api/entry?path=${encodeURIComponent(source.path)}`, { projectRoot: project.root, timeout: 60000 });
       await inspectOpenDocuments(entry, 'rename');
       assertNewFilePathAvailable(path, entry);
-      const result = await api('/api/entry', { method: 'PATCH', projectRoot: project.root, body: { path: entry.path, newPath: path, revision: entry.revision }, timeout: 60000 });
+      const result = await fileActionAPI('/api/entry', { method: 'PATCH', projectRoot: project.root, body: { path: entry.path, newPath: path, revision: entry.revision }, timeout: 60000 });
       order = mapFileOrder(order, entry.path, result.path, entry.directory);
       finish = await applyEntryChange(result);
       for (let end = result.path.lastIndexOf('/'); end > 0; end = result.path.lastIndexOf('/', end - 1)) state.directoryState.set(result.path.slice(0, end), true);
@@ -2154,6 +2212,15 @@ async function applyEntryChange(result) {
   if (wasMarkdown) markdownPreview?.reset();
   state.texIndex.clear(); state.indexing = false; state.indexError = ''; rebuildIndex();
   await applyMeta(result.state);
+  for(const file of result.updatedLinks || []){
+    const doc=state.documents.get(file); if(!doc || isDirty(doc))continue;
+    const remote=await api('/api/file?path='+encodeURIComponent(file));
+    if(isDirty(doc))continue;
+    const tr=doc.state.update({changes:changedText(doc.state.doc.toString(),remote.content),annotations:isolateHistory.of('full')});
+    doc.revision=remote.revision; doc.savedDoc=tr.state.doc;doc.lineEnding=remote.lineEnding;
+    applyDocumentTransaction(doc,tr);updateDocumentIndicators(doc);
+  }
+
   for (const [name, slot] of visibleEditorSlots()) {
     if (slot.rich) slot.rich.setDocument({ text: slot.view.state.doc.toString(), path: slot.path, projectRoot: state.meta?.project?.root });
     ensureRichEditor(slot, name);
@@ -2210,10 +2277,15 @@ function showRawLog(raw) {
 }
 onClick('log-view-issues', () => showRawLog(false));
 onClick('log-view-raw', () => showRawLog(true));
-onClick('log-expand', () => {
-  const expanded = $('log-panel').classList.toggle('expanded-log');
-  $('log-expand').setAttribute('aria-pressed', String(expanded));
-});
+function setLogExpanded(expanded) {
+  $('log-panel').classList.toggle('expanded-log',expanded);
+  const control = $('log-expand');
+  const key = expanded ? '元の大きさに戻す' : '拡大';
+  control.dataset.i18n = key;
+  control.textContent = t(key);
+  control.setAttribute('aria-pressed', String(expanded));
+}
+onClick('log-expand', () => setLogExpanded(!$('log-panel').classList.contains('expanded-log')));
 function revealRawLogLine(line) {
   setLogVisible(true); showRawLog(true);
   const output = $('build-log');
@@ -2224,6 +2296,7 @@ function revealRawLogLine(line) {
   output.focus({ preventScroll: true }); mark.scrollIntoView({block:'center'});
 }
 function setLogVisible(visible) {
+  if (!visible) setLogExpanded(false);
   $('log-panel').hidden = !visible;
   $('log-toggle').setAttribute('aria-expanded', String(visible));
   panelLayout.refresh();
@@ -2284,7 +2357,7 @@ function applyBuild(build, { compiledSnapshot = false } = {}) {
     const exit = Number.isInteger(build.exitCode) ? t("終了コード {value0}", { value0: build.exitCode }) : t("実行中");
     $('log-meta').textContent = `${exit}${build.finishedAt ? ` · ${formatElapsed(build.elapsedMs || 0)}` : ''}`;
     if (build.status === 'failed' && state.reportedBuild !== `${build.id}:failed`) {
-      state.reportedBuild = `${build.id}:failed`; setLogVisible(true);
+      state.reportedBuild = `${build.id}:failed`; setLogExpanded(false); setLogVisible(true);
       showError(new Error(buildFailureHint(build.log, getLanguage()) || build.error || t("コンパイルに失敗しました (終了コード {value0})．ログを確認してください．", { value0: build.exitCode ?? t("不明") })));
     }
     if (build.status === 'running') schedulePoll(650);
@@ -2389,6 +2462,7 @@ function renderControls() {
   const available = projectIsAvailable();
   const busy = !!state.operation || state.closed;
   const doc = activeDocument();
+  $('project-name').disabled = busy || state.homeVisible || !available || !project;
   const running = isRunning();
   const useMarkdown = !!doc && isMarkdown(doc.path);
   const main = currentCompileTarget();
@@ -2416,7 +2490,7 @@ function renderControls() {
   $('install-synctex').disabled = busy || running || state.texSetupBusy;
   $('tex-bin').disabled = busy || state.texSetupBusy;
   $('project-tex-bin').disabled = busy || state.texSetupBusy || !!state.folderPicker;
-  $('show-project').disabled = busy || running;
+  $('show-project').disabled = busy;
   $('welcome-open').disabled = busy;
   const setupCannotStop = isTeXSetupRunning(texSetup?.snapshot) && texSetup.snapshot.cancelable === false;
   $('shutdown-button').disabled = state.closed || state.operation === 'shutdown' || (state.connected && (busy || setupCannotStop));
@@ -2541,7 +2615,10 @@ async function reconnectFromButton() {
         await new Promise(resolve => setTimeout(resolve, 500));
       }
     }
-    if (!state.closed) await reconnect();
+    if (!state.closed) {
+      await reconnect();
+      sessionStore.retryInterruptedWrites();
+    }
   } finally { reconnectingFromButton = false; }
 }
 
@@ -2561,6 +2638,7 @@ async function reconnect() {
 }
 
 window.addEventListener('storage', event => {
+  if(event.key==='local-tex-editor-project-rename' && !state.closed)runTask(()=>heartbeat({forceFiles:true}));
   if (event.key === browserTokenKey && event.newValue && event.newValue !== token && !state.closed) runTask(reconnect);
 });
 
@@ -2697,6 +2775,10 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
   }
   if (error) {
     const item = key.startsWith('drafts:') ? t("草稿") : key.startsWith('session:') ? t("編集位置") : t("設定");
+    if (error.status === 0) {
+      showError(new APIError(t('PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．')));
+      return;
+    }
     showError(new Error(t("{value0}を記録できませんでした．{value1}", { value0: item, value1: error.message || error })), { label: t("再保存"), run: () => sessionStore.flush({ retryConflicts: true }) });
   }
 }, { getDraftsGeneration: () => state.draftsGeneration });
@@ -3595,7 +3677,12 @@ fileTemplatePicker = createFileTemplatePicker({
 });
 logIssues = createLogIssues({
   container: $('log-locations'), onLogLine: revealRawLogLine,
-  onOpen: (path, line) => runTask(() => navigate(() => goToSource(path, line))),
+  onOpen: (path, line) => runTask(async () => {
+    setLogExpanded(false);
+    if ($('app-shell').classList.contains('preview-mode')) switchView(false);
+    await afterNavigationFrame();
+    await navigate(() => goToSource(path,line));
+  }),
   onAction: action => runTask(async () => {
     if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
     else if (action.kind === 'package') await texManagement.open({query:action.query});
@@ -3643,6 +3730,11 @@ projectZIP = createProjectZIP({
   isBlocked: () => !!state.operation || state.closed || isRunning(),
   canExport: () => projectIsAvailable() && !state.externalProjectChanged,
   onImport: importProjectArchive, onOpen: openCreatedProject, onExport: exportProjectArchive,
+  onManuscript: async () => {
+    if (!state.meta?.project || state.operation) return;
+    const {manuscriptZIP}=await import('./manuscript-zip.js');
+    await manuscriptZIP({api, project:state.meta.project, main:currentCompileTarget(), save:saveAll});
+  },
   onError: error => { if (!error?.shown) showError(error); },
 });
 compiledPDFList = createCompiledPDFList({
@@ -3660,7 +3752,7 @@ const compiledPDFDeletion = createCompiledPDFDeletion({
 createFileActions({
   tree: $('file-tree'), getProject: () => state.meta?.project,
   isBlocked: () => !!state.operation || state.closed || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
-  begin: beginFileAction, end: () => setOperation(''), inspectOpenDocuments, checkDestination: assertNewFilePathAvailable, api,
+  begin: beginFileAction, end: () => setOperation(''), inspectOpenDocuments, checkDestination: assertNewFilePathAvailable, api: fileActionAPI,
   getCopyPath: entry => suggestEntryCopyPath(entry, [...(state.meta?.project?.files || []).map(file => file.path), ...(state.meta?.project?.directories || []), ...openProjectPaths()], { platform: state.meta?.platform }),
   getUnsavedPaths: entry => [...new Set([...state.documents.values()].filter(doc => isDirty(doc) && entryContains(entry, doc.path)).map(doc => doc.path).concat((state.drafts.entries || []).filter(draft => entryContains(entry, draft.path)).map(draft => draft.path)))],
   onChanged: applyEntryChange, onNewFile: showNewFile, onImportFiles: folder => fileImporter.open(folder), onError: error => { if (!error?.shown) showError(error); }, onNotice: toast,
@@ -3684,7 +3776,7 @@ projectHome = createProjectHome({
   onExport: (path, saveAs) => exportProjectArchive(saveAs, path),
   canExport: path => path !== state.meta?.project?.root || !state.externalProjectChanged,
   refreshStatus: refreshProjectStatuses, onRecentChanged: applyProjectStatuses,
-  onResume: resumeProject, onDeleted: completeProjectDeletion,
+  onRename: path => runTask(()=>renameProject(path)), onResume: resumeProject, onDeleted: completeProjectDeletion,
   onError: error => { if (!error?.shown) showError(error); }, onNotice: toast, isBlocked: () => !!state.operation || state.closed,
 });
 
@@ -3725,6 +3817,19 @@ systemColorScheme.addEventListener('change', () => {
   }
 });
 
+onClick('open-project-tab', async () => {
+  const path=$('project-path').value.trim();if(!path || state.operation)return;
+  const tab=window.open('about:blank','_blank');
+  if(!tab){$('project-error').textContent=t('ブラウザで新しいタブを許可してください．');$('project-error').hidden=false;return;}
+  tab.opener=null;
+  try {
+    const meta=await api('/api/project/open',{method:'POST',body:{path,newTab:true},timeout:0});
+    const hash=new URLSearchParams({token,workspace:meta.project.root});
+    tab.location.replace(location.origin+'/#'+hash);
+    $('project-dialog').close();
+  }catch(error){tab.close();$('project-error').textContent=error.message;$('project-error').hidden=false;}
+});
+onClick('project-name', () => renameProject(state.meta?.project?.root));
 onClick('show-project', showProjectDialog); onClick('welcome-open', showProjectDialog);
 onClick('go-home', showHome);
 settingsReset = createSettingsReset({ api, onReset: resetSavedInformation, reload: reloadAfterSettingsReset });

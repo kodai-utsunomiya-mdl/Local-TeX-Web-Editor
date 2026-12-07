@@ -95,7 +95,7 @@ export class PDFViewer {
     const { pdfjs, EventBus, PDFViewer: DocumentViewer, PDFLinkService, LinkTarget, RenderingStates } = runtime;
     this.RenderingStates = RenderingStates;
     this.eventBus = new EventBus();
-    this.citationTitles = new PDFCitationTitles({ container: this.elements.stage, eventBus: this.eventBus, getCitations: this.getCitations });
+    this.citationTitles = new PDFCitationTitles({ container: this.elements.stage, eventBus: this.eventBus, getCitations: this.getCitations, getPDF: () => this.document });
     this.linkService = new PDFLinkService({ eventBus: this.eventBus, externalLinkTarget: LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer', ignoreDestinationZoom: true });
     connectPDFNavigation(this.linkService, action => this.navigate(action), async () => { await afterNavigationFrame(); this.pageViewer.update(); });
     this.search.attachRuntime(runtime, this.eventBus, this.linkService);

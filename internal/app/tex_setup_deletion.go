@@ -98,7 +98,7 @@ func (a *App) texSetupDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.isRunningLocked() || a.isTeXSetupRunningLocked() {
+	if a.anyWorkspaceBuildingLocked() || a.isTeXSetupRunningLocked() {
 		writeError(w, texManagementBusyError())
 		return
 	}

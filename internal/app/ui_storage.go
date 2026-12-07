@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -235,13 +236,26 @@ func (a *App) storageHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	a.mu.Lock()
+	if a.project != nil && r.Header.Get("X-Editor-Project-ID") == a.workspaceIdentity(a.project.Root) {
+		if old, e := url.PathUnescape(r.Header.Get("X-Editor-Workspace")); e == nil && old != "" {
+			for _, pre := range []string{"drafts:", "session:"} {
+				if key == pre+old {
+					key = pre + a.project.Root
+				}
+			}
+		}
+	}
+	key = a.physicalStorageKey(key)
+	a.mu.Unlock()
+	// A pending disk write must not block shutdown or connection probes.
+	a.uiMu.Lock()
+	defer a.uiMu.Unlock()
 	path, err := a.storagePath(key)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	a.uiMu.Lock()
-	defer a.uiMu.Unlock()
 	var current json.RawMessage
 	if r.Method != http.MethodDelete {
 		current, err = readStoredUIValue(path, key)
@@ -250,16 +264,20 @@ func (a *App) storageHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	result := uiStorageResult(current)
+	currentRevision := ""
+	if len(current) > 0 && (record.BaseRevision != nil || r.Method == http.MethodPatch) {
+		currentRevision = revision(current)
+	}
 	conflict := func() {
+		result := uiStorageResult(current)
 		result.Error = messages.Text(messages.LanguageFromContext(r.Context()), "保存済みの内容が変わりました．最新の草稿を確認してから再度保存してください．")
 		writeJSON(w, http.StatusConflict, result)
 	}
 	switch r.Method {
 	case http.MethodGet:
-		writeJSON(w, http.StatusOK, result)
+		writeJSON(w, http.StatusOK, uiStorageResult(current))
 	case http.MethodPut:
-		if record.BaseRevision != nil && *record.BaseRevision != result.Revision {
+		if record.BaseRevision != nil && *record.BaseRevision != currentRevision {
 			conflict()
 			return
 		}
@@ -272,11 +290,16 @@ func (a *App) storageHandler(w http.ResponseWriter, r *http.Request) {
 			writeError(w, err)
 			return
 		}
+		if r.Header.Get("Prefer") == "return=minimal" {
+			w.Header().Set("Preference-Applied", "return=minimal")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		writeJSON(w, http.StatusOK, uiStorageResult(value))
 	case http.MethodPatch:
 		var matching *uiStoragePatch
 		for index := range patches {
-			if patches[index].BaseRevision == result.Revision {
+			if patches[index].BaseRevision == currentRevision {
 				matching = &patches[index]
 				break
 			}

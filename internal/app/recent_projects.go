@@ -69,6 +69,7 @@ func (a *App) refreshProjectStatusLocked(refresh bool, language string) *Project
 		files, directories, modifiedAt, err := listProjectEntries(a.project.Root)
 		if err == nil {
 			a.project.Files, a.project.Directories, a.project.DirectoryModifiedAt = files, directories, modifiedAt
+			a.project.ListingRevision = ""
 		} else {
 			status = projectFolderStatus(a.project.Root, language)
 			if status.Status == "available" {
@@ -79,6 +80,7 @@ func (a *App) refreshProjectStatusLocked(refresh bool, language string) *Project
 	}
 	if status.Status != "available" {
 		a.project.Files = []ProjectFile{}
+		a.project.ListingRevision = ""
 		a.project.Directories = []string{}
 		a.project.DirectoryModifiedAt = nil
 	}

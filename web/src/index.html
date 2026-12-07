@@ -49,7 +49,7 @@
       <button type="button" id="sidebar-toggle" class="icon-button sidebar-toggle" aria-label="Toggle the file list" title="Files" aria-expanded="true" data-i18n-aria-label="ファイル一覧の表示を切り替える" data-i18n-title="ファイル一覧">☰</button>
       <button type="button" id="go-home" class="brand" aria-label="Local TeX Web Editor" title="Home: manage projects" data-i18n-title="ホームでプロジェクトを管理"><span class="brand-mark" aria-hidden="true">T<span>E</span>X</span></button>
       <div class="project-heading">
-        <strong id="project-name"><span data-i18n="プロジェクトを開く">Open a project</span></strong>
+        <button type="button" id="project-name" disabled><span data-i18n="プロジェクトを開く">Open a project</span></button>
       </div>
       <div class="compile-bar" id="compile-bar">
         <div class="compile-actions">
@@ -269,7 +269,7 @@
       <div class="field-group"><label class="field-label" for="project-tex-bin"><span data-i18n="TeX Live の bin フォルダー">TeX Live bin folder</span></label><input id="project-tex-bin" name="project-tex-bin" type="text" placeholder="Leave blank to detect automatically" autocomplete="off" spellcheck="false" data-i18n-placeholder="空欄で自動検索"><p class="field-help" id="project-tex-help"><span data-i18n="例: C:\texlive\2025\bin\windows">Example: C:\texlive\2025\bin\windows</span></p></div>
       <div id="project-recent" class="dialog-recent" hidden><h3><span data-i18n="最近開いたプロジェクト">Recent projects</span></h3><div id="project-recent-list"></div></div>
       <p id="project-error" class="form-error" role="alert" hidden></p>
-      <div class="dialog-actions"><button type="button" class="button" data-close-dialog="project-dialog"><span data-i18n="キャンセル">Cancel</span></button><button type="submit" id="open-project" data-testid="open-project" class="button button-primary"><span data-i18n="開く">Open</span></button></div>
+      <div class="dialog-actions"><button type="button" class="button" data-close-dialog="project-dialog"><span data-i18n="キャンセル">Cancel</span></button><button type="button" class="button" id="open-project-tab" data-i18n="新しいタブで開く">Open in a new tab</button><button type="submit" id="open-project" data-testid="open-project" class="button button-primary"><span data-i18n="開く">Open</span></button></div>
     </form>
   </dialog>
 

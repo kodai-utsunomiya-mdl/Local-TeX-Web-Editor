@@ -115,7 +115,7 @@ func (a *App) lockSettingsData() func() {
 }
 
 func (a *App) settingsResetBusyLocked() bool {
-	return a.updateApplying || a.isRunningLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
+	return a.updateApplying || a.anyWorkspaceBuildingLocked() || a.isTeXSetupRunningLocked() || a.folderPickerRequests > 0
 }
 
 func (a *App) settingsResetHandler(w http.ResponseWriter, r *http.Request) {
@@ -246,12 +246,26 @@ func (a *App) settingsResetHandler(w http.ResponseWriter, r *http.Request) {
 				warning = messages.Errorf("%v\n%v", warning, startupWarning)
 			}
 		}
+		for _, w := range a.workspaces {
+			w.clearDeletedProjectLocked()
+		}
+		clear(a.workspaces)
+		clear(a.tabProjects)
+		if a.primary != a {
+			a.primary.clearDeletedProjectLocked()
+		}
 		a.clearDeletedProjectLocked()
 		a.texSetup, a.texEnvironment = nil, nil
 	} else if input.Cache {
-		project := a.project
-		a.clearDeletedProjectLocked()
-		a.project = project
+		ws := []*App{a.primary}
+		for _, w := range a.workspaces {
+			ws = append(ws, w)
+		}
+		for _, w := range ws {
+			project := w.project
+			w.clearDeletedProjectLocked()
+			w.project = project
+		}
 	}
 	w.Header().Set(settingsGenerationHeader, generation)
 	writeJSON(w, http.StatusOK, map[string]any{
