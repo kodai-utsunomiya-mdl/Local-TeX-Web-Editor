@@ -185,6 +185,7 @@ try {
       await setupBody.evaluate(body => { body.scrollTop = 0; });
       await expect(page.locator('.tex-setup-programs')).toBeInViewport({ ratio: 1 });
       await expect(page.locator('#tex-setup-package-list')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await page.screenshot({ path: path.join(output, 'tex-setup-plan.png') });
       await setupBody.evaluate(body => { body.scrollTop = body.scrollHeight; });
       await expect(page.locator('#tex-setup-source')).toBeInViewport({ ratio: 1 });
@@ -343,6 +344,7 @@ $\widehat w$ & Estimated coefficient vector \\
   await expect(page.locator('#app-error')).toBeHidden();
   await expect(page.locator('#pdf-state')).not.toHaveClass(/stale/);
   await expect(page.locator('#toast')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.screenshot({ path: path.join(output, 'editor-tex-dark.png') });
   await captureProjectZIP();
   await page.getByTestId('settings-button').click();
@@ -442,7 +444,13 @@ $\widehat w$ & Estimated coefficient vector \\
   await page.evaluate(async () => { await document.fonts.ready; });
   await expect(page.locator('#app-error')).toBeHidden();
   await expect(page.locator('#toast')).toBeHidden();
-  await page.screenshot({ path: path.join(output, 'editor-markdown-light.png'), caret: 'initial' });
+  // The light-theme editing assertions above cover that mode. Publish the
+  // gallery in the same theme users see on a fresh installation.
+  if (await page.locator('html').getAttribute('data-theme') !== 'dark') await page.getByTestId('theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(rich.locator('table')).toBeVisible();
+  await expect(page.locator('#toast')).toBeHidden();
+  await page.screenshot({ path: path.join(output, 'editor-markdown-dark.png') });
   await waitFor(async () => readdir(path.join(identity.configDir, 'ui-state')).catch(error => {
     if (error.code === 'ENOENT') return [];
     throw error;

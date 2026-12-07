@@ -177,7 +177,7 @@ Use the 1600 × 1000 PNGs captured from the installed MSIX. The Store gallery sh
 | Image | English caption | 日本語の説明 |
 | --- | --- | --- |
 | `editor-tex-dark.png` | Proofread the typeset paper alongside the LaTeX source. | LaTeX の原稿と組版した PDF を見比べながら論文を推敲． |
-| `editor-markdown-light.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し，数式，表の仕上がりを見ながら Markdown のノートを編集． |
+| `editor-markdown-dark.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し，数式，表の仕上がりを見ながら Markdown のノートを編集． |
 | `source-editors-en.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
 | `source-editors-ja.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
 | `pdf-reference-en.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて，ページを移動せずに論文の題名と著者を確認． |

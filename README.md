@@ -319,7 +319,7 @@ To extract text, display a compiled PDF or open a project PDF, then choose **Edi
 
 Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history.
 
-![Local TeX Web Editor editing rendered Markdown directly in light mode, with headings, equations, task checkboxes and a table](docs/screenshots/editor-markdown-light.png)
+![Editing a Markdown note with headings, equations, tasks and table cells](docs/screenshots/editor-markdown-dark.png)
 
 **Equations, tables and links.** Use the toolbar or the context menu. For equations, choose inline or display math and preview the TeX before inserting it. Inline math supports `$…$`, `\(…\)` and GitHub’s dollar-and-backtick syntax. Display math supports `$$…$$` and fenced `math` blocks. See [Insert images and tables](#insert-images-and-tables) to paste a range from a spreadsheet.
 

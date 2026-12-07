@@ -87,7 +87,7 @@ try {
 for (const filename of captureFiles) {
   const captured = path.join(root, 'test-results/msix', filename);
   const source = await exists(captured) ? captured : path.join(root, 'docs/screenshots', filename);
-  if (filename !== 'editor-tex-dark.png' && filename !== 'editor-markdown-light.png' && !await exists(source)) continue;
+  if (filename !== 'editor-tex-dark.png' && filename !== 'editor-markdown-dark.png' && !await exists(source)) continue;
   await copyFile(source, path.join(listing, filename));
 }
 for (const filename of ['microsoft-store-listing.md', 'privacy.md', 'privacy.ja.md']) {

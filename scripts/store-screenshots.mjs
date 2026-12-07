@@ -6,7 +6,7 @@ export function storeScreenshots(language) {
   const suffix = language === 'ja-jp' ? 'ja' : 'en';
   return [
     'editor-tex-dark.png',
-    'editor-markdown-light.png',
+    'editor-markdown-dark.png',
     ...writingViews.map((view) => view + '-' + suffix + '.png'),
     'tex-setup-plan.png',
   ];

@@ -34,7 +34,7 @@ test('the Store listing uses the prepared short release notes and all installed-
     for (const view of ['project-search', 'pdf-reference', 'compile-guidance', 'edit-history', 'source-editors']) {
       assert.ok(listing.screenshots.some(image => image.fileName === view + '-' + suffix + '.png'));
     }
-    assert.equal(listing.screenshots[1].fileName, 'editor-markdown-light.png');
+    assert.equal(listing.screenshots[1].fileName, 'editor-markdown-dark.png');
     assert.deepEqual(listing.icon, { fileName: 'store-logo-300.png' });
   }
   assert.match(result.notesForCertification, new RegExp(`/blob/${sha}/`));
@@ -50,7 +50,7 @@ test('release notes for an earlier app version stop preparation', () => {
 });
 
 test('a missing translated screenshot caption stops preparation', () => {
-  const withoutImage = document.replace(/^\| `editor-markdown-light\.png` .*\n/m, '');
+  const withoutImage = document.replace(/^\| `editor-markdown-dark\.png` .*\n/m, '');
   assert.throws(() => metadata(withoutImage), /Missing screenshot caption/);
 });
 

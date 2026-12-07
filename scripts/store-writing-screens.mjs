@@ -64,6 +64,7 @@ export async function captureWritingScreens({ page, temporary, output, setLangua
     await expect(history).toBeVisible();
   };
   const capture = async (name, language) => {
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     if (name === 'compile-guidance') {
       const location = page.getByTestId('log-locations').locator('button[data-path="revision.tex"]').first();
       await location.click();
