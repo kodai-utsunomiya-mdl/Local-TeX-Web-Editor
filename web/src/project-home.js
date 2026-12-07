@@ -99,8 +99,11 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
         if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); openZIPMenu(path, event.key === 'ArrowUp'); }
       });
       remove.addEventListener('click', () => { void inspect(path); });
-      const rename=translated('button','名前を変更…',{type:'button',class:'button button-small','data-action':'rename'});
-      rename.disabled=blocked||running||!available;rename.onclick=()=>onRename?.(path);
+      const rename = translated('button', '名前を変更…', {
+        type: 'button', class: 'button button-small', 'data-action': 'rename', 'aria-haspopup': 'dialog',
+      });
+      rename.disabled = blocked || running || !available;
+      rename.addEventListener('click', () => onRename?.(path));
       actions.append(open,zip,rename,remove);
       if (!available) {
         const retry = translated('button', '再確認', { type: 'button', class: 'button button-small', 'data-action': 'refresh' });

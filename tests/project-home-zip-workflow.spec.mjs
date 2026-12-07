@@ -203,6 +203,9 @@ for (const language of ['en', 'ja']) test.describe(`${language} project ZIP on H
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await capture(page, testInfo, `project-home-zip-${language}-narrow.png`);
     await page.keyboard.press('Escape'); await expect(button).toBeFocused();
-    await page.keyboard.press('Tab'); await expect(card(page, previous).locator('[data-action="delete"]')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(card(page, previous).locator('[data-action="rename"]')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(card(page, previous).locator('[data-action="delete"]')).toBeFocused();
   });
 });

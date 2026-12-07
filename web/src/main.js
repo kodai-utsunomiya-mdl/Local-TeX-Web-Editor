@@ -396,16 +396,22 @@ function adoptProjectName(project) {
 async function renameProject(path) {
   if (!path || state.operation || state.closed) return;
   const {renameProjectDialog}=await import('./manuscript-actions.js');
+  let focusPath = path;
   await renameProjectDialog(path,async name=>{
     setOperation('renaming-project');
     try {
       syncDrafts();persistSession();await sessionStore.flush();
       const result=await api('/api/project/rename',{method:'POST',body:{path,name},timeout:0});
+      focusPath = result.root;
       adoptProjectName(result.state.project);
       await applyMeta(result.state,false);
       try { localStorage.setItem('local-tex-editor-project-rename',JSON.stringify([result.oldRoot,result.root,Date.now()])); } catch {}
     } finally { setOperation(''); }
   });
+  if (state.homeVisible) {
+    const card = [...document.querySelectorAll('.project-home-card')].find(item => item.dataset.projectPath === focusPath);
+    card?.querySelector('[data-action="rename"]')?.focus();
+  }
 }
 
 function applyProjectStatuses(meta, sequence = ++state.statusRequestSequence) {
