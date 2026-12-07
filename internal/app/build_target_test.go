@@ -132,7 +132,7 @@ func TestSuccessfulDocumentAndItsSyncTeXRemainAvailableAfterAnotherFails(t *test
 			t.Fatal(err)
 		}
 		sources := snapshotSourceRevisions(root)
-		sync, err := a.cacheSyncTeX(root, root, original, pdf, id, t.TempDir(), sources)
+		sync, err := a.cacheSyncTeX(root, root, original, pdf, id, t.TempDir(), sources, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -311,7 +311,7 @@ func TestNestedBuildRecordsUseCompilerWorkingDirectory(t *testing.T) {
 	}
 	revisions := map[string]string{"main.tex": "a", "first/main.tex": "b", main: "c", "shared/note.md": "d"}
 	writeTestFile(t, filepath.Join(out, "custom.fls"), []byte("INPUT ./main.tex\nINPUT ../shared/note.md\n"))
-	_, markdown := sourcesForPDF(root, work, main, pdf, revisions)
+	_, markdown, _ := sourcesForPDF(root, work, main, pdf, revisions)
 	if !markdown["shared/note.md"] {
 		t.Fatal(markdown)
 	}

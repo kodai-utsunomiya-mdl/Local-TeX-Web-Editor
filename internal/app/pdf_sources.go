@@ -54,30 +54,33 @@ func markdownInputSet(paths []string) map[string]bool {
 	return inputs
 }
 
-func sourcesForPDF(root, workDir, main, pdf string, sources map[string]string) (map[string]string, map[string]bool) {
+func sourcesForPDF(root, workDir, main, pdf string, sources map[string]string) (map[string]string, map[string]bool, map[string]bool) {
 	stem := strings.TrimSuffix(pdf, filepath.Ext(pdf))
 	recorded := recorderSources(root, workDir, stem+".fls", sources)
 	if !recorded[main] {
-		return sources, nil
-	}
-	// latexmk also records inputs to custom conversion rules. Include their
-	// Markdown files even if TeX opened only the resulting .tex file.
-	if data, err := readBytes(stem + ".fdb_latexmk"); err == nil {
-		resolve := newSyncSourceResolver(root, workDir, sources, nil, platform.EncodeFileName)
-		for _, line := range strings.Split(string(data), "\n") {
-			for _, value := range fdbValues(line) {
-				if isMarkdownSource(value) {
-					if path := resolve(value); path != "" {
-						recorded[path] = true
-					}
-				}
-			}
-		}
+		return sources, nil, recorded
 	}
 	inputs := make(map[string]bool)
 	for path := range recorded {
 		if isMarkdownSource(path) {
 			inputs[path] = true
+		}
+	}
+	// latexmk also records inputs to custom conversion rules. Include their
+	// Markdown files even if TeX opened only the resulting .tex file.
+	if data, err := readBytes(stem + ".fdb_latexmk"); err == nil {
+		var resolve func(string) string
+		for _, line := range strings.Split(string(data), "\n") {
+			for _, value := range fdbValues(line) {
+				if isMarkdownSource(value) {
+					if resolve == nil {
+						resolve = newSyncSourceResolver(root, workDir, sources, nil, platform.EncodeFileName)
+					}
+					if path := resolve(value); path != "" {
+						inputs[path] = true
+					}
+				}
+			}
 		}
 	}
 	filtered := make(map[string]string, len(sources))
@@ -86,7 +89,7 @@ func sourcesForPDF(root, workDir, main, pdf string, sources map[string]string) (
 			filtered[path] = revision
 		}
 	}
-	return filtered, inputs
+	return filtered, inputs, recorded
 }
 
 // The caller holds a.mu. Markdown saved during compilation is checked against

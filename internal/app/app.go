@@ -35,6 +35,7 @@ type Options struct {
 }
 
 type App struct {
+	compileSources        sourceRevisionCache // accessed only by the active compilation
 	settingsMu            sync.RWMutex
 	settingsResetPending  bool
 	folderPickerRequests  int

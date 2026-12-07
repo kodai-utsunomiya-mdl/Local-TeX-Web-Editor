@@ -59,7 +59,7 @@ func finishCompiledPDFForTest(t *testing.T, a *App, root, main, name string, inp
 			delete(sources, path)
 		}
 	}
-	sync, err := a.cacheSyncTeX(root, root, found, pdf, id, t.TempDir(), sources)
+	sync, err := a.cacheSyncTeX(root, root, found, pdf, id, t.TempDir(), sources, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

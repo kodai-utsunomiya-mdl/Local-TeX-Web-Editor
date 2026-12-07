@@ -247,32 +247,7 @@ func syncSourceChanged(version *synctexVersion, source synctexInput) bool {
 	return err != nil || revision(data) != source.Revision
 }
 
-func snapshotSourceRevisions(root string) map[string]string {
-	result := make(map[string]string)
-	files, err := listProjectFiles(root)
-	if err != nil {
-		return result
-	}
-	remaining := int64(128 << 20)
-	for _, file := range files {
-		if file.Kind != "text" || file.Size > maxTextSize || file.Size > remaining {
-			continue
-		}
-		_, path, err := projectFilePath(root, file.Path, false)
-		if err != nil {
-			continue
-		}
-		data, err := readBytes(path)
-		if err != nil {
-			continue
-		}
-		remaining -= int64(len(data))
-		result[file.Path] = revision(data)
-	}
-	return result
-}
-
-func (a *App) cacheSyncTeX(root, workDir, originalPDF, cachedPDF, id, bin string, revisions map[string]string) (*synctexVersion, error) {
+func (a *App) cacheSyncTeX(root, workDir, originalPDF, cachedPDF, id, bin string, revisions map[string]string, recorded map[string]bool) (*synctexVersion, error) {
 	a.cacheMu.Lock()
 	defer a.cacheMu.Unlock()
 	stem := strings.TrimSuffix(originalPDF, filepath.Ext(originalPDF))
@@ -323,8 +298,8 @@ func (a *App) cacheSyncTeX(root, workDir, originalPDF, cachedPDF, id, bin string
 	}
 	temp := out.Name()
 	defer os.Remove(temp)
-	compressed := gzip.NewWriter(out)
-	inputs, copyErr := normalizeSyncTeX(reader, compressed, root, workDir, revisions, recorderSources(root, workDir, stem+".fls", revisions))
+	compressed, _ := gzip.NewWriterLevel(out, gzip.BestSpeed)
+	inputs, copyErr := normalizeSyncTeX(reader, compressed, root, workDir, revisions, recorded)
 	if err := compressed.Close(); copyErr == nil {
 		copyErr = err
 	}
@@ -353,6 +328,7 @@ func normalizeSyncTeX(in io.Reader, out io.Writer, root, workDir string, revisio
 	scanner := bufio.NewScanner(limited)
 	scanner.Buffer(make([]byte, 64<<10), 1<<20)
 	inputs := []synctexInput{}
+	writer := bufio.NewWriterSize(out, 64<<10)
 	resolve := newSyncSourceResolver(root, workDir, revisions, recorded, platform.EncodeFileName)
 	seen := make(map[int]string)
 	read, sinceAnchor := 0, 0
@@ -400,11 +376,13 @@ func normalizeSyncTeX(in io.Reader, out io.Writer, root, workDir string, revisio
 			line = "!" + strconv.Itoa(sinceAnchor)
 			sinceAnchor = 0
 		}
-		n, err := io.WriteString(out, line+"\n")
-		if err != nil {
+		if _, err := writer.WriteString(line); err != nil {
 			return nil, err
 		}
-		sinceAnchor += n
+		if err := writer.WriteByte(10); err != nil {
+			return nil, err
+		}
+		sinceAnchor += len(line) + 1
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, messages.Errorf("SyncTeX データを読めません: %w", err)
@@ -414,6 +392,9 @@ func normalizeSyncTeX(in io.Reader, out io.Writer, root, workDir string, revisio
 	}
 	if !header || !content || !postamble || len(inputs) == 0 {
 		return nil, messages.Errorf("SyncTeX の原稿情報がありません．コンパイルし直してください．")
+	}
+	if err := writer.Flush(); err != nil {
+		return nil, err
 	}
 	return inputs, nil
 }
@@ -429,11 +410,16 @@ func recorderSources(root, workDir, path string, revisions map[string]string) ma
 func resolveRecorderSources(root, workDir string, data []byte, revisions map[string]string, encode func(string) []byte) map[string]bool {
 	resolve := newSyncSourceResolver(root, workDir, revisions, nil, encode)
 	result := make(map[string]bool)
+	seen := make(map[string]bool)
 	for _, line := range bytes.Split(data, []byte("\n")) {
 		if !bytes.HasPrefix(line, []byte("INPUT ")) {
 			continue
 		}
 		name := string(bytes.TrimSuffix(line[6:], []byte("\r")))
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
 		if path := resolve(name); path != "" {
 			result[path] = true
 		}

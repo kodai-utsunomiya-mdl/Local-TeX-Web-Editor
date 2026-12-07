@@ -278,7 +278,7 @@ func TestPDFAndSyncTeXCacheRestoresTogetherAndExpiresTogether(t *testing.T) {
 			t.Fatal(err)
 		}
 		sources := snapshotSourceRevisions(root)
-		sync, err := a.cacheSyncTeX(root, root, originalPDF, pdf, id, t.TempDir(), sources)
+		sync, err := a.cacheSyncTeX(root, root, originalPDF, pdf, id, t.TempDir(), sources, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -377,7 +377,7 @@ func TestSyncTeXWithRealTeXAndUnicodePaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	version, err := a.cacheSyncTeX(root, root, originalPDF, pdf, id, filepath.Dir(synctex), sources)
+	version, err := a.cacheSyncTeX(root, root, originalPDF, pdf, id, filepath.Dir(synctex), sources, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

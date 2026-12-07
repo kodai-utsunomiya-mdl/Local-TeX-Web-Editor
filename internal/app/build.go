@@ -330,7 +330,7 @@ func (a *App) compile(run *buildRun, project Project, texBin string) {
 		return
 	}
 	defer release()
-	sources := snapshotSourceRevisions(project.Root)
+	sources := a.compileSources.snapshot(project.Root, project.Main)
 	run.sources = sources
 	workDir, outputDirectory, args, err := latexmkInvocation(project, outputDirectory)
 	if err != nil {
@@ -366,8 +366,9 @@ func (a *App) compile(run *buildRun, project Project, texBin string) {
 		return
 	}
 	a.appendMessage(run, "\n[PDF] %s\n", pdfSource)
-	run.sources, run.markdownInputs = sourcesForPDF(project.Root, workDir, project.Main, pdfSource, sources)
-	run.synctex, err = a.cacheSyncTeX(project.Root, workDir, pdfSource, pdf, run.result.ID, bin, sources)
+	var recorded map[string]bool
+	run.sources, run.markdownInputs, recorded = sourcesForPDF(project.Root, workDir, project.Main, pdfSource, sources)
+	run.synctex, err = a.cacheSyncTeX(project.Root, workDir, pdfSource, pdf, run.result.ID, bin, sources, recorded)
 	if err != nil {
 		a.appendMessage(run, "[SyncTeX] 原稿と PDF の位置を照合できません: %v\n", err)
 	} else {
