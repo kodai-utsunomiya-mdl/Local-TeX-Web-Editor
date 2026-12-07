@@ -99,12 +99,10 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ```text
 Version 0.1.24
 
-- Click an error or warning with a source location in the expanded compilation log to return to the affected line. A failed build opens the log at its normal height.
-- Hover or focus a PDF link to read a cited work, equation, theorem, figure, table or section in place. The preview can read bibliography entries from the PDF when the BibTeX database is outside the project.
-- Open independent projects in separate browser tabs. Rename the project folder from Home or by clicking its name at the top left of the editor.
-- Review affected TeX and Markdown paths before moving a file or folder, and select the documents to update.
-- Export the main manuscript and its inputs as a submission ZIP. Options include removing ordinary TeX comments, including listed personal TeX packages and compiling a freshly extracted copy.
-- Pending drafts and editing positions retry after a connection interruption. Offline retries back off, draft patches use less temporary memory and large project listings reuse their revision between scans. PDF styles can recover after an interrupted download.
+• Hover over a PDF reference to check a citation, equation or figure without leaving the page.
+• Work on different projects in separate browser tabs. Rename a project from Home or the editor.
+• Review links when moving files. Export a manuscript with its figures and bibliography and test the ZIP before sending it.
+• Click an error in the expanded log to edit the affected line. If the app disconnects, pending drafts and editing positions are saved once it reconnects.
 ```
 
 ## 日本語の掲載内容
@@ -166,12 +164,10 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ```text
 バージョン 0.1.24
 
-- 拡大したコンパイルログでファイル名と行番号のあるエラーや警告を押すと，原稿の該当行が表示されます．コンパイルエラーが出た直後は通常の高さで表示します．
-- PDF の文献，数式，定理，図表や節へのリンクにポインターを合わせると，参照先をその場で読めます．文献データベースがプロジェクトの外にある場合も，PDF の参考文献欄を使えます．
-- 「開く」から別のプロジェクトを新しいブラウザタブで開けます．ホームの最近のプロジェクトと編集画面左上の名前から，プロジェクトフォルダーの名前を変更できます．
-- ファイルやフォルダーの移動前に，TeX と Markdown の参照の変更箇所を確認し，更新する原稿を選べます．
-- ZIP メニューから，選んだメイン原稿と必要なファイルを提出用に書き出せます．通常の TeX コメントの除去，個別に導入した TeX ファイルの同梱，展開先での試し組版を選べます．
-- 接続が戻ると，保存を待っていた草稿と編集位置を再送します．切断中の通信回数，草稿の差分作成と大きなプロジェクトを開いている間の処理を減らしました．PDF の表示に必要なスタイルの読み込みが途切れた場合も，再取得できます．
+・PDF の参照リンクにカーソルを合わせると，ページを移動せずに文献や数式，図表を確認できます．
+・別のプロジェクトを新しいタブで開けます．ホームと編集画面のどちらからもプロジェクト名を変更できます．
+・ファイルを移動するときにリンクの変更箇所を確認できます．提出時には原稿と図・参考文献をまとめ，ZIP を展開して組版を試せます．
+・拡大したログで行番号を押すと原稿の該当箇所に移ります．接続が途切れたときは，接続が戻ると草稿と編集位置を再度保存します．
 ```
 
 ## Images and captions

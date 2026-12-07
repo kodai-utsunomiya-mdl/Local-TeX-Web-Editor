@@ -110,7 +110,8 @@ async function captureProjectZIP() {
     await setInterfaceLanguage(language);
     await button.click();
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveCount(3);
+    await expect(menu.getByRole('menuitem')).toHaveCount(4);
+    await expect(menu.locator('[data-action="manuscript"]')).toBeEnabled();
     await page.screenshot({ path: path.join(output, `project-zip-menu-${language}.png`) });
     await menu.locator('[data-action="import"]').click();
     await expect(dialog).toBeVisible();
