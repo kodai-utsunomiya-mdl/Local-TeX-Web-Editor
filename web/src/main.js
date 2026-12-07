@@ -326,8 +326,10 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
       if (error.status === 401 || error.status === 403) setConnected(false);
       throw error;
     }
+    if (error.name === 'AbortError') {
+      throw new APIError(t('応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．'), 408);
+    }
     setConnected(false);
-    if (error.name === 'AbortError') throw new APIError(t("PC 上のアプリから応答がありません．処理が続いている場合は，少し待ってから再接続してください．"));
     throw new APIError(t("PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．"));
   } finally { if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
@@ -2775,6 +2777,10 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
   }
   if (error) {
     const item = key.startsWith('drafts:') ? t("草稿") : key.startsWith('session:') ? t("編集位置") : t("設定");
+    if (error.status === 408 && state.connected) {
+      if (key.startsWith('drafts:')) $('draft-status').textContent = t('草稿の保存を再試行中…');
+      return;
+    }
     if (error.status === 0) {
       showError(new APIError(t('PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．')));
       return;

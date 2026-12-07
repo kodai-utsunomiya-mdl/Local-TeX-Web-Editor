@@ -39,6 +39,8 @@ export const english = {
   '操作を取り消しました．': 'The operation was cancelled.',
   'PC 上のアプリから応答がありません．処理が続いている場合は，少し待ってから再接続してください．': 'The local app is not responding. If it is still working, wait a moment and reconnect.',
   'PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．': 'The local app is disconnected. This tab will resume saving drafts and editing positions when the connection returns.',
+  '応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．': 'The request timed out. Allow the current operation to finish, then try again.',
+  '草稿の保存を再試行中…': 'Retrying draft save…',
   'PC 上のアプリに接続できません．{value0}': 'Could not connect to the local app. {value0}',
   '再接続': 'Reconnect',
   'アプリが {value0} に更新されました．「新しい版で開く」から画面を読み込み直せます．': 'The app has been updated to {value0}. Choose “Open the new version” to reload this page.',

@@ -258,7 +258,7 @@ export class SessionStore {
     catch (error) {
       if (this.stopped || this.isPaused(key) || this.records.get(key) !== record) return;
       if (!this.unloading) {
-        if (error.status === 0 && !record.conflict) {
+        if ((error.status === 0 || error.status === 408) && !record.conflict) {
           const firstFailure = !record.retryDelay;
           record.retryDelay = Math.min(30000, (record.retryDelay || 500) * 2);
           this.scheduleWrite(key, record, record.retryDelay);
