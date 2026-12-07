@@ -177,6 +177,9 @@ export function validateMetadata(input, appVersion) {
       releaseNotes: text(listing.releaseNotes, `${language} release notes`, 1500, { empty: true }),
       screenshots,
     };
+    if (listing.shortDescription !== undefined) {
+      result.listings[language].shortDescription = text(listing.shortDescription, 'Short description', 1000);
+    }
     if (listing.icon !== undefined) {
       requireValue(object(listing.icon) && safeName(listing.icon.fileName) && listing.icon.fileName.endsWith('.png'),
         'invalid-metadata', 'The Store icon must use a PNG file name.');
@@ -283,6 +286,7 @@ export function buildSubmissionPayload(draft, prepared) {
     const oldListing = result.listings[language];
     requireValue(object(oldListing?.baseListing), 'missing-listing-language', `The published app must already have a ${language} listing.`);
     const update = prepared.metadata.listings[language];
+    if (update.shortDescription !== undefined) oldListing.baseListing.shortDescription = update.shortDescription;
     oldListing.baseListing.description = update.description;
     oldListing.baseListing.features = [...update.features];
     oldListing.baseListing.releaseNotes = update.releaseNotes;

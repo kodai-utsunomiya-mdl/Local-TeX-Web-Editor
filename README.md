@@ -12,7 +12,7 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 Download v0.1.24 using the ZIP buttons above. Microsoft Store manages updates for the Store edition.
 
-Edit TeX, Markdown, and plain text in your browser on Windows or macOS. The app is **completely free**, with all features included and no in-app purchases, paid upgrades, subscriptions, or trial expiry. Launching the app opens a `localhost` page in your default browser, with the editor and PDF preview in the same window.
+Write LaTeX papers on your computer and proofread the PDF beside the source. For notes, edit Markdown with tables and equations as they will appear on the page. The app runs on Windows and macOS. All features are free, with no account required.
 
 ![Local TeX Web Editor showing a TeX document and its PDF in dark mode](docs/screenshots/editor-tex-dark.png)
 

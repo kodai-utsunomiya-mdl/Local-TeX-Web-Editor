@@ -45,39 +45,19 @@ For MSIX submissions, Microsoft provides Store signing after review. This route 
 ### Short description
 
 ```text
-Completely free TeX, Markdown and text editor. Set up TeX from the app, compile locally without an app time limit, and preview PDFs in your browser.
+Write papers in LaTeX and notes in Markdown. Compile on your own PC with no time limit, and proofread the PDF beside your source. Free, with no account required.
 ```
 
 ### Description
 
 ```text
-Local TeX Web Editor is a completely free editor for TeX, Markdown and plain text on your Windows PC. All features are included, with no in-app purchases, paid upgrades, subscriptions or trial expiry. No account is required.
+Open a folder on your computer to turn your usual browser into a writing workspace. Write a paper or report, compile it, and read the PDF beside the manuscript. Your source, figures and bibliography stay in your own folders.
 
-A small Go executable works with a tab in your existing browser. The download includes no separate browser engine, and TeX completion, compilation and PDF preview work without installing editor extensions. You can use it for Markdown notes, documentation and text files before installing TeX.
+When proofreading, double-click a passage in the PDF to edit the corresponding line. Hover over a citation or equation number to check the reference without losing your place. If compilation stops, read the suggested fix and follow the line number back to the source.
 
-Compile with the TeX on your PC, with no compilation time limit set by the app. Choose Set up TeX… to install TinyTeX from the app, or select an existing TeX Live. When setup finishes, the app automatically selects the new environment so you can create a sample and compile it.
+Continue an existing project with TeX Live, or install TeX from the app and create your first PDF from a template. English and Japanese templates are included. Compilation runs on your computer, so long papers can finish without an app-imposed time limit.
 
-Review the download source, packages and destination, then choose Download and install. Setup provides pdfLaTeX, upLaTeX, XeLaTeX, LuaLaTeX, latexmk, SyncTeX, Japanese fonts, bibliography tools and common mathematics and drawing packages. It runs in your user folder and selects TeX after setup succeeds. Setup and package downloads require internet access; allow about 250 MB of downloads and 2 GB of free space during initial setup.
-
-Manage TeX lists packages in the selected installation, including existing TeX Live and TinyTeX. Search the list, add packages after review, and check the proposed changes and dependencies before removing packages. Starting an entire environment's removal inside the app has a separate confirmation with its actual folder, contents and exact name. An installation shared with other applications can also affect their compilation. The Store edition opens the official TeX management tool or Windows app settings when administrator permission is required. Project documents stay in their project folders.
-
-Complete TeX commands, environments, citations and labels. Tab moves between inserted fields; Ctrl + Space opens suggestions. Fold source sections and environments, and expand or collapse the outline.
-
-PDF tools include continuous scrolling, search, zoom and SyncTeX navigation. Back and Forward return to earlier positions, including after PDF links. Dark PDF view changes screen colors; saved PDFs keep their original colors. Zoom buttons and Download stay visible in narrow previews; PDF actions includes Save as… and the remaining controls.
-
-Search and replace across the project, compare local edit history, inspect citation and reference uses, and edit two source documents. Select multiple changes from a recorded version and restore them together, or select unneeded versions and confirm their deletion. Tabs and their order reopen with your project. Filter compilation errors and warnings.
-
-Paste images, create or paste tables, and start from built-in or custom templates. Markdown opens in visual editing for headings, text, tables, tasks, and equations. Use pinch or Ctrl + wheel to change its text size; visual and source editing share the chosen size and remember it next time. Switch to source notation, show or hide the preview, and synchronize source and preview scrolling. Create linked Markdown pages, save Markdown as PDF using browser printing, or extract PDF text to TXT.
-
-Manage project files from the context menu and copy multiple files from your computer. Download a file using the browser's settings, or choose Save as… to select its destination and name in the Windows save dialog. Files being edited use the current text, including unsaved changes. Create copies of files or folders from their saved contents while continuing to edit the originals. Sort by name or date, drag entries into a manual order, or drop onto a folder to move them. New files can start empty or use one previewed text file from a built-in or custom template. Each TeX document's latest successful PDF appears in the file list with its output name and TeX path; open it, download it, save it to a chosen folder, or copy it into the project. Delete a compiled result after reviewing its document and file count. This clears that document's cached previews and compilation files; source documents and PDFs saved or copied as ordinary files stay in place. Compile again to recreate the result.
-
-Import a project ZIP from Home, choose its destination and name, and open it as a new project. In the editor or beside a recent project on Home, open ZIP and choose Download project as ZIP, or Save project ZIP as… to select the destination. Exporting the current project saves its edited documents first. Other recent projects use the files saved in their folders, and you can continue editing the current project after export. Source, bibliography, images, fonts and relative folders can travel together to Overleaf; app caches and compilation intermediates are omitted.
-
-Edit Python, JavaScript and other program files. Home checks current and recent folders and explains missing locations; remove an entry while leaving its files and drafts in place. Open documents without unsaved edits load external changes. Documents being edited offer a comparison; a deleted file's text and draft stay available for review. The TeX logo opens Home with current and recent projects. Review a project's contents and enter its name before deleting it. Close all tabs together. The local app keeps running while the browser tab sleeps; use Quit to stop it. Start at login is enabled by default, so restored browser tabs can reconnect after a PC restart. Turn it on or off in Settings > Start at login.
-
-Start in Dark mode from the first launch, or select Light or System in Appearance settings. Preview English or Japanese immediately in Settings, adjust panes and appearance, and use autosave and local drafts. Documents, history and templates stay on your PC.
-
-Requires an x64 PC with Windows 10 build 19041 or later, or Windows 11, and current Edge or Chrome. Use in-app TeX setup or select TeX Live with the packages your documents need. Open source under the MIT license.
+For notes and documentation, edit Markdown with headings, tables and equations shown as you write. When a manuscript is ready to share, export its source, figures and bibliography as a submission ZIP and test the extracted copy before sending it. You can also open projects exported from Overleaf. All features are free and no account is required.
 ```
 
 ### Product features
@@ -85,26 +65,12 @@ Requires an x64 PC with Windows 10 build 19041 or later, or Windows 11, and curr
 Enter each line as one feature, without adding a bullet character to the Store field.
 
 ```text
-All features are free, with no in-app purchases, paid upgrades, subscriptions or trial expiry
-A small Go app works with your existing browser, with no separate browser engine to install
-Set up and automatically select TinyTeX, or use existing TeX Live, and compile locally with no app time limit
-Read PDFs with continuous scrolling, search, zoom and Back/Forward; open or delete each TeX document's saved previews
-Move between corresponding source and PDF positions with SyncTeX
-Edit rendered Markdown, resize its text with pinch or Ctrl + wheel, and switch to source with synchronized preview scrolling
-Search project text, review replacements, and include unsaved edits
-Select several history changes to restore, or review and delete unneeded versions
-Find citation and reference definitions and uses, and preview key renames
-Use two source editors and restore open tabs and their order
-Filter compilation errors and warnings by category
-Import images, paste tables, or create and edit a new table
-Import or download project ZIPs for Overleaf, or create projects and files from templates
-Create a Markdown page and insert a relative link to it
-Print Markdown to PDF and extract PDF text to a TXT file
-Edit plain text, Python and other code; copy files and folders, sort by name or date, and drag to arrange or move
-Use autosave and local drafts, and resume after the browser tab sleeps
-Preview English or Japanese, and choose colors and the editor font
-Complete TeX commands and environments, fold source, and browse the outline
-Manage packages in app-installed or existing TeX, review removal, and open official tools for shared installations
+Search across chapters and replace just the matches you select
+Find every use of a citation key or label and review changes before renaming it
+Edit two source files side by side and open another project in its own browser tab
+Compare revisions and restore selected passages from edit history
+Insert images or paste a table copied from a spreadsheet
+Review and update links in selected documents when moving a file or folder
 ```
 
 ### Search terms
@@ -146,47 +112,19 @@ Version 0.1.24
 ### 短い説明
 
 ```text
-TeX，Markdown，テキストを編集できる完全無料のアプリです．TeX もアプリから導入でき，コンパイル時間の制限を気にせず PC で原稿を組版し，ブラウザで PDF を確認できます．
+LaTeX と Markdown で論文やノートを書ける無料のエディタです．手元の PC で時間制限なく組版し，原稿と PDF を並べて推敲できます．
 ```
 
 ### 説明
 
 ```text
-Local TeX Web Editor は，Windows PC にある TeX，Markdown，テキストの原稿を編集する完全無料のアプリです．アプリ内購入，有料アップグレード，サブスクリプション，試用期限はなく，すべての機能を使えます．アカウント登録も不要です．
+手元の原稿フォルダーを開くと，普段のブラウザが執筆画面になります．論文やレポートを書いてコンパイルすると，原稿の隣に PDF が表示されます．日本語の文書にも対応しています．原稿や図は自分の PC に保存され，アカウント登録は不要です．
 
-Go の小さな実行ファイルと普段のブラウザのタブで動作します．配布ファイルに専用のブラウザエンジンを含めず，TeX の補完，コンパイル，PDF の表示も追加の拡張機能を入れずに使える軽量な構成です．TeX を導入する前から，Markdown のメモや説明文，テキストファイルの編集にも使えます．
+長い論文を推敲するときは，PDF の直したい箇所をダブルクリックすると原稿の該当行に戻れます．文中の引用や式番号にカーソルを合わせれば，読んでいるページのまま文献や式を確認できます．コンパイルでエラーが出たときは，対処の案内を読み，行番号から原稿を開いて修正できます．
 
-コンパイルには PC の TeX を使い，アプリによるコンパイル時間の上限はありません．「TeX をセットアップ…」から TinyTeX を導入するか，既存の TeX Live を選んで使えます．導入が完了すると環境が自動で選ばれ，サンプルの作成とコンパイルへ進めます．
+既存の TeX Live を使って，これまでの原稿の続きを書けます．初めて LaTeX を使う方は，アプリから TeX を導入し，日本語のテンプレートで最初の PDF を作れます．組版は自分の PC で実行するため，長い原稿にもアプリによるコンパイル時間の上限はありません．
 
-取得元，パッケージ，導入先を確認し，「ダウンロードしてインストール」を選ぶと，pdfLaTeX，upLaTeX，XeLaTeX，LuaLaTeX，latexmk，SyncTeX，日本語フォント，文献処理と数式・図の基本的なパッケージを導入します．自分のユーザーフォルダーへ導入し，成功後は新しい TeX を選択します．導入や追加パッケージの取得にはインターネット接続を使います．初期構成のダウンロードは約 250 MB，作業中の空き容量は約 2 GB が目安です．
-
-「TeX を管理」では，既存の TeX Live と TinyTeX を含め，選択中の環境のパッケージを一覧で確認できます．一覧の検索，内容を確認した上での追加，削除予定と依存関係を確認した上での削除を行えます．アプリ内で環境全体の削除を開始する場合には別の確認画面があり，実際の保存先，中身，正確なフォルダー名を確認します．他のアプリと共用する環境への変更は，そのアプリのコンパイルにも影響します．管理者権限が必要な場合，Store 版では公式の TeX 管理ツールや Windows のアプリ設定を開きます．原稿はプロジェクトのフォルダーに保存します．
-
-TeX のコマンド，環境，引用キー，相互参照の候補を表示します．環境は対応する終了コマンドまで挿入でき，Tab で次の入力箇所へ進めます．長い文献の題名や著者は候補一覧の横または下で読めます．設定で補完や候補の自動表示をオフにできます．原稿のセクションや環境，Markdown の見出しも折りたためます．アウトラインの縦線で階層を確認し，矢印で下位の見出しを開閉できます．
-
-PDF は連続スクロール，文字の検索・選択，拡大・縮小に対応します．PDF の文章をダブルクリックすると原稿へ，原稿を Ctrl + クリックすると PDF の対応箇所へ移動します．「戻る」「進む」で，PDF 内の参照リンクを開く前の位置にも戻れます．「PDF を暗く表示」で画面上の配色を変更でき，保存する PDF は元の色です．狭い表示欄でも +/− と「ダウンロード」は常に表示します．「PDF の操作」から「名前を付けて保存…」を選ぶと，保存先とファイル名を指定できます．
-
-未保存の編集も含めてプロジェクト全体を検索し，変更内容を確認して選んだ箇所を置換できます．引用キーやラベルの定義・使用箇所を確認し，名前の変更も事前に確認できます．二つの原稿を並べて編集でき，次回はタブと順番，配置を読み戻します．コンパイルのエラーと警告は種類で絞れます．
-
-編集履歴から以前の版と比較し，複数の箇所を選んでまとめて原稿へ戻せます．不要な版も複数選択し，確認画面から削除できます．「編集の操作 → 編集履歴を開く → 履歴の設定」で，初期値の 30 日・合計 50 MiB を変更したり，記録を停止したりできます．自動保存と草稿も使えます．
-
-PNG・JPEG・PDF を 8 MiB まで取り込み，表計算ソフトからコピーした表や，行数と列数から作った表を挿入できます．標準のテンプレートからプロジェクトを作成し，自分の原稿や画像をテンプレートへ追加できます．Markdown は表示された見出し，本文，表，タスク，数式を直接編集する画面で開きます．ピンチや Ctrl + ホイールで文字サイズを変えられ，ソース編集と共通のサイズを次回の起動にも使います．ソースの記法を編集する表示や，プレビューの表示・非表示にも切り替えられます．ソースとプレビューでは両方向のスクロール同期を使えます．
-
-新しい Markdown ページを作り，現在の文書にリンクを挿入できます．Markdown はブラウザの印刷画面から PDF に保存でき，PDF の文字はページ順に取り出して TXT に保存できます．
-
-ファイル一覧の右クリックで作成，コピー，名前の変更，削除，パスのコピーを行えます．「ダウンロード」はブラウザの設定に従ってコピーを保存し，「名前を付けて保存…」は Windows の保存画面で保存先と名前を選べます．編集中のファイルでは，未保存の変更を含む現在の本文を使います．ファイルやフォルダーのコピーには保存済みの内容を使い，元の原稿を引き続き編集できます．コンピューターから複数のファイルを選んで追加する操作もあります．名前順・日時順・手動の順序を選べ，ドラッグで並び替え，フォルダーの中央へのドロップで移動できます．新規ファイルは空で作るか，標準・ユーザーのテンプレートからテキストファイルを 1 個選び，内容を確認して作れます．
-
-各 TeX 文書の最新のコンパイル成功結果を，実際の PDF 名と TeX のパス付きで一覧に表示します．プレビューへ開く，ダウンロードする，名前を付けて保存する，プロジェクトへコピーする操作を選べます．右クリックの「削除…」では，文書とファイルの件数を確認して，その文書の表示用キャッシュとコンパイルの出力・補助ファイルを削除できます．原稿と，通常のファイルとして保存・コピーした PDF はそのまま残り，再コンパイルで結果を作り直せます．
-
-ホームからプロジェクトの ZIP を読み込み，保存先と名前を選んで新しいプロジェクトとして開けます．編集画面の上部や，ホームの最近開いた各プロジェクトにある「ZIP」から，「プロジェクトを ZIP でダウンロード」または「ZIP にして名前を付けて保存…」を選べます．編集中のプロジェクトは原稿を保存してから ZIP を作り，別のプロジェクトはそのフォルダーに保存済みのファイルを書き出します．書き出した後も現在のプロジェクトで編集を続けられます．原稿，参考文献，画像，フォント，元のフォルダー構成をまとめて Overleaf へ持ち込めます．アプリのキャッシュやコンパイルの中間ファイルは除きます．
-
-TeX のロゴからホームへ移り，現在と最近使ったプロジェクトを管理できます．フォルダーの状態を読み直し，見つからない場合は案内を表示します．一覧から外しても原稿と草稿は残ります．未保存の編集がない原稿には外部で変更された本文を読み込み，編集中の場合は内容を比較できます．外部で削除されたファイルも本文と草稿を残して確認できます．プロジェクトの削除には，中身の確認と名前の入力が必要です．Python，JavaScript などのプログラムも編集でき，すべてのタブをまとめて閉じる操作もあります．ブラウザのタブが休止してもアプリは動作を続け，終了ボタンで終了します．ログイン時の起動は初期状態で有効です．ログイン後にバックグラウンドで起動し，PC の再起動後も復元したブラウザのタブから再接続できます．「設定 → ログイン時の起動」からオン・オフを切り替えられます．
-
-初回起動からダークモードを使い，外観の設定でライトやシステムに合わせるモードも選べます．英語・日本語は選択直後に表示を切り替えられ，配色，フォント，各欄の大きさを選べます．原稿，設定，草稿，履歴，テンプレートは PC に保存します．
-
-必要な環境は Windows 10 build 19041 以降または Windows 11 の x64 PC と，現在の Edge または Chrome です．アプリから TeX を導入するか，原稿で使うパッケージを含む既存の TeX Live を選びます．
-
-ソースコードは MIT ライセンスで公開しています．
+Markdown では，見出しや表，数式の仕上がりを見ながらノートを編集できます．提出や共有の際には，選んだ原稿と必要な図・参考文献を ZIP にまとめ，展開したコピーが組版できることを確認してから渡せます．Overleaf から書き出したプロジェクトも ZIP のまま読み込めます．すべての機能を無料で使えます．
 ```
 
 ### 製品の機能
@@ -194,26 +132,12 @@ TeX のロゴからホームへ移り，現在と最近使ったプロジェク�
 各行を 1 件の機能として入力する．Store の入力欄には箇条書きの記号を付けない．
 
 ```text
-アプリ内購入，有料アップグレード，サブスクリプション，試用期限のない完全無料のアプリ
-小さな Go のアプリと既存のブラウザで動作し，専用のブラウザエンジンの導入は不要
-アプリから TeX を導入して自動選択するか，既存の TeX を使い，時間制限なしで PC の原稿をコンパイル
-PDF を連続スクロール・検索・拡大し，移動前の位置へ戻り，文書ごとの結果を一覧から開く・削除
-SyncTeX による原稿と PDF の対応位置への相互移動
-Markdown を直接編集し，文字サイズを変え，ソースとプレビューのスクロールを同期
-未保存の内容も含めてプロジェクト全体を検索し，選んだ箇所を置換
-履歴から複数の箇所をまとめて復元し，不要な版は選んで確認して削除
-引用と相互参照の定義・使用箇所を確認し，名前の変更を事前に確認
-原稿を二つ並べ，開いていたタブと並び順を復元
-コンパイルのエラーと警告を種類で絞り込み
-画像の取り込み，コピーした表の挿入，新しい表の作成と編集
-ZIP でプロジェクトを読み込み・保存して Overleaf とやり取りし，テンプレートからも原稿を作成
-Markdown のページを作成し，現在の文書へ相対リンクを挿入
-Markdown を PDF に保存し，PDF の文字を TXT として保存
-テキストやコードを編集し，ファイルやフォルダーをコピー・並べ替え・ドラッグで移動
-自動保存と草稿を使い，ブラウザのタブが休止した後も作業を再開
-日本語・英語を選択直後に確認し，配色と原稿のフォントを選択
-TeX のコマンドと環境を補完し，原稿を折りたたんでアウトラインを確認
-アプリから導入した TeX と既存の TeX のパッケージを管理し，削除の確認や共用環境の公式ツールを開く
+章をまたいで語句を検索し，変更箇所を選んで置換
+引用キーやラベルの定義と使用箇所を確認し，まとめて改名
+原稿を左右に並べて編集し，別のプロジェクトはブラウザの別タブで開く
+編集履歴を見比べ，戻したい箇所を選んで復元
+図を取り込み，表計算ソフトからコピーした表を挿入
+ファイルの移動時に参照元のパスを確認し，選んだ原稿のリンクを更新
 ```
 
 ### 検索語
@@ -256,8 +180,8 @@ Use the **1600 × 1000** PNG screenshots captured from the installed MSIX by `sc
 
 | Image | English caption | 日本語の説明 |
 | --- | --- | --- |
-| `editor-tex-dark.png` | Edit TeX source and read the compiled PDF side by side in dark mode. | ダークモードで TeX の原稿とコンパイルした PDF を並べて表示． |
-| `editor-markdown-light.png` | Edit rendered Markdown directly in light mode, with headings, equations, task checkboxes and a table. | ライトモードで Markdown の本文を直接編集する画面．見出し，数式，チェック項目，表を表示． |
+| `editor-tex-dark.png` | Proofread the typeset paper alongside the LaTeX source. | LaTeX の原稿と組版した PDF を見比べながら論文を推敲． |
+| `editor-markdown-light.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し，数式，表の仕上がりを見ながら Markdown のノートを編集． |
 | `editor-tex-management.png` | See the selected TeX installation and search installed packages before adding or removing them. | 選択中の TeX の保存先と導入済みのパッケージを確認し，検索して追加・削除へ進める管理画面． |
 | `tex-setup-home.png` | Open TeX setup from Home. | ホームから TeX のセットアップを開く． |
 | `tex-setup-plan.png` | Review the tools and packages included in TeX setup. | 導入するプログラムとパッケージを確認する． |

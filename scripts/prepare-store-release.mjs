@@ -86,7 +86,8 @@ export function createStoreMetadata(document, releaseBody, appVersion, commit, r
   };
   assert.equal(notes['en-us'].split('\n')[0], `Version ${appVersion}`, 'The English Store release notes belong to another version.');
   assert.equal(notes['ja-jp'].split('\n')[0], `バージョン ${appVersion}`, 'The Japanese Store release notes belong to another version.');
-  const listing = (language, content, descriptionHeading, featuresHeading) => ({
+  const listing = (language, content, shortHeading, descriptionHeading, featuresHeading) => ({
+    shortDescription: textBlock(content, shortHeading),
     description: textBlock(content, descriptionHeading),
     features: textBlock(content, featuresHeading).split('\n').map((line) => line.trim()).filter(Boolean),
     releaseNotes: notes[language],
@@ -99,8 +100,8 @@ export function createStoreMetadata(document, releaseBody, appVersion, commit, r
     targetPublishMode: 'Immediate',
     notesForCertification: `Local TeX Web Editor ${appVersion} is a free Windows desktop app with a local browser interface. No account is required. The package and its screenshots come from the successful installed-MSIX tests. Review instructions and the explanation for runFullTrust: https://github.com/${repository}/blob/${commit}/docs/microsoft-store-listing.md#reviewer-notes\n\nSample project: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/downloads/store-review-sample.zip`,
     listings: {
-      'en-us': listing('en-us', english, 'Description', 'Product features'),
-      'ja-jp': listing('ja-jp', japanese, '説明', '製品の機能'),
+      'en-us': listing('en-us', english, 'Short description', 'Description', 'Product features'),
+      'ja-jp': listing('ja-jp', japanese, '短い説明', '説明', '製品の機能'),
     },
   };
 }

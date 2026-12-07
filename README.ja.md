@@ -12,7 +12,7 @@
 
 上のボタンから v0.1.24 の ZIP をダウンロードできる．Store 版は Microsoft Store から更新できる．
 
-Windows と macOS のブラウザで TeX，Markdown，テキストの原稿を編集する **完全無料** のアプリ．アプリ内購入，有料アップグレード，サブスクリプション，試用期限はなく，すべての機能を使える．起動時には既定のブラウザで `localhost` の画面が開き，原稿と PDF を同じウィンドウで確認できる．
+LaTeX の論文やレポートを手元の PC で組版し，原稿と PDF を並べて推敲できる．Markdown では数式や表を含むノートを直接編集できる．Windows と macOS に対応し，アカウント登録は不要．すべての機能を無料で使える．
 
 ![ダークモードで TeX の原稿と PDF を並べて表示した Local TeX Web Editor](docs/screenshots/editor-tex-dark.png)
 

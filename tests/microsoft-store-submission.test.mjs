@@ -61,7 +61,7 @@ png(data['icon'], 300, 300)`, {
   await fs.writeFile(path.join(packageDir, 'msix-package.json'), JSON.stringify(info));
   await fs.writeFile(path.join(listingDir, 'screenshot-source.json'), JSON.stringify({ source: 'installed-msix', files: ['editor.png'] }));
   const listings = Object.fromEntries(['en-us', 'ja-jp'].map(language => [language, {
-    description: `${language} description`, features: ['Edit TeX and Markdown'], releaseNotes: 'Version 0.1.15',
+    description: `${language} description`, shortDescription: language + ' brief introduction', features: ['Edit TeX and Markdown'], releaseNotes: 'Version 0.1.15',
     screenshots: [{ fileName: 'editor.png', description: 'Editing a project' }], icon: { fileName: 'store-logo-300.png' },
   }]));
   const metadata = { productId: PRODUCT_ID, appVersion: info.appVersion, targetPublishMode: 'Immediate',
@@ -207,6 +207,9 @@ test('submission updates desktop screenshots and icons while carrying forward th
   assert.deepEqual(payload.listings['fr-fr'], draft.listings['fr-fr']);
   assert.deepEqual(payload.listings['en-us'].platformOverrides, draft.listings['en-us'].platformOverrides);
   assert.equal(payload.listings['en-us'].baseListing.title, 'Local TeX Web Editor');
+  for (const language of ['en-us', 'ja-jp']) {
+    assert.equal(payload.listings[language].baseListing.shortDescription, language + ' brief introduction');
+  }
   const images = payload.listings['en-us'].baseListing.images;
   assert.equal(images.find(image => image.id === '201').fileStatus, 'PendingDelete');
   assert.equal(images.find(image => image.id === '202').fileStatus, 'PendingDelete');

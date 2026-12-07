@@ -23,10 +23,12 @@ test('the Store listing uses the prepared short release notes and all installed-
   assert.equal(result.appVersion, appVersion);
   assert.deepEqual(Object.keys(result.listings), ['en-us', 'ja-jp']);
   for (const listing of Object.values(result.listings)) {
-    assert.ok(listing.description.length > 1000);
+    assert.ok(listing.description.length > 0 && listing.description.length <= 10000);
+    assert.ok(listing.shortDescription.length > 0 && listing.shortDescription.length <= 1000);
+    assert.notEqual(listing.shortDescription, listing.description);
     assert.ok(listing.releaseNotes.length <= 1500);
     assert.ok(listing.releaseNotes.includes(appVersion));
-    assert.equal(listing.features.length, 20);
+    assert.ok(listing.features.length > 0 && listing.features.length <= 20);
     assert.equal(listing.screenshots.length, 8);
     assert.equal(listing.screenshots[1].fileName, 'editor-markdown-light.png');
     assert.deepEqual(listing.icon, { fileName: 'store-logo-300.png' });

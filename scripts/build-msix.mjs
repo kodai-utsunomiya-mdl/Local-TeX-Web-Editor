@@ -114,7 +114,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   <Properties>
     <DisplayName>Local TeX Web Editor</DisplayName>
     <PublisherDisplayName>${xml(identity.publisherDisplayName)}</PublisherDisplayName>
-    <Description>Edit TeX and Markdown in your browser with your local TeX Live installation.</Description>
+    <Description>Write LaTeX papers and Markdown notes on your PC, with a PDF preview beside your source.</Description>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
   <Dependencies>
@@ -126,7 +126,7 @@ const manifest = `<?xml version="1.0" encoding="utf-8"?>
   </Resources>
   <Applications>
     <Application Id="App" Executable="local-tex-web-editor.exe" uap10:RuntimeBehavior="packagedClassicApp" uap10:TrustLevel="mediumIL">
-      <uap:VisualElements DisplayName="Local TeX Web Editor" Description="Edit TeX and Markdown with a local TeX installation."
+      <uap:VisualElements DisplayName="Local TeX Web Editor" Description="Write LaTeX papers and Markdown notes, and preview your PDF."
                           Square150x150Logo="Assets\\Square150x150Logo.png" Square44x44Logo="Assets\\Square44x44Logo.png" BackgroundColor="transparent" />
       <Extensions>
         <uap:Extension Category="windows.protocol" Executable="local-tex-web-editor.exe" EntryPoint="Windows.FullTrustApplication">
