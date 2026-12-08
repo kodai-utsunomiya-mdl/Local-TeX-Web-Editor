@@ -105,7 +105,7 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     });
     expect(afterCancel).toEqual({ dialogOpen: false, nextFileDisabled: false });
     await page.getByTestId('file-notes/readme.md').focus(); await page.keyboard.press('Shift+F10');
-    await expect(menu(page)).toBeVisible(); await expect(menu(page).locator('[data-action="newFile"]')).toBeFocused();
+    await expect(menu(page)).toBeVisible(); await expect(menu(page).locator('[data-action="rename"]')).toBeFocused();
     await page.keyboard.press('End'); await expect(menu(page).locator('[data-action="remove"]')).toBeFocused();
     await page.screenshot({ path: testInfo.outputPath('file-context-menu-keyboard.png') });
     await page.keyboard.press('Escape'); await expect(menu(page)).not.toBeVisible();
