@@ -105,14 +105,18 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const homeStatus = element('p', { id: 'tex-setup-home-status' });
   const homeNote = element('p', { class: 'field-help' });
   const homeOpen = translated('button', 'TeX を新しくインストール…', { id: 'home-tex-setup', type: 'button', class: 'button' });
-  const homeManage = translated('button', 'TeX を管理…', { id: 'home-tex-management', type: 'button', class: 'button' });
-  const homeActions = element('div', { class: 'tex-setup-home-actions' });
+  const change = translated('button','変更…',{id:'home-tex-change',type:'button',class:'button button-small','aria-controls':'home-tex-choices','aria-expanded':'false','data-i18n-aria-label':'使用する TeX を変更','aria-label':t('使用する TeX を変更')});
+  const statusRow = element('div',{class:'tex-home-location'});
+  statusRow.append(homeStatus,change);
+  let changing = false, lastLocation;
+  change.onclick=()=>{changing=!changing;render();if(changing)useExisting.focus();};
+  const homeActions = element('div', { id:'home-tex-choices', class:'tex-setup-home-actions' });
   const useExisting = translated('button','インストール済みの TeX を使う…',{id:'home-tex-existing',type:'button',class:'button'});
   useExisting.addEventListener('click',()=>onSelectExisting());
   const installationGuide = translated('a','TeX Live の導入手順',{class:'button',href:'https://www.tug.org/texlive/quickinstall.html',target:'_blank',rel:'noreferrer'});
-  homeActions.append(useExisting, homeOpen, installationGuide, homeManage);
+  homeActions.append(useExisting, homeOpen, installationGuide);
   const homeTools = element('div',{id:'home-tex-tools',class:'home-tex-tools'});
-  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, homeStatus, homeNote, homeActions, homeTools); }
+  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, statusRow, homeNote, homeActions, homeTools); }
 
   let session;
   let view = 'review';
@@ -269,10 +273,18 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       home.hidden = !snapshot;
       const location = current.directory || current.bin || meta.texBin || meta.latexmk;
       const detected = !!(current.directory || meta.latexmk || meta.texPackages?.programs?.some(p=>p.available));
+      if (lastLocation !== location) { changing=false; lastLocation=location; }
+      change.hidden=!detected || working;
+      change.disabled=locked;
+      change.setAttribute('aria-expanded',String(changing));
+      homeActions.hidden=detected && !changing && !working;
+      useExisting.hidden=working;
+      useExisting.dataset.i18n=detected?'別の TeX 環境を選ぶ…':'インストール済みの TeX を使う…';
+      useExisting.textContent=t(useExisting.dataset.i18n);
       homeStatus.textContent = working || ['failed', 'cancelled'].includes(snapshot?.status) ? describeStatus()
-        : detected ? t('使用する TeX: {path}',{path:location || meta.texPackages?.bin || ''}) : t('TeX 環境が選択されていません。');
+        : detected ? t('使用中の TeX: {path}',{path:location || meta.texPackages?.bin || ''}) : t('TeX を自動検出できませんでした。');
       homeNote.textContent = t(detected
-        ? '別の TeX 環境への切り替えや、不足するパッケージの追加ができます。'
+        ? '現在の環境から切り替える場合は、使用する TeX を選んでください。'
         : 'TeX Live や MacTeX がある場合はその環境を選んでください。これから使う場合は TinyTeX をインストールできます。');
       if (detected && meta.synctex === '' && meta.latexmk) {
         homeNote.textContent=t('SyncTeX が見つかりません。PDF は表示できますが、原稿と PDF の対応箇所へ移動できません。');
@@ -285,8 +297,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       homeOpen.hidden = !working && snapshot?.supported === false;
       installationGuide.hidden = !homeOpen.hidden || detected;
       if (!detected && snapshot?.supported === false) homeNote.textContent=t('インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。');
-      homeManage.hidden = !detected;
-      homeManage.disabled = locked || working || session.checking;
+      homeNote.hidden = detected && meta.latexmk && meta.synctex && !changing;
       homeTools.hidden = !detected;
 
     }
@@ -417,7 +428,6 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   });
   sample.addEventListener('click', () => { if (!sample.disabled) { ui.close(); onCreateSample(); } });
   homeOpen.addEventListener('click', () => { void open({ reason: 'home', progress: session.busy }); });
-  homeManage.addEventListener('click', () => { if (!homeManage.disabled) onManage(); });
   const openProgress = () => { void open({ reason: 'status', progress: true }); };
   indicator?.addEventListener('click', openProgress);
   ui.dialog.addEventListener('close', () => {

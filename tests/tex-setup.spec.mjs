@@ -23,10 +23,14 @@ test.beforeAll(async () => {
       texPackages: { repository: 'https://mirror.ctan.org/systems/texlive/tlnet/', shell: 'posix', commandPrefix: '', programs: [
         { name: 'latexmk', available: false, packages: ['latexmk'] }, { name: 'pdflatex', available: false }, { name: 'synctex', available: false, packages: ['synctex'] } ] } };
     window.setSnapshot = value => { server = { ...server, ...value }; localStorage.setItem('setup', JSON.stringify(server)); };
-    window.renderHelper = () => renderTeXPackagesHelp(document.getElementById('package-helper'), meta.texPackages, {
+    window.renderHelper = () => { const options = {
       directory:teXEnvironment(server).directory, canInstall: teXEnvironment(server).canInstallPackages, canSetup: server.supported, managerApplication: teXEnvironment(server).managerApplication,
       busy: setup?.busy, onInstall: values => setup.open({ reason: 'packages', operation: 'packages', ...values }),
-      onSetup: () => setup.open({ reason: 'settings' }), onOpenManager: () => managerOpened++ });
+      onSetup: () => setup.open({ reason: 'settings' }), onOpenManager: () => managerOpened++, onManage:()=>managementOpened++ };
+      renderTeXPackagesHelp(document.getElementById('package-helper'),meta.texPackages,options);
+      const host=document.getElementById('home-tex-tools');
+      if (host) renderTeXPackagesHelp(host,meta.texPackages,{...options,home:true});
+    };
     const api = async (endpoint, options = {}) => {
       requests.push({ endpoint, method: options.method || 'GET', body: options.body, projectRoot: options.projectRoot });
       if (endpoint === '/api/tex/packages/lookup?file=algorithmic.sty') return {directory:'/managed/TeX',revision:'db1',environment:{managed:true,canInstallPackages:true,directory:'/managed/TeX'},candidates:[{name:'algorithms',installed:false}]};
@@ -252,13 +256,15 @@ test('最後の処理がパッケージ追加でも，新規導入では固定�
   });
   await expect(page.locator('#tex-setup-home')).toBeVisible();
   await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
-  await expect(page.locator('#home-tex-management')).toHaveText('TeX を管理…');
+  await page.locator('#home-tex-tools summary').click();
+  await expect(page.locator('#home-tex-management')).toHaveText('インストール済みパッケージを管理…');
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
   expect(await page.evaluate(() => managementOpened)).toBe(1);
   await page.evaluate(() => setLanguage('en'));
   await expect(page.locator('#home-tex-setup')).toHaveText('Install a new TeX environment…');
-  await expect(page.locator('#home-tex-management')).toHaveText('Manage TeX…');
+  await expect(page.locator('#home-tex-management')).toHaveText('Manage installed packages…');
+  await page.locator('#home-tex-change').click();
   await page.locator('#home-tex-setup').click();
   await expect(page.locator('#tex-setup-source')).toHaveAttribute('href', /TinyTeX-1-windows-v2026\.11\.exe$/);
   await expect(page.locator('#tex-setup-package-list > li')).toHaveText(['latexmk', 'synctex', 'collection-langjapanese']);

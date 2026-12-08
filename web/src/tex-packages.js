@@ -70,11 +70,20 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
   const selection = home && renderMissingSelection({language,rows,excluded,target:directory || info?.bin || '',busy,
     loading:!!collection?.loading,canInstall,element,openManager:managerApplication && onOpenManager,
     install:(packages,repairPackages)=>onInstall({packages,repairPackages,submitToDirectory:directory})});
-  function mount() { container.replaceChildren(...(selection ? [selection] : []),details); }
+  function mount() {
+    if (home && onManage) {
+      const manage=element('button',language==='ja'?'インストール済みパッケージを管理…':'Manage installed packages…','button');
+      manage.dataset.i18n='インストール済みパッケージを管理…';
+      manage.id='home-tex-management'; manage.type='button';manage.disabled=busy;
+      manage.onclick=()=>onManage();
+      const actions=element('div',undefined,'tex-package-actions');actions.append(manage);details.append(actions);
+    }
+    container.replaceChildren(...(selection ? [selection] : []),details);
+  }
   const details = element('details', undefined, 'tex-packages');
   details.dataset.testid = prefix + 'tex-packages';
   details.open = saved.open || false;
-  const title = home ? (language === 'ja' ? 'ツールの導入状況・パッケージ名での追加' : 'Tool status and installation by package name') : text.title;
+  const title = home ? (language === 'ja' ? 'ツール一覧とパッケージ管理' : 'Tool list and package management') : text.title;
   details.append(element('summary', title), element('p', text.intro));
   const guide = element('a', text.docs);
   guide.href = text.docsURL;
@@ -111,7 +120,7 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
   }
   if (!canInstall || !onInstall) {
     const canOpenManager = !!managerApplication && !!onOpenManager;
-    const canCheck = !environmentKnown && !!info?.manager && !!onManage;
+    const canCheck = !environmentKnown && !!info?.manager && !!onManage && !home;
     details.append(element('p', canOpenManager ? text.external : canCheck ? text.check : info?.manager ? text.unsupported : text.unavailable));
     const actions = element('div', undefined, 'tex-package-actions');
     if (canOpenManager) {

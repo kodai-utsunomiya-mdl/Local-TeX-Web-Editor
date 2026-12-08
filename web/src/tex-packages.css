@@ -20,7 +20,7 @@
 @media (max-width: 520px) { .tex-package-programs { grid-template-columns: 1fr; } }
 
 .tex-package-program-name { min-width:0; }
-.tex-package-program-name small { display:block; color:var(--muted); font-size:11px; }
+.tex-package-program-name small { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
 .tex-package-programs { row-gap:10px; }
 .tex-package-presets { margin-block:14px 8px; }
 
@@ -29,5 +29,5 @@
 .tex-missing-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:10px 20px; margin:12px 0; }
 .tex-missing-choice { display:flex; align-items:start; gap:8px; cursor:pointer; }
 .tex-missing-choice input { flex:none; margin:3px 0 0; }
-.tex-missing-choice small { display:block; color:var(--muted); font-size:11px; }
+.tex-missing-choice small { display:block; margin-top:4px; color:var(--muted); font-size:11px; }
 .tex-missing-selection > button { margin-top:10px; }

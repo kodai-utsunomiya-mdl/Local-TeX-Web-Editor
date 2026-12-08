@@ -182,9 +182,10 @@ try {
         await expect(first).toBeHidden();
       }
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-      await expect(page.locator('#home-tex-setup')).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('#home-tex-existing')).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: path.join(output, 'tex-setup-home.png') });
+      if (await page.locator('#home-tex-change').isVisible()) await page.locator('#home-tex-change').click();
+      await expect(page.locator('#home-tex-setup')).toBeVisible();
+      await expect(page.locator('#home-tex-existing')).toBeVisible();
       await page.locator('#home-tex-setup').click();
       await expect(page.locator('#tex-setup-review')).toBeVisible();
       await expect(page.locator('#tex-setup-start')).toBeEnabled();
@@ -205,6 +206,7 @@ try {
       await page.locator('#tex-setup-close').click();
     },
     async start() {
+      if (!await page.locator('#home-tex-setup').isVisible()) await page.locator('#home-tex-change').click();
       await page.locator('#home-tex-setup').click();
       await expect(page.locator('#tex-setup-recheck')).toBeEnabled({ timeout: 20000 });
       // The browser may have observed the cancellation while the API check ran.

@@ -28,7 +28,7 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 
 ## First document
 
-On first launch, the app checks your existing TeX environment and preselects missing components by purpose. Choose **Install selected components**. If TeX is missing, choose **Install a new TeX environment…** for TinyTeX. You can choose **Start editing** and return from **Shortcut and TeX settings…** (Windows) or **TeX settings…** (Mac and Linux) on Home.
+On first launch, the app checks your existing TeX environment and preselects missing components by purpose. Choose **Install selected components**. Use **Change…** beside the path to switch installations or expand **Tool list and package management** to manage packages. If TeX is missing, choose **Install a new TeX environment…** for TinyTeX. You can choose **Start editing** and return from **Shortcut and TeX settings…** (Windows) or **TeX settings…** (Mac and Linux) on Home.
 
 1. Start the app and choose **Open project folder** on Home. Select the file you want to edit. For a new note, choose **Create from a template → Markdown notes**.
 2. For LaTeX, [install TeX](#set-up-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.

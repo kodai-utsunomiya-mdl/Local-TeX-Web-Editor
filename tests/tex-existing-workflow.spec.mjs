@@ -9,7 +9,8 @@ test('Home selects an existing partial TeX installation without changing the pro
   await mkdir(bin,{recursive:true});
   await writeFile(path.join(bin,process.platform==='win32'?'pdflatex.exe':'pdflatex'),'test tool',{mode:0o755});
   await page.goto(session.url+'#token='+encodeURIComponent(session.token));
-  await expect(page.locator('#home-tex-setup')).toBeVisible();
+  await expect(page.locator('#tex-setup-home')).toBeVisible();
+  if (await page.locator('#home-tex-change').isVisible()) await page.locator('#home-tex-change').click();
   await page.locator('#home-tex-existing').click();
   const dialog=page.locator('#existing-tex-dialog');
   await dialog.locator('input').fill(path.join(session.temp,'absent'));

@@ -34,6 +34,9 @@ for (const existing of [true,false]) {
     await expect(initial.locator('#initial-pin')).toBeChecked();
     if(existing){
       await expect(initial.locator('#tex-setup-home > .field-help')).toContainText('原稿と PDF の対応箇所へ移動できません');
+      await expect(initial.locator('#home-tex-existing')).toBeHidden();
+      await expect(initial.locator('#home-tex-setup')).toBeHidden();
+      await expect(initial.locator('#home-tex-change')).toBeVisible();
       const selected=initial.locator('.tex-missing-selection');
       await expect(selected).toBeVisible();
       await expect(selected.locator('input:checked')).toHaveCount(3);

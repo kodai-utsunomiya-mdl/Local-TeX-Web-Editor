@@ -125,6 +125,7 @@ test('導入を背景で進めながら Markdown の編集と保存を続け，�
   await page.locator('#go-home').click();
   await expect(page.locator('#tex-setup-home')).toBeVisible();
   await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
+  await page.locator('#home-tex-tools summary').click();
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
   await expect(page.locator('#tex-management-dialog')).toBeVisible();

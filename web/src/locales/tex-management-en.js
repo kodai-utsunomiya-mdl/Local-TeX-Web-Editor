@@ -22,6 +22,7 @@ export const texManagementEnglish = {
   'TeX の管理に必要': 'Required for TeX management',
   'TeX の管理に必要なパッケージは，この画面から削除できません．': 'Packages required to manage TeX cannot be removed from this screen.',
   'TeX の環境を確認しています…': 'Checking the TeX environment…',
+  'インストール済みパッケージを管理…':'Manage installed packages…',
   '再インストール': 'Reinstall',
   'パッケージを追加': 'Add packages',
   '追加する内容を確認…': 'Review packages to add…',
