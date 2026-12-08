@@ -139,25 +139,33 @@ func (config *configuration) rememberProject(root string) {
 	config.RecentProjects = recent
 }
 
-func (a *App) openProjectLocked(rawPath string) error {
+func projectFolder(rawPath string) (string, error) {
 	rawPath = strings.TrimSpace(rawPath)
 	if !filepath.IsAbs(rawPath) {
-		return fail(http.StatusBadRequest, "フォルダーの絶対パスを入力してください．")
+		return "", fail(http.StatusBadRequest, "フォルダーの絶対パスを入力してください．")
 	}
 	root, err := filepath.EvalSymlinks(filepath.Clean(rawPath))
 	if err != nil {
-		return messages.Errorf("原稿フォルダーを開けません: %w", err)
+		return "", messages.Errorf("原稿フォルダーを開けません: %w", err)
 	}
 	root, err = filepath.Abs(root)
 	if err != nil {
-		return err
+		return "", err
 	}
 	info, err := os.Stat(root)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if !info.IsDir() {
-		return fail(http.StatusBadRequest, "ファイルが選ばれています．原稿を含むフォルダーを選んでください．")
+		return "", fail(http.StatusBadRequest, "ファイルが選ばれています．原稿を含むフォルダーを選んでください．")
+	}
+	return root, nil
+}
+
+func (a *App) openProjectLocked(rawPath string) error {
+	root, err := projectFolder(rawPath)
+	if err != nil {
+		return err
 	}
 	files, directories, directoryModifiedAt, err := listProjectEntries(root)
 	if err != nil {

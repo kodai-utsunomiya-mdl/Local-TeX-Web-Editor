@@ -3,7 +3,7 @@ export const projectHomeEnglish = {
   'ホームでプロジェクトを管理': 'Home: manage projects',
   '削除…': 'Delete…',
   'プロジェクトを削除': 'Delete project',
-  '編集中のプロジェクト': 'Current project',
+  'このタブで最後に開いたプロジェクト': 'Last opened in this tab',
   '編集に戻る': 'Return to editing',
   '「{name}」の ZIP を保存': 'Export “{name}” as ZIP',
   '未保存の変更を保存して，ZIP にまとめます．': 'Save unsaved changes and include them in the ZIP.',

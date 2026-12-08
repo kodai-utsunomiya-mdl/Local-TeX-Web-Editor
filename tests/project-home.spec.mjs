@@ -104,7 +104,7 @@ test('現在のプロジェクトを先頭に置き，重複なく開く操作�
   await openHome(page);
   await expect(page.locator('.project-home-card')).toHaveCount(12);
   await expect(page.locator('.project-home-card').first()).toHaveAttribute('data-project-path', currentPath);
-  await expect(currentCard(page).locator('.project-home-current')).toHaveText('編集中のプロジェクト');
+  await expect(currentCard(page).locator('.project-home-current')).toHaveText('このタブで最後に開いたプロジェクト');
   await expect(currentCard(page).locator('[data-action="delete"]')).toHaveText('削除…');
   await currentCard(page).locator('[data-action="resume"]').click();
   expect(await page.evaluate(() => resumes)).toBe(1);
@@ -230,7 +230,7 @@ test('一覧と未保存の原稿・草稿を確認し，名前とチェック�
   await expect(confirm).toBeDisabled();
   await page.locator('#project-delete-name').fill('current project'); await expect(confirm).toBeDisabled();
   await page.locator('#project-delete-acknowledge').check(); await expect(confirm).toBeEnabled();
-  await page.locator('#project-delete-name').fill('Current project'); await expect(confirm).toBeDisabled();
+  await page.locator('#project-delete-name').fill('Last opened in this tab'); await expect(confirm).toBeDisabled();
   await page.locator('#project-delete-name').fill('current project '); await expect(confirm).toBeDisabled();
   await page.locator('#project-delete-name').fill('current project');
   await page.locator('#project-delete-name').press('Enter');

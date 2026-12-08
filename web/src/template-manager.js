@@ -14,7 +14,7 @@ function eligibleFiles(project) {
   });
 }
 
-export function createTemplateManager({ api, getProject, saveAll, openProject, getPreviewPDF = () => null, onError = () => {} }) {
+export function createTemplateManager({ api, getProject, getRecentProjects = () => [], saveAll, openProject, getPreviewPDF = () => null, onError = () => {} }) {
   const ui = createImportDialog('template-dialog', 'テンプレート');
   ui.dialog.classList.add('template-dialog');
   let templates = [], selected = '', deleteReady = false, picker = null, captureRoot = '';
@@ -82,7 +82,13 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   const fileActions = element('div', { class: 'template-actions' }); fileActions.append(selectAll, selectNone);
   const capture = translated('button', '保存してテンプレートに追加', { type: 'button', class: 'button', id: 'template-save-current' });
   const fileSearch=labelledInput('template-file-search','ファイル名・パスを検索','input',{type:'search'});
-  captureDetails.append(captureHelp, captureName.group, captureDescription.group, fileSearch.group, fileActions, captureCount, captureFiles, capture);
+  const source = labelledInput('template-source','登録元のプロジェクト','select');
+  const sourceBrowse = translated('button','別のフォルダーを選ぶ…',{type:'button',class:'button',id:'template-source-browse'});
+  const sourceRow = element('div',{class:'template-folder-row'});
+  sourceRow.append(source.input,sourceBrowse); source.group.append(sourceRow);
+  const fields = element('div',{id:'template-capture-fields'});
+  captureDetails.append(source.group,fields);
+  fields.append(captureHelp, captureName.group, captureDescription.group, fileSearch.group, fileActions, captureCount, captureFiles, capture);
   const importSection = element('section', {id:'template-import'});
   const distribution = labelledInput('template-distribution', '配布された ZIP または tar.gz', 'input', {
     type: 'file', accept: '.zip,.tar.gz,.tgz',
@@ -188,7 +194,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     existing.hidden = panel !== catalog || !existingPath;
     ui.clearError();
     ui.body.scrollTop = 0;
-    if (panel === captureDetails) renderChoices();
+    if (panel === captureDetails && captureRoot) renderChoices();
   }
   const snapshots=new Map();
   const pendingImages=new Map();
@@ -288,9 +294,9 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     else index = Math.max(0, Math.min(visible.length - 1, index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1)));
     selected = visible[index]?.id || ''; renderSelection(); list.querySelector('[aria-selected="true"]')?.focus();
   });
-  function renderFiles() {
-    const project = getProject();
-    captureRoot=project?.root || ''; buttons[1].hidden=!project;
+  function renderFiles(project) {
+    captureRoot=project?.root || '';
+    fields.hidden=!project;
     checkedPaths.clear(); candidates=[];captureFiles.replaceChildren();fileSearch.input.value='';limit=150;
     if (!project) return;
     const files = eligibleFiles(project);
@@ -300,6 +306,26 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     captureDescription.input.value='';
     countFiles();
   }
+  let sourceRequest;
+  async function inspectSource(path) {
+    sourceRequest?.abort(); renderFiles(null); ui.clearError();
+    if (!path) return;
+    const controller=sourceRequest=new AbortController();
+    try {
+      const project=await api('/api/templates/source',{method:'POST',body:{path},projectRoot:null,signal:controller.signal,timeout:0});
+      if (controller.signal.aborted) return;
+      renderFiles(project); renderChoices();
+    } catch(error) { if (!controller.signal.aborted) ui.showError(error); }
+  }
+  source.input.onchange=()=>inspectSource(source.input.value);
+  sourceBrowse.onclick=()=>ui.run(async()=>{
+    const result=await api('/api/project/pick',{method:'POST',body:{},projectRoot:null,timeout:0});
+    if (!result.path) return;
+    if (![...source.input.options].some(o=>o.value===result.path)) source.input.add(new Option(result.path,result.path));
+    source.input.value=result.path;
+    await inspectSource(result.path);
+  });
+  ui.dialog.addEventListener('close',()=>sourceRequest?.abort());
   function renderChoices(){
     shown=candidates.filter(path=>matchesChoice(path,fileSearch.input.value));
     const fragment=document.createDocumentFragment();
@@ -364,9 +390,12 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     const paths = selectedPaths();
     if (!paths.length || paths.length > 200) throw new Error(t('登録するファイルを 1〜200 個選んでください．'));
     if (!captureName.input.value.trim()) throw new Error(t('テンプレートの名前を入力してください．'));
-    await saveAll();
-    const item = await api('/api/templates', { method: 'POST', body: { name: captureName.input.value.trim(), description: captureDescription.input.value, paths }, timeout: 30000, projectRoot: captureRoot });
-    const pdf=item.main && getPreviewPDF(); if(pdf)await storeCover(item.id,await drawTemplatePage(pdf));
+    const sourceRoot = captureRoot;
+    if (!sourceRoot) return;
+    const fromHome = !source.group.hidden;
+    if (!fromHome) await saveAll();
+    const item = await api('/api/templates', { method: 'POST', body: { name: captureName.input.value.trim(), description: captureDescription.input.value, paths, ...(fromHome ? {sourceRoot} : {}) }, timeout: 30000, projectRoot: fromHome ? null : sourceRoot });
+    const pdf=!fromHome && item.main && getPreviewPDF(); if(pdf)await storeCover(item.id,await drawTemplatePage(pdf));
     selected = item.id; category.input.value='all';gallerySearch.input.value='';await load(); showPanel(catalog,true);
   });
   update.onclick = () => ui.run(async () => {
@@ -383,7 +412,19 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   };
   async function open() {
     offerExisting('');
-    category.input.value='all';gallerySearch.input.value=''; renderFiles(); userDetails.open = false; showPanel(catalog); ui.open();
+    const project=getProject();
+    sourceRequest?.abort();
+    source.group.hidden=!!project;
+    const tabKey=project?'現在のプロジェクトから追加':'プロジェクトを選んで追加';
+    buttons[1].dataset.i18n=tabKey;buttons[1].textContent=t(tabKey);
+    source.input.replaceChildren(new Option(t('プロジェクトを選択'), ''));
+    for (const recent of getRecentProjects()) {
+      const path=typeof recent==='string'?recent:recent.path || recent.root;
+      if (path) source.input.add(new Option(path,path));
+    }
+    const actionKey=project?'保存してテンプレートに追加':'テンプレートに登録';
+    capture.dataset.i18n=actionKey;capture.textContent=t(actionKey);
+    category.input.value='all';gallerySearch.input.value=''; renderFiles(project); userDetails.open = false; showPanel(catalog); ui.open();
     const root = getProject()?.root || '';
     parent.input.value = root ? root.replace(/[\\/][^\\/]+[\\/]?$/, '') : '';
     if (/^[A-Za-z]:$/.test(parent.input.value)) parent.input.value += '\\';

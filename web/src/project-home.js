@@ -78,7 +78,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
       const card = element('article', { class: `project-home-card${isCurrent ? ' current' : ''}${available ? '' : ' unavailable'}`, 'data-project-path': path, 'data-project-status': entry.status });
       const information = element('div', { class: 'project-home-information' });
       const title = element('div', { class: 'project-home-title' }); title.append(element('h3', {}, projectName(path)));
-      if (isCurrent) title.append(translated('span', '編集中のプロジェクト', { class: 'project-home-current' }));
+      if (isCurrent) title.append(translated('span', 'このタブで最後に開いたプロジェクト', { class: 'project-home-current' }));
       information.append(title, element('p', { class: 'project-home-path', dir: 'auto' }, path));
       if (!available) {
         information.append(translated('p', statusLabels[entry.status] || statusLabels.unavailable, { class: 'project-home-status' }), element('p', { class: 'project-home-status-help' }, statusText(entry)));

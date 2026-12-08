@@ -1991,10 +1991,14 @@ function updateSettingsNotice() {
   notice.dataset.dirty = String(dirty);
   notice.textContent = t(dirty ? '未保存の変更があります。' : '編集・コンパイル設定の変更は保存してください。');
 }
+function visibleProject() {
+  return state.homeVisible ? null : state.meta?.project;
+}
+
 async function showSettings() {
   if (state.operation || state.closed) return;
   if (isRunning()) { showError(new Error(t("コンパイルが終了してから設定を変更してください．"))); return; }
-  const project = state.meta?.project;
+  const project = visibleProject();
   const generation = state.projectGeneration;
   const toolsGeneration = state.toolsGeneration;
   const previousTexBin = state.meta?.texBin || '';
@@ -2136,7 +2140,7 @@ async function saveSettings(event) {
   const languageChanged = language !== state.preferences.language;
   const texBin = $('tex-bin').value.trim();
   if (!state.texSetupBusy && texBin !== (state.meta?.texBin || '')) body.texBin = texBin;
-  const project = state.meta?.project;
+  const project = visibleProject();
   if (project && $('main-file').value !== project.main) body.main = $('main-file').value;
   if (project && $('compile-mode').value !== project.mode) body.mode = $('compile-mode').value;
   setOperation('settings'); setDialogBusy($('settings-dialog'), true); $('settings-error').hidden = true;
@@ -3886,7 +3890,9 @@ documentTools = createDocumentTools({
 });
 const openTemplates = openOnDemand(async () => {
   const {createTemplateManager} = await loadFeature('template-manager',()=>import('./template-manager.js'));
-  return createTemplateManager({ api, getPreviewPDF: () => viewer.documentMain === currentCompileTarget() ? viewer.document : null, getProject: () => state.meta?.project, saveAll, openProject: openCreatedProject, onError: showError });
+  return createTemplateManager({ api, getPreviewPDF: () => !state.homeVisible && viewer.documentMain === currentCompileTarget() ? viewer.document : null,
+    getProject: visibleProject,
+    getRecentProjects: () => state.meta?.recentProjects || [], saveAll, openProject: openCreatedProject, onError: showError });
 });
 texSetup = createTeXSetup({
   api, getMeta: () => state.meta, home: $('tex-setup-home'), indicator: $('tex-setup-status'),

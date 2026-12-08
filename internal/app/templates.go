@@ -422,11 +422,36 @@ func (a *App) saveTemplateLocked(item templateContents, replace bool) error {
 	})
 }
 
+// Browsing a template source must not open it, register it in Recents, or
+// replace the build and editor state of any tab.
+func (a *App) templateSourceHandler(w http.ResponseWriter, r *http.Request) {
+	if !requireMethod(w, r, http.MethodPost) {
+		return
+	}
+	var input struct{ Path string }
+	if err := readJSON(w, r, &input); err != nil {
+		writeError(w, err)
+		return
+	}
+	root, err := projectFolder(input.Path)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	files, err := listProjectFiles(root)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, Project{Root: root, Files: files})
+}
+
 func (a *App) templatesHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet, http.MethodPost, http.MethodPatch, http.MethodDelete) {
 		return
 	}
 	var input struct {
+		SourceRoot       string   `json:"sourceRoot"`
 		DocumentLanguage *string  `json:"documentLanguage"`
 		ID               string   `json:"id"`
 		Name             string   `json:"name"`
@@ -503,15 +528,32 @@ func (a *App) templatesHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		item, err = a.readTemplateLocked(input.ID, language)
 	} else {
-		a.mu.Lock()
-		err = a.checkProjectLocked(r.Header.Get("X-Project-Root"))
-		if err == nil && a.project == nil {
-			err = fail(http.StatusBadRequest, "原稿フォルダーを開いてください．")
+		var project Project
+		if input.SourceRoot != "" {
+			project.Root, err = projectFolder(input.SourceRoot)
+			if err == nil {
+				a.mu.Lock()
+				settings := a.config.Projects[project.Root]
+				a.mu.Unlock()
+				project.Main, project.Mode = settings.Main, settings.Mode
+				if !validMode(project.Mode) {
+					project.Mode = defaultCompileMode
+				}
+			}
+		} else {
+			a.mu.Lock()
+			err = a.checkProjectLocked(r.Header.Get("X-Project-Root"))
+			if err == nil && a.project == nil {
+				err = fail(http.StatusBadRequest, "原稿フォルダーを開いてください．")
+			}
+			if err == nil {
+				project = *a.project
+			}
+			a.mu.Unlock()
 		}
 		if err == nil {
-			item, err = captureTemplate(*a.project, input.Paths)
+			item, err = captureTemplate(project, input.Paths)
 		}
-		a.mu.Unlock()
 	}
 	if err == nil {
 		if input.DocumentLanguage != nil {
@@ -566,6 +608,17 @@ func captureTemplate(project Project, selected []string) (templateContents, erro
 	}
 	if _, exists := result.Files[result.Main]; !exists {
 		result.Main = ""
+		for _, file := range files {
+			if body, ok := result.Files[file.Path]; ok && strings.EqualFold(filepath.Ext(file.Path), ".tex") {
+				if result.Main == "" {
+					result.Main = file.Path
+				}
+				if file.Path == "main.tex" || bytes.Contains(body, []byte(`\documentclass`)) {
+					result.Main = file.Path
+					break
+				}
+			}
+		}
 	}
 	result.SourceSample = templateSourceSample(result.Files, result.Main)
 	result.FileCount = len(result.Files)

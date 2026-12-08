@@ -19,3 +19,52 @@ test('open a template destination which already exists outside the recent list',
   expect((await json(session,'/api/state')).project.main).toBe('chapter.tex');
   expect(await readFile(path.join(root,'chapter.tex'),'utf8')).toBe('Original manuscript\n');
 });
+
+test('Home captures only the selected folder and leaves the editor workspace intact', async ({page,session})=>{
+  const other=path.join(session.temp,'Other manuscript');
+  await mkdir(other);
+  await writeFile(path.join(other,'unique.tex'),'\\documentclass{article}\\begin{document}Other\\end{document}');
+  const opened=await json(session,'/api/project/open',{method:'POST',data:{path:other}});
+  await openProject(session);
+  await openEditor(page,session);
+  const before=await json(session,'/api/state');
+  await page.locator('#go-home').click();
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#main-field')).toBeHidden();
+  await expect(page.locator('#mode-field')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#welcome-template').click();
+  await page.locator('#template-capture-tab').click();
+  await expect(page.locator('#template-source')).toHaveValue('');
+  await expect(page.locator('#template-capture-fields')).toBeHidden();
+  await page.locator('#template-source').selectOption(opened.project.root);
+  await expect(page.locator('#template-files input:checked')).toHaveCount(1);
+  await expect(page.locator('#template-files input:checked')).toHaveValue('unique.tex');
+  await page.locator('#template-save-current').click();
+  await expect(page.locator('#template-list [aria-selected=true]')).toContainText('Other manuscript');
+  const after=await json(session,'/api/state');
+  expect(after.project.root).toBe(before.project.root);
+  expect(after.recentProjects).toEqual(before.recentProjects);
+  const selected=(await json(session,'/api/templates')).templates.find(t=>t.name==='Other manuscript');
+  expect(selected.main).toBe('unique.tex');
+  expect(selected.fileCount).toBe(1);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action=resume]').click();
+  await expect(page.getByTestId('editor')).toBeVisible();
+});
+
+test('a fresh Home can register a folder that has never been opened',async({page,session})=>{
+  const other=path.join(session.temp,'Personal notes');
+  await mkdir(other);await writeFile(path.join(other,'notes.md'),'# Notes');
+  await page.route('**/api/project/pick',route=>route.fulfill({json:{path:other}}));
+  await page.goto(session.url+'#token='+encodeURIComponent(session.token));
+  await page.locator('#welcome-template').click();
+  await page.locator('#template-capture-tab').click();
+  await page.locator('#template-source-browse').click();
+  await expect(page.locator('#template-files input:checked')).toHaveValue('notes.md');
+  await page.locator('#template-save-current').click();
+  await expect(page.locator('#template-list [aria-selected=true]')).toContainText('Personal notes');
+  const state=await json(session,'/api/state');
+  expect(state.project).toBeNull();
+  expect(state.recentProjects).not.toContain(other);
+});

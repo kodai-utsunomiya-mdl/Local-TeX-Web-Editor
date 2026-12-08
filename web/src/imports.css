@@ -31,7 +31,7 @@
 .template-card.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
 .template-card .field-help { margin-top: 0; }
 .template-folder-row { display: flex; gap: 8px; min-width: 0; }
-.template-folder-row > input { flex: 1 1 auto; min-width: 0; }
+.template-folder-row > :is(input, select) { flex: 1 1 auto; min-width: 0; }
 .template-folder-row > button { flex: 0 0 auto; }
 .template-section { padding-top: 17px; margin-top: 20px; border-top: 1px solid var(--border); }
 .template-section > summary { font-size: 12px; font-weight: 600; line-height: 1.8; cursor: pointer; }
@@ -45,7 +45,7 @@
   .import-dialog { padding: 20px 17px; }
   .import-columns, .template-list { grid-template-columns: minmax(0, 1fr); }
   .template-folder-row { flex-wrap: wrap; }
-  .template-folder-row > input { flex-basis: 100%; }
+  .template-folder-row > :is(input, select) { flex-basis: 100%; }
   .import-dialog .button { white-space: normal; }
 }
 

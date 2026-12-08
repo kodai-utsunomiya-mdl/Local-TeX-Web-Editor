@@ -11,6 +11,7 @@ const requests = new Map([
   ['/api/project/rename','プロジェクト名を変更しています…'],
   ['/api/project/pick','フォルダーの選択を待っています…'],
   ['/api/templates','テンプレートを読み込んでいます…'],
+  ['/api/templates/source','テンプレートに登録できるファイルを読み込んでいます…'],
   ['/api/templates/create-project','テンプレートから原稿を作成しています…'],
   ['/api/templates/from-zip','テンプレートの配布ファイルを読み込んでいます…'],
   ['/api/templates/files','テンプレートの原稿を読み込んでいます…'],

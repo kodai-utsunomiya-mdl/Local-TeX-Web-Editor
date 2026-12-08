@@ -4,6 +4,8 @@ export const importsEnglish = {
   'このフォルダーを開く':'Open this folder',
   'ソースの見本':'Source preview',
   '会議・ジャーナル':'Conferences and journals','一般の文書':'General documents',
+  'テンプレートに登録できるファイルを読み込んでいます…':'Reading files available for the template…',
+  'プロジェクトを選んで追加':'Add from a project','プロジェクトを選択':'Select a project','登録元のプロジェクト':'Source project','別のフォルダーを選ぶ…':'Browse folders…',
   'テンプレートを使う':'Use a template','現在のプロジェクトから追加':'Add from current project','配布ファイルから追加':'Import publisher files',
   '配布ファイルをテンプレートに追加':'Import a template distribution', '配布された ZIP または tar.gz':'ZIP or tar.gz file',
   '展開済みのフォルダーを選ぶ…':'Choose an extracted folder…','見本を大きく表示':'Enlarge preview',
