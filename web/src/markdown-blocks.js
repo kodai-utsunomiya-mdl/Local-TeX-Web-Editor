@@ -6,7 +6,7 @@ const choices = [
   ['bullet','箇条書き','list'], ['ordered','番号付きリスト','numbered list'],
   ['task','チェックリスト','todo checkbox'], ['quote','引用','blockquote'],
   ['code','コードブロック','code block'], ['math','独立した数式','equation'],
-  ['table','表','table'],
+  ['inlineMath','インライン数式','inline math equation'], ['table','表','table'], ['image','画像を挿入','image picture figure'],
 ];
 
 function blockFor(nodes, command) {
@@ -44,7 +44,7 @@ export function moveMarkdownBlock(state, dispatch, direction) {
 }
 
 let nextList = 0;
-export function blockCommandMenu() {
+export function blockCommandMenu(onImage) {
   let menu, matches=[], selected=0, last='', dismissed='', owner;
   const id = 'markdown-block-options-'+(++nextList);
   function close() {
@@ -54,13 +54,32 @@ export function blockCommandMenu() {
   }
   function query(view) {
     const {$cursor} = view.state.selection;
-    if (!view.editable || view.composing || !$cursor || $cursor.depth!==1 || $cursor.parent.type.name!=='paragraph' ||
-        $cursor.parentOffset!==$cursor.parent.content.size || $cursor.parentOffset>35) return null;
-    return /^\/([^\s/]{0,32})$/.exec($cursor.parent.textContent)?.[1] ?? null;
+    if (!view.editable || view.composing || !$cursor || $cursor.parent.type.name!=='paragraph') return null;
+    const left=$cursor.parent.textBetween(Math.max(0,$cursor.parentOffset-36),$cursor.parentOffset,'','\uFFFC');
+    return /(?:^|\s)\/([^\s/]{0,32})$/.exec(left)?.[1] ?? null;
   }
   function apply(view, command) {
-    if (query(view)===null) { close(); return false; }
-    const {$from}=view.state.selection, pos=$from.before(1);
+    const text=query(view);
+    if (text===null) { close(); return false; }
+    const {$from}=view.state.selection, end=$from.pos, start=end-text.length-1;
+    if (command==='image') {
+      if (!onImage) return false;
+      const original=view.state.doc;
+      close();view.dispatch(view.state.tr.setSelection(TextSelection.create(original,start,end)));
+      onImage(()=>{
+        if (!view.isDestroyed && view.state.doc.eq(original)) {
+          dismissed=last;view.dispatch(view.state.tr.setSelection(TextSelection.create(original,end)));view.focus();
+        }
+      });
+      return true;
+    }
+    if (command==='inlineMath') {
+      const tr=view.state.tr.replaceWith(start,end,view.state.schema.nodes.math_inline.create());
+      close();view.dispatch(tr.setMeta('richUserEvent','input.insert'));view.focus();
+      view.nodeDOM(start)?.querySelector('.rich-math-preview')?.click();
+      return true;
+    }
+    const pos=$from.before(1);
     const block=blockFor(view.state.schema.nodes,command);
     const tr=view.state.tr.replaceWith(pos,$from.after(1),block);
     tr.setSelection(Selection.near(tr.doc.resolve(Math.min(pos+1,tr.doc.content.size))));
@@ -81,7 +100,9 @@ export function blockCommandMenu() {
     if(signature===dismissed){close();return;}
     if(menu && last===signature)return;
     last=signature;
-    matches=choices.filter(([key,label,extra]) => (key+' '+label+' '+t(label)+' '+extra).toLowerCase().includes(text.toLowerCase()));
+    const cursor=view.state.selection.$cursor;
+    const whole=cursor.depth===1 && cursor.parentOffset===cursor.parent.content.size && cursor.parent.textContent==='/'+text;
+    matches=choices.filter(([key,label,extra]) => (whole || key==='inlineMath' || key==='image') && (key!=='image' || onImage) && (key+' '+label+' '+t(label)+' '+extra).toLowerCase().includes(text.toLowerCase()));
     if(!matches.length){ close(); return; }
     const doc=view.dom.ownerDocument;
     if(!menu){
@@ -93,6 +114,7 @@ export function blockCommandMenu() {
     matches.forEach(([key,label],index)=>{
       const button=doc.createElement('button'); button.type='button'; button.tabIndex=-1;
       button.id=id+'-'+index;button.setAttribute('role','option');button.textContent=t(label);
+      if (/^h[1-3]$/.test(key)) button.dataset.headingLevel=key.slice(1);
       button.onpointerdown=event=>event.preventDefault(); button.onclick=()=>apply(view,key); menu.append(button);
     });
     const rect=view.coordsAtPos(view.state.selection.head), win=doc.defaultView;

@@ -226,6 +226,9 @@ func (a *App) commitApplicationUpdate(id string) {
 	if u.install != nil {
 		err = u.install(automatic)
 	} else {
+		if a.options.RecordLifecycle != nil {
+			a.options.RecordLifecycle("applying-update-" + channel)
+		}
 		switch channel {
 		case "windows-zip":
 			err = updater.LaunchInstaller(directory, a.options.ConfigDir, a.options.Version, true)

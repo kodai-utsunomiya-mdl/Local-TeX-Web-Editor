@@ -1,0 +1,55 @@
+import {expect} from '@playwright/test';
+import {access,mkdir,writeFile,readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {test,openEditor,openProject,setAutoSave} from './editor-fixtures.mjs';
+const modifier=process.platform==='darwin'?'Meta':'Control';
+
+test('a removed image can be kept, and a removed page can also be deleted from the project',async({page,session})=>{
+  const folder=path.join(session.project,'figures');await mkdir(folder,{recursive:true});
+  await writeFile(path.join(folder,'chart.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOT8AAAAASUVORK5CYII=','base64'));
+  await writeFile(path.join(session.project,'next.md'),'# Next\n');
+  await writeFile(path.join(session.project,'notes.md'),'![Figure](figures/chart.png)\n\n[Next](next.md)\n');
+  await openProject(session);await openEditor(page,session);await setAutoSave(page,false);
+  await page.getByTestId('file-notes.md').click();
+  await page.locator('#markdown-editor-mode').selectOption('rich');
+  const rich=page.locator('#markdown-rich-primary .ProseMirror');
+  await rich.locator('.rich-image img').click();await rich.locator('.rich-image-remove').click();
+  await expect(page.locator('#removed-reference-file')).toHaveValue('figures/chart.png');
+  await page.locator('#keep-reference-file').click();await access(path.join(folder,'chart.png'));
+  await page.locator('#markdown-editor-mode').selectOption('source');
+  const source=page.getByTestId('editor').locator('.cm-content');
+  await source.click();await page.keyboard.press(modifier+'+a');await page.keyboard.insertText('Remaining text');
+  await expect(page.locator('#removed-reference-file')).toHaveValue('next.md');
+  await page.locator('#delete-reference-file').click(); await expect(page.locator('#file-action-dialog')).toContainText('next.md');
+  await page.locator('#file-action-submit').click();await expect(page.locator('#file-action-dialog')).toBeHidden();
+  await expect(page.getByTestId('file-next.md')).toHaveCount(0);await expect(page.locator('#removed-reference')).toBeHidden();
+  await expect(access(path.join(session.project,'next.md'))).rejects.toThrow();
+  expect(await readFile(path.join(session.project,'notes.md'),'utf8')).toBe('Remaining text');
+});
+
+test('visual Markdown opens without a duplicate preview, and slash insertion preserves surrounding prose',async({page,session})=>{
+  for(const name of ['first.md','second.md']) await writeFile(path.join(session.project,name),'Beginning\n');
+  await openProject(session);await openEditor(page,session);
+  await page.getByTestId('file-first.md').click();await page.locator('#markdown-editor-mode').selectOption('rich');
+  const toggle=page.locator('#toggle-preview');await expect(toggle).toHaveAttribute('aria-pressed','false');
+  await toggle.click();await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await page.getByTestId('file-second.md').click();await expect(toggle).toHaveAttribute('aria-pressed','false');
+  const rich=page.locator('#markdown-rich-primary .ProseMirror');
+  await rich.click();await page.keyboard.press('End');await page.keyboard.insertText(' /image');
+  await page.locator('.markdown-block-menu [role="option"]').first().click();
+  await expect(page.locator('#insert-image-dialog')).toBeVisible();await page.keyboard.press('Escape');
+  await expect(rich).toContainText('Beginning /image');
+  for(let i=0;i<5;i++)await page.keyboard.press('Backspace');
+  await page.keyboard.insertText('inline');
+  await page.locator('.markdown-block-menu [role="option"]').first().click();
+  const math=rich.locator('.rich-math-input');await expect(math).toBeVisible();
+  await math.fill('x+1');await rich.locator('.rich-math-remove').click();await expect(rich.locator('.rich-math')).toHaveCount(0);
+  await expect(rich).toContainText('Beginning');
+  await page.locator('.markdown-heading-control').click();
+  const menu=page.locator('.markdown-heading-menu:popover-open');
+  const sizes=await menu.locator('[data-heading-level]').evaluateAll(items=>items.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+  expect(sizes[1]).toBeGreaterThan(sizes[2]);expect(sizes[2]).toBeGreaterThan(sizes[3]);await page.keyboard.press('Escape');
+  const tool=page.locator('#markdown-editing [data-insert-key="T"]');await tool.hover();await expect(tool).toHaveAttribute('title',/\+; → T/);
+  await rich.focus();await page.keyboard.press(modifier+'+;');await page.keyboard.press('t');
+  await expect(page.locator('#insert-table-dialog')).toBeVisible();await expect(page.locator('#insert-table-preview textarea')).toHaveCount(9);
+});

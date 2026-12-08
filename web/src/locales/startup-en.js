@@ -1,4 +1,7 @@
 export const startupEnglish = {
+  'この操作の通信が中断されました。アプリには接続しています。':'This request was interrupted. The app is still connected.',
+  'アプリの応答を読み取れませんでした。':'Could not read the response from the app.',
+  '確認中: ファイル {files} 件・フォルダー {directories} 件':'Reviewing: {files} files and {directories} folders',
   '同じフォルダーの同名原稿: {name}':'Same-name source in this folder: {name}',
   '未保存の変更があります。':'You have unsaved changes.','編集・コンパイル設定の変更は保存してください。':'Save changes to editing and compile settings here.',
   'プロジェクト内を検索しています…':'Searching the project…',

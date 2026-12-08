@@ -1,3 +1,4 @@
+import {insertKeys,insertionKeyText} from './insertion-keys.js';
 import { t, getLanguage, onLanguageChange } from './i18n.js';
 import { shortcutModifier } from './platform-keys.js';
 
@@ -16,6 +17,7 @@ export function getHelpLinks(language = 'en', storeEdition = false) {
 export function getHelpShortcuts(modifier = shortcutModifier) {
   return [
     ['F1', t('ヘルプを開く')],
+    ...insertKeys.map(([key,label])=>[insertionKeyText(key,modifier),t(label)]),
     [`${modifier} + S`, t('現在のファイルを保存')],
     [`${modifier} + Shift + S`, t('開いているファイルをすべて保存')],
     [`${modifier} + Enter`, t('保存して TeX をコンパイル，または Markdown を更新')],

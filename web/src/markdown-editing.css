@@ -40,3 +40,6 @@
 .markdown-color-grid .markdown-color-clear { grid-column:1/-1; }
 .markdown-color-grid button:hover,.markdown-color-grid button:focus-visible { background:var(--accent-soft); border-color:var(--border); }
 .markdown-swatch { height:13px; width:13px; flex:none; border:1px solid var(--border); border-radius:3px; }
+.removed-reference { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; }
+.removed-reference select { min-width:0; max-width:100%; flex:1 1 120px; }
+.markdown-editing .markdown-heading-control { width:auto; min-width:5em; padding-inline:8px; white-space:nowrap; }

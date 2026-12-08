@@ -45,3 +45,26 @@ func TestBusyProjectStaysIntactWhenTheFolderCannotBeDetached(t *testing.T) {
 		t.Fatal("failed deletion changed project contents")
 	}
 }
+
+func TestDeletionInventoryDoesNotOpenManuscriptContents(t *testing.T) {
+	a, root := testApp(t)
+	name := filepath.Join(root, "main.tex")
+	path, err := syscall.UTF16PtrFromString(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := syscall.CreateFile(path, syscall.GENERIC_READ, syscall.FILE_SHARE_DELETE, nil, syscall.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer syscall.CloseHandle(h)
+	if f, err := os.Open(name); err == nil {
+		f.Close()
+		t.Fatal("test requires file data reads to be denied")
+	}
+	first := projectDeletionForTest(t, a, root)
+	second := projectDeletionForTest(t, a, root)
+	if first.Revision != second.Revision {
+		t.Fatal("reviewing metadata changed the revision")
+	}
+}

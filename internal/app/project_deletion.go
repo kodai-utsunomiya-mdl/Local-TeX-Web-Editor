@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
@@ -205,13 +206,47 @@ func projectDraftPaths(value json.RawMessage) ([]string, error) {
 	return result, nil
 }
 
+// Timestamps and selection offsets belong to the editor session. Rewriting
+// these fields alone does not change the drafts the user is about to delete.
+func draftDeletionRevision(value json.RawMessage) string {
+	var envelope map[string]json.RawMessage
+	if len(value) == 0 || string(value) == "null" {
+		return revision(nil)
+	}
+	if json.Unmarshal(value, &envelope) != nil {
+		return revision(value)
+	}
+	var drafts []string
+	if raw, ok := envelope["entries"]; ok {
+		var entries []map[string]json.RawMessage
+		if json.Unmarshal(raw, &entries) != nil {
+			return revision(value)
+		}
+		for _, entry := range entries {
+			delete(entry, "updatedAt")
+			delete(entry, "selection")
+			data, _ := json.Marshal(entry)
+			drafts = append(drafts, string(data))
+		}
+		sort.Strings(drafts)
+		if len(drafts) == 0 {
+			return revision(nil)
+		}
+		data, _ := json.Marshal(drafts)
+		return revision(data)
+	}
+	delete(envelope, "updatedAt")
+	if len(envelope) == 0 {
+		return revision(nil)
+	}
+	data, _ := json.Marshal(envelope)
+	return revision(data)
+}
+
 // Callers hold both a.mu and a.uiMu. Draft content is part of the revision, so
 // a new draft after the preview requires the same confirmation as a new file.
-func (a *App) inspectProjectDeletionLocked(ctx context.Context, root string) (projectDeletion, error) {
-	entry, err := inspectEntryTree(ctx, root, "")
-	if err != nil {
-		return projectDeletion{}, err
-	}
+func (a *App) projectDeletionWithDraftsLocked(root string, entry projectEntry) (projectDeletion, error) {
+	var err error
 	result := projectDeletion{
 		Path: root, Name: filepath.Base(root), FileCount: entry.FileCount, DirectoryCount: entry.DirectoryCount,
 		Size: entry.Size, Entries: append([]projectEntryItem{}, entry.Entries...), DraftPaths: []string{},
@@ -232,7 +267,7 @@ func (a *App) inspectProjectDeletionLocked(ctx context.Context, root string) (pr
 		} else if !errors.Is(pathErr, os.ErrNotExist) {
 			return result, pathErr
 		}
-		result.draftRevisions[project] = revision(value)
+		result.draftRevisions[project] = draftDeletionRevision(value)
 		_, _ = fmt.Fprintf(hash, "%s\x00%s\n", project, result.draftRevisions[project])
 		drafts, err := projectDraftPaths(value)
 		if err != nil {
@@ -344,7 +379,7 @@ func (a *App) removeDeletedProjectStateLocked(inspection projectDeletion) error 
 					failures = append(failures, err)
 					continue
 				}
-				if revision(value) != inspection.draftRevisions[root] {
+				if draftDeletionRevision(value) != inspection.draftRevisions[root] {
 					failures = append(failures, messages.Errorf("確認後に草稿が変更されたため，その草稿を残しました．"))
 					continue
 				}
@@ -376,8 +411,8 @@ func detachProjectForDeletion(root string, before projectEntry) (cleanup func() 
 		_ = removeStage()
 		return nil, fail(http.StatusLocked, "フォルダーを削除できません。使用中のファイルを閉じ、フォルダーのアクセス権を確認してください: %s (%v)", root, err)
 	}
-	tree, err := inspectEntryTree(context.Background(), moved, "")
-	if err == nil && (tree.Revision != before.Revision || !os.SameFile(before.info, tree.info)) {
+	tree, err := inspectProjectTree(context.Background(), moved, nil, false)
+	if err == nil && (tree.Revision != before.Revision || tree.ContentRevision != before.ContentRevision) {
 		err = entryChangedError()
 	}
 	if err != nil {
@@ -411,10 +446,61 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	defer a.mu.Unlock()
 	root, err := a.projectDeletionRootLocked(input.Path)
+	a.mu.Unlock()
 	if err != nil {
 		writeError(w, err)
+		return
+	}
+	stream := r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept"), "application/x-ndjson")
+	var progress func(int, int, int64)
+	var encode *json.Encoder
+	if stream {
+		w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+		encode = json.NewEncoder(w)
+		last := time.Time{}
+		progress = func(files, folders int, size int64) {
+			if time.Since(last) < 250*time.Millisecond {
+				return
+			}
+			last = time.Now()
+			_ = encode.Encode(map[string]any{"files": files, "directories": folders, "bytes": size})
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+		}
+		progress(0, 0, 0)
+	}
+	sendError := func(err error) {
+		if stream {
+			_ = encode.Encode(map[string]any{"error": messages.ErrorText(messages.LanguageFromContext(r.Context()), err)})
+			return
+		}
+		writeError(w, err)
+	}
+	entry, err := inspectProjectTree(r.Context(), root, progress, r.Method == http.MethodGet)
+	if err != nil {
+		sendError(err)
+		return
+	}
+	a.mu.Lock()
+	a.uiMu.Lock()
+	locked := true
+	unlock := func() {
+		if locked {
+			a.uiMu.Unlock()
+			a.mu.Unlock()
+			locked = false
+		}
+	}
+	defer unlock()
+	again, err := a.projectDeletionRootLocked(input.Path)
+	if err != nil {
+		sendError(err)
+		return
+	}
+	if !samePath(root, again) {
+		sendError(entryChangedError())
 		return
 	}
 	if r.Method == http.MethodDelete {
@@ -427,24 +513,18 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	a.uiMu.Lock()
-	defer a.uiMu.Unlock()
-	inspection, err := a.inspectProjectDeletionLocked(r.Context(), root)
+	inspection, err := a.projectDeletionWithDraftsLocked(root, entry)
 	if err != nil {
-		if r.Method == http.MethodDelete {
-			if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil && current.Revision != input.Revision {
-				writeJSON(w, http.StatusConflict, map[string]any{
-					"error":   messages.Text(messages.LanguageFromContext(r.Context()), "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
-					"project": current,
-				})
-				return
-			}
-		}
-		writeError(w, err)
+		sendError(err)
 		return
 	}
 	if r.Method == http.MethodGet {
-		writeJSON(w, http.StatusOK, inspection)
+		unlock()
+		if stream {
+			_ = encode.Encode(map[string]any{"result": inspection})
+		} else {
+			writeJSON(w, http.StatusOK, inspection)
+		}
 		return
 	}
 	language := messages.LanguageFromContext(r.Context())
@@ -461,11 +541,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	cleanup, err := detachProjectForDeletion(root, inspection.entry)
 	if err != nil {
-		if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil && current.Revision != inspection.Revision {
-			writeJSON(w, http.StatusConflict, map[string]any{"error": messages.ErrorText(language, err), "project": current})
-		} else {
-			writeError(w, err)
-		}
+		writeError(w, err)
 		return
 	}
 	cleanupErr := a.removeDeletedProjectStateLocked(inspection)
@@ -476,6 +552,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	if cleanupErr != nil {
 		result["warning"] = messages.Text(language, "プロジェクトを削除しましたが，一部の設定，草稿，PDF の記録を消去できませんでした: %v", cleanupErr)
 	}
+	unlock()
 	if err := cleanup(); err != nil {
 		warning, _ := result["warning"].(string)
 		result["warning"] = strings.TrimSpace(warning + "\n" + messages.Text(language, "プロジェクトを削除しました。一時フォルダーに残った項目をご確認ください: %v", err))

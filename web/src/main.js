@@ -1,3 +1,5 @@
+import {enableInsertionKeys} from './insertion-keys.js';
+import {referenceRemoval} from './markdown-reference-removal.js';
 import {loadFeature} from './feature-loader.js';
 import {startActivity,withActivity,requestActivity,pendingConnection} from './pending-work.js';
 import { t, getLanguage, setLanguage } from './i18n.js';
@@ -199,6 +201,7 @@ function loadMarkdownRuntime() {
     loadingMarkdown = loadFeature('markdown-runtime',()=>import('./markdown-runtime.js')).then(runtime => {
       initializeMarkdownUI(runtime);
       markdownRuntime = runtime;
+      return runtime;
     }).catch(error => { loadingMarkdown = null; throw error; });
   }
   return loadingMarkdown;
@@ -217,6 +220,7 @@ async function readEditorFile(path, options) {
   return file;
 }
 let editorContextMenu = null;
+let removedFilesNotice=null;
 let projectHome = null;
 let projectZIP = null;
 let outlineTree = null;
@@ -268,6 +272,16 @@ class APIError extends Error {
   constructor(message, status = 0, data = null) { super(message); this.name = 'APIError'; this.status = status; this.data = data; }
 }
 
+let healthRequest=null;
+function hostResponds() {
+  if (!healthRequest) {
+    healthRequest=fetch('/api/health',{headers:{'X-Local-Token':token},cache:'no-store',signal:AbortSignal.timeout(1800)})
+      .then(response=>response.status===204 && response.headers.get('X-Local-TeX-Health')==='1')
+      .catch(()=>false).finally(()=>{healthRequest=null;});
+  }
+  return healthRequest;
+}
+
 function setConnected(connected) {
   pendingConnection(connected);
   const restored = connected && !state.connected;
@@ -285,7 +299,7 @@ const tabWorkspaceKey = 'local-tex-editor-tab-project';
 let tabProject = '', tabProjectID = '';
 try { tabProject = fragment.get('workspace') || sessionStorage.getItem(tabWorkspaceKey) || ''; tabProjectID = fragment.get('workspace') ? '' : sessionStorage.getItem(tabWorkspaceKey+'-id') || ''; } catch { /* storage is optional */ }
 
-async function api(path, { method = 'GET', body, binary = false, responseType = 'json', headers: additionalHeaders = {}, timeout = 15000, projectRoot = state.meta?.project?.root, signal, keepalive = false } = {}) {
+async function api(path, { method = 'GET', body, binary = false, responseType = 'json', headers: additionalHeaders = {}, timeout = 15000, projectRoot = state.meta?.project?.root, signal, onProgress, keepalive = false } = {}) {
   if (state.resetDetected) throw new DOMException(t('初期化後の状態を使うため，アプリを開き直してください．'), 'AbortError');
   if (state.closed) throw new Error(t("アプリは終了しています．実行ファイルから開き直してください．"));
   if (!token) throw new APIError(t("接続に必要な情報が見つかりません．アプリの実行ファイルを起動して開いたページを使用してください．"), 401);
@@ -306,6 +320,28 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   const finish = activity ? startActivity(activity,1) : null;
   try {
     const response = await fetch(path, { method, headers, body: body === undefined ? undefined : binary || multipart ? body : JSON.stringify(body), cache: 'no-store', signal: controller.signal, keepalive });
+    if (response.ok && onProgress && response.headers.get('content-type')?.includes('application/x-ndjson')) {
+      const reader=response.body.getReader(), decoder=new TextDecoder();
+      let parts=[], result;
+      function consume(line) {
+        if (!line.trim()) return;
+        let record;
+        try {record=JSON.parse(line);} catch {throw new APIError(t('アプリの応答を読み取れませんでした。'),502);}
+        if (record.error) throw new APIError(record.error,record.status || 422);
+        if (record.result) result=record.result; else onProgress(record);
+      }
+      try {
+        for (;;) {
+          const {value,done}=await reader.read();
+          const lines=decoder.decode(value,{stream:!done}).split('\n');
+          for (let i=0;i<lines.length-1;i++) {parts.push(lines[i]);consume(parts.join(''));parts=[];}
+          parts.push(lines.at(-1));
+          if (done) {consume(parts.join(''));break;}
+        }
+      } finally {reader.releaseLock();}
+      if (!result) throw new APIError(t('アプリの応答を読み取れませんでした。'),502);
+      setConnected(true); return result;
+    }
     if (response.ok && responseType === 'blob') {
       const blob = await response.blob();
       if (state.resetDetected) throw new DOMException(t('初期化後の状態を使うため，アプリを開き直してください．'), 'AbortError');
@@ -329,6 +365,10 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
     }
     if (error.name === 'AbortError') {
       throw new APIError(t('応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．'), 408);
+    }
+    if (!state.closed && await hostResponds()) {
+      setConnected(true);
+      throw new APIError(t('この操作の通信が中断されました。アプリには接続しています。'),503);
     }
     setConnected(false);
     throw new APIError(t("PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．"));
@@ -744,17 +784,17 @@ function updatePreviewVisibilityControls() {
 }
 function applyPreviewVisibility() {
   const context = previewContext();
-  if (state.previewContext !== context) {
-    state.previewContext = context;
-    panelLayout.setPreviewVisible(state.preferences.previewVisibility[context]);
+  const key=context==='rich' ? JSON.stringify([context,state.projectGeneration,state.activePane,state.activePath]) : context;
+  if (state.previewContext !== key) {
+    state.previewContext = key;
+    panelLayout.setPreviewVisible(context==='rich' ? false : state.preferences.previewVisibility[context]);
     if (!state.preferences.panelLayout.previewVisible) switchView(false);
     updateDocumentPreview();
   }
   updatePreviewVisibilityControls();
 }
 function setPreviewVisible(visible) {
-  state.preferences.previewVisibility[previewContext()] = !!visible;
-  if (previewContext() === 'rich') state.preferences.visualMarkdownPreview = !!visible;
+  if (previewContext() !== 'rich') state.preferences.previewVisibility[previewContext()] = !!visible;
   panelLayout.setPreviewVisible(visible);
   if (!visible) switchView(false);
   else if (matchMedia('(max-width: 900px)').matches) switchView(true);
@@ -793,6 +833,7 @@ function ensureRichEditor(slot, name) {
   const properties = { text: slot.view.state.doc.toString(), path: slot.path, projectRoot: state.meta?.project?.root };
   if (slot.rich) { slot.rich.setDocument(properties); return; }
   slot.rich = new markdownRuntime.MarkdownRichEditor({ host: slot.richHost, ...properties, token,
+    onInsertImage: restore => openWritingTool(()=>insertTools.openImage(null,restore)),
     zoom: {
       getSize: () => state.preferences.editorFontSize,
       isActive: () => editorMode(name) === 'rich' && !!state.documents.get(slot.path) && !state.closed && !state.homeVisible,
@@ -905,7 +946,7 @@ function applyDocumentTransaction(doc, transaction) {
   else {
     doc.state = transaction.state;
     synchronizeEditorViews(doc, null, transaction.changes);
-    if (transaction.docChanged) { mapSourcePositions(doc.path, transaction.changes); updateDocumentIndicators(doc); updatePreviewNote(); updateDocumentPreview(); queueDrafts(); scheduleAutoSave(); scheduleIndex(doc); }
+    if (transaction.docChanged) { removedFilesNotice?.changed(doc,transaction.startState.doc,transaction.changes); mapSourcePositions(doc.path, transaction.changes); updateDocumentIndicators(doc); updatePreviewNote(); updateDocumentPreview(); queueDrafts(); scheduleAutoSave(); scheduleIndex(doc); }
   }
 }
 
@@ -921,6 +962,7 @@ function receiveEditorUpdate(update, path) {
   if (update.docChanged || update.selectionSet || update.view === state.editor || update.transactions.length) doc.state = update.state;
   if (update.docChanged || update.transactions.some(transaction => transaction.effects.length)) synchronizeEditorViews(doc, update.view, update.changes);
   if (update.docChanged) {
+    removedFilesNotice?.changed(doc,update.startState.doc,update.changes);
     mapSourcePositions(path, update.changes);
     updateDocumentIndicators(doc); updatePreviewNote(); updateDocumentPreview(); queueDrafts(); scheduleAutoSave(); scheduleIndex(doc); }
   if ((update.selectionSet || update.docChanged) && update.view === state.editor) updateCursor();
@@ -1591,7 +1633,15 @@ function renderRecent() {
   }
   renderRecentControls(); projectHome?.refresh();
 }
+let statusRoot, completedBuild='', buildNoticeTimer;
+function updateBuildNotice() {
+  const root=state.homeVisible ? '' : state.meta?.project?.root || '';
+  if (root!==statusRoot) {completedBuild='';clearTimeout(buildNoticeTimer);texSetup?.dismissResult?.();statusRoot=root;}
+  const build=state.build;
+  $('build-status').parentElement.hidden=!root || !build || !(build.status==='running' || build.status==='failed' || completedBuild===build.id);
+}
 function renderWorkspaceView() {
+  updateBuildNotice();
   const project = state.meta?.project;
   const home = state.homeVisible || !project;
   $('app-shell').classList.toggle('home-mode', home);
@@ -1621,8 +1671,9 @@ function resumeProject() {
   if (state.editor && activeDocument()) activateEditorPane(state.activePane, true);
   requestAnimationFrame(() => { viewer.refreshLayout(); assetPreview.refreshLayout?.(); });
 }
-async function beginProjectDeletion() {
+async function beginProjectDeletion(path) {
   if (state.operation || state.closed || isRunning()) return false;
+  if (path && path !== state.meta?.project?.root) return true;
   try {
     await beginFileAction();
     await sessionStore.settle();
@@ -2431,11 +2482,18 @@ function applyBuild(build, { compiledSnapshot = false } = {}) {
     if (build.pdfBuildId && build.pdfBuildId === state.build.pdfBuildId && state.build.pdfSourceChanged) build = { ...build, pdfSourceChanged: true };
   }
   const previouslyRunning = isRunning();
+  const previousBuildID=state.build?.id;
   const previousPDF = state.build?.pdfBuildId;
   state.build = build || null;
   const labels = { running: t("コンパイル中"), success: t("コンパイル完了"), failed: t("コンパイル失敗"), cancelled: t("停止しました") };
   $('build-status').textContent = labels[build?.status] || t("コンパイル前");
   $('build-status').dataset.status = build?.status || 'idle';
+  if (build?.id && ['success','cancelled'].includes(build.status) && !state.homeVisible &&
+      (previouslyRunning || (!compiledSnapshot && previousBuildID!==build.id))) {
+    completedBuild=build.id; clearTimeout(buildNoticeTimer);
+    buildNoticeTimer=setTimeout(()=>{completedBuild='';updateBuildNotice();},8000);
+  }
+  updateBuildNotice();
   $('log-indicator').hidden = build?.status !== 'failed';
   updateElapsed();
   if (build) {
@@ -2555,6 +2613,7 @@ async function stopBuild() {
 }
 
 function renderControls() {
+  removedFilesNotice?.render();
   const project = state.meta?.project;
   const available = projectIsAvailable();
   const busy = !!state.operation || state.closed;
@@ -2899,8 +2958,14 @@ const applicationUpdatePreparation = new UpdatePreparation({
   onApplying: () => { applicationUpdates?.applying(); },
   onError: () => { void applicationUpdates?.refresh(); },
 });
-const browserSession = new BrowserSession({ token, clientId: browserClientId, onMessage: message => applicationUpdatePreparation.handle(message), onConnectionChange: connected => {
+let streamGeneration=0;
+const browserSession = new BrowserSession({ token, clientId: browserClientId, onMessage: message => applicationUpdatePreparation.handle(message), onConnectionChange: async connected => {
   if (state.closed || state.resetDetected) return;
+  const generation=++streamGeneration;
+  if (!connected && state.connected) {
+    const alive=await hostResponds();
+    if (alive || generation!==streamGeneration || state.closed || state.resetDetected) return;
+  }
   const lost = !connected && state.connected;
   const reconnecting = connected && !state.connected;
   setConnected(connected);
@@ -3091,8 +3156,7 @@ async function loadPreferences() {
     state.preferences.panelLayout = normalizePanelLayout(preferences.panelLayout);
     state.preferences.fileSort = normalizeFileSort(preferences.fileSort);
     for (const name of ['primary', 'secondary']) state.preferences.markdownEditorModes[name] = preferences.markdownEditorModes?.[name] === 'source' ? 'source' : 'rich';
-    state.preferences.visualMarkdownPreview = preferences.visualMarkdownPreview === true;
-    state.preferences.previewVisibility.rich = state.preferences.visualMarkdownPreview;
+    state.preferences.previewVisibility.rich = false;
     for (const name of ['markdown', 'source']) if (typeof preferences.previewVisibility?.[name] === 'boolean') state.preferences.previewVisibility[name] = preferences.previewVisibility[name];
     state.previewContext = '';
     state.preferences.markdownScrollSync = preferences.markdownScrollSync !== false;
@@ -3831,7 +3895,7 @@ texSetup = createTeXSetup({
   getCompileTarget: () => {
     const doc = activeDocument();
     const main = currentCompileTarget();
-    return state.meta?.project && main && !(doc && isMarkdown(doc.path))
+    return !state.homeVisible && state.meta?.project && main && !(doc && isMarkdown(doc.path))
       ? { root: state.meta.project.root, main } : null;
   },
   onStateChange: (snapshot, { busy, checking }) => {
@@ -3935,7 +3999,7 @@ const compiledPDFDeletion = createCompiledPDFDeletion({
   onState: meta => applyMeta(meta), onNotice: toast,
   getFallbackFocus: () => $('file-tree').querySelector('.compiled-pdf-button[aria-current="true"]') || $('file-tree'),
 });
-createFileActions({
+const fileActions=createFileActions({
   tree: $('file-tree'), getProject: () => state.meta?.project,
   isBlocked: () => !!state.operation || state.closed || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
   begin: beginFileAction, end: () => setOperation(''), inspectOpenDocuments, checkDestination: assertNewFilePathAvailable, api: fileActionAPI,
@@ -3947,6 +4011,9 @@ createFileActions({
   onSaveAs: entry => exportFile({ path: entry.path }, basename(entry.path), true),
   onImportProject: () => projectZIP.open(), onDownloadProject: () => exportProjectArchive(false), onSaveProjectAs: () => exportProjectArchive(true),
 });
+removedFilesNotice=referenceRemoval({getDocument:activeDocument,getProject:()=>state.meta?.project,loadMarkdown:loadMarkdownRuntime,
+  save:saveDocument,deleteFile:(path,options)=>fileActions.deleteFile(path,options),onError:showError});
+
 fileTreeDrag = createFileTreeDrag({
   tree: $('file-tree'), getProjectRoot: () => state.meta?.project?.root || '',
   isBlocked: () => !!state.operation || state.closed || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
@@ -3958,7 +4025,7 @@ projectHome = createProjectHome({
   getUnsavedPaths: root => root === state.meta?.project?.root ? [...new Set([
     ...dirtyDocuments().map(doc => doc.path), ...(state.drafts.entries || []).map(draft => draft.path),
   ])] : [],
-  beginAction: beginProjectDeletion, endAction: () => setOperation(''),
+  beginAction: beginProjectDeletion, endAction: () => { if (state.operation==='file-action') setOperation(''); },
   onOpen: path => path === state.meta?.project?.root ? resumeProject() : openCreatedProject(path),
   onExport: (path, saveAs) => exportProjectArchive(saveAs, path),
   canExport: path => path !== state.meta?.project?.root || !state.externalProjectChanged,
@@ -4100,6 +4167,17 @@ onClick('close-second-editor', () => toggleSplitEditors(false));
 function openWritingTool(action) { $('writing-menu').open = false; return action(); }
 onClick('reference-tools', () => openWritingTool(() => referenceTools.open()));
 onClick('document-history', () => openWritingTool(() => openDocumentHistory()));
+enableInsertionKeys({
+  available:()=>state.closed || state.operation ? '' : isMarkdown(state.activePath) ? 'markdown' : /\.tex$/i.test(state.activePath || '') ? 'tex' : '',
+  notify:toast,invoke:key=>runTask(()=>openWritingTool(()=>{
+    if (key==='I') return insertTools.openImage();
+    if (key==='T') return insertTools.openTable();
+    if (key==='P') return documentTools.openMarkdownPage();
+    if (key==='L') return markdownEditing.openLink();
+    if (key==='C') return markdownEditing.openCode();
+    return markdownEditing.openMath(key==='D'?'display':'inline');
+  })),
+});
 onClick('insert-image', () => openWritingTool(() => insertTools.openImage()));
 onClick('insert-table', () => openWritingTool(() => insertTools.openTable()));
 onClick('markdown-new-page', () => openWritingTool(() => documentTools.openMarkdownPage()));

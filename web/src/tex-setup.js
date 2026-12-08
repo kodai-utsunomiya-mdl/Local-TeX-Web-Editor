@@ -33,7 +33,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   onCreateSample = () => {}, onManage = () => {}, isBlocked = () => false, getFallbackFocus = () => null, onClose = () => {} }) {
   const ui = createImportDialog('tex-setup-dialog', 'TeX をセットアップ');
   ui.dialog.classList.add('tex-setup-dialog');
-  const introduction = translated('p', 'TeX の環境をこのアプリから導入できます．Markdown の編集には TeX は不要です．', { class: 'dialog-description' });
+  const introduction = translated('p', 'TeX 原稿を PDF に組版するための環境を、この PC に導入します。', { class: 'dialog-description' });
   const environment = element('section', { class: 'tex-setup-environment' });
   const environmentTitle = translated('h3', '現在の TeX');
   const environmentStatus = element('p', { id: 'tex-setup-environment-status' });
@@ -74,7 +74,9 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const destination = element('p', { id: 'tex-setup-package-destination', class: 'tex-setup-path', hidden: '' });
   const reviewStatus = translated('p', '追加先の TeX の環境を確認しています…', { id: 'tex-setup-review-status', class: 'field-help', role: 'status', hidden: '' });
   const unsupported = translated('p', 'この環境ではアプリからの導入に対応していません．設定で既存の TeX を指定してください．', { class: 'field-help', hidden: '' });
-  review.append(contentsTitle, contents, providers.group, release, packageList, reinstallNote, externalNote, sharedNote, elevationNote, sources, capacity, estimate, parent.group, pickerStatus, destination, reviewStatus, unsupported, manageInstead);
+  const previousResult=translated('button','前回の処理結果を見る',{type:'button',class:'button button-small',id:'tex-setup-previous',hidden:''});
+  previousResult.onclick=()=>{view='progress';render();};
+  review.append(contentsTitle, contents, providers.group, release, packageList, reinstallNote, externalNote, sharedNote, elevationNote, sources, capacity, estimate, parent.group, pickerStatus, destination, reviewStatus, unsupported, manageInstead,previousResult);
   const progressPanel = element('section', { id: 'tex-setup-progress-panel', hidden: '' });
   const status = element('p', { id: 'tex-setup-stage', role: 'status', 'aria-live': 'polite' });
   const progress = element('progress', { id: 'tex-setup-progress', max: '1', 'aria-label': t('TeX のセットアップの進捗'), 'data-i18n-aria-label': 'TeX のセットアップの進捗' });
@@ -121,11 +123,14 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   let packageSignature = '';
   let localError = null;
   let destroyed = false;
+  let lastRunningID='', recentResult='', resultTimer;
+  function dismissResult() {clearTimeout(resultTimer);recentResult=''; if (indicator && !session.busy && session.snapshot?.status!=='failed') indicator.hidden=true;}
 
   function describeStatus() {
     const snapshot = session.snapshot;
     if (session.pending === 'start') return t('セットアップを開始しています…');
     if (session.pending === 'stop' || snapshot?.status === 'cancelling') return t('セットアップの停止を待っています…');
+    if (snapshot?.status === 'succeeded' && snapshot.operation === 'packages' && !session.checking) return t('TeX パッケージを追加しました。');
     if (snapshot?.status === 'succeeded') return session.checking ? t('利用できるプログラムを確認しています…')
       : t(snapshot.operation === 'uninstall' ? 'TeX の環境を削除しました．'
         : snapshot.operation === 'remove-packages' ? 'TeX パッケージの削除が完了しました．' : 'TeX のセットアップが完了しました．');
@@ -153,6 +158,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const packagesMode = context.operation === 'packages';
     if (working) view = 'progress';
     ui.dialog.querySelector('h2').textContent = t(view === 'progress' && ['uninstall', 'remove-packages'].includes(snapshot?.operation) ? 'TeX を管理' : 'TeX をセットアップ');
+    previousResult.hidden = !snapshot?.id || !['succeeded','failed','cancelled'].includes(snapshot.status) || view!=='review';
     review.hidden = view !== 'review'; progressPanel.hidden = view !== 'progress';
     environmentStatus.textContent = selectedEnvironment.bin || meta.latexmk ? t('利用中: {path}', { path: selectedEnvironment.bin || meta.texBin || meta.latexmk }) : t('TeX をコンパイルするための環境が見つかりません．');
     const list = meta.texPackages?.programs || [];
@@ -221,7 +227,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const sameTarget = !!context.target && currentTarget?.root === context.target.root && currentTarget?.main === context.target.main;
     const done = snapshot?.status === 'succeeded' && !working && !session.checking;
     const actionContext = context.reason !== 'settings' && context.reason !== 'packages' && !['uninstall', 'remove-packages'].includes(snapshot?.operation);
-    compile.hidden = !done || !actionContext || !context.target;
+    compile.hidden = !done || !actionContext || context.reason === 'home' || !sameTarget;
     compile.disabled = locked || !sameTarget || !!session.error;
     sample.hidden = !done || !actionContext || !!meta.project;
     sample.disabled = locked || !!session.error;
@@ -266,7 +272,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       homeManage.disabled = locked || working || session.checking || !(current.directory || meta.latexmk);
     }
     if (indicator) {
-      indicator.hidden = !snapshot?.id || !snapshot || snapshot.status === 'idle';
+      indicator.hidden = !snapshot?.id || (!working && snapshot.status !== 'failed' && recentResult !== snapshot.id);
       indicator.textContent = describeStatus();
       indicator.title = t('TeX のセットアップを開く');
       indicator.disabled = locked;
@@ -274,7 +280,15 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   }
 
   session = new TeXSetupSession({ api,
-    onState: () => { render(); onStateChange(session.snapshot, { busy: session.busy, checking: session.checking }); },
+    onState: () => {
+      const job=session.snapshot;
+      if (isTeXSetupRunning(job)) { lastRunningID=job.id; recentResult=''; clearTimeout(resultTimer); }
+      else if (job?.id && lastRunningID===job.id && ['succeeded','cancelled','failed'].includes(job.status)) {
+        lastRunningID='';recentResult=job.id;clearTimeout(resultTimer);
+        resultTimer=setTimeout(dismissResult,8000);
+      }
+      render(); onStateChange(job,{busy:session.busy,checking:session.checking});
+    },
     onComplete: snapshot => onToolsChanged(snapshot),
   });
 
@@ -315,7 +329,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const opened = ++generation; localError = null; copyStatus.textContent = '';
     context = { reason: options.reason || 'settings', operation: options.operation || 'install', missingFile: options.missingFile || '', providers: [],
       packages: parseTeXPackageNames(Array.isArray(options.packages) ? options.packages.join(' ') : options.packages) || [],
-      reinstall: !!options.reinstall, target: options.target || getCompileTarget(), directory: '', revision: '', environment: null };
+      reinstall: !!options.reinstall, target: options.reason === 'home' ? null : options.target || getCompileTarget(), directory: '', revision: '', environment: null };
     parentEdited = false; parent.input.value = session.snapshot?.install?.parent || session.snapshot?.parent || '';
     view = options.progress || session.busy ? 'progress' : 'review';
     if (context.operation === 'packages' && !context.missingFile && !context.packages.length) localError = new Error(t('パッケージ名をスペースで区切って入力してください．例: latexmk synctex'));
@@ -390,7 +404,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const unsubscribe = onLanguageChange(() => { translateElements(ui.dialog); if (home) translateElements(home); render(); });
   render();
   return {
-    open, refresh: () => session.refresh(),
+    open, dismissResult, refresh: () => session.refresh(),
     sync(snapshot) { session.sync(snapshot); render(); },
     update: render,
     get busy() { return session.busy; },
@@ -408,7 +422,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       return { started: accepted || (!session.error && isTeXSetupRunning(session.snapshot)), error: session.error, operation: 'uninstall' };
     },
     destroy() {
-      destroyed = true; ++generation; picker?.abort(); packageReader?.abort(); session.destroy(); unsubscribe();
+      destroyed = true; clearTimeout(resultTimer); ++generation; picker?.abort(); packageReader?.abort(); session.destroy(); unsubscribe();
       indicator?.removeEventListener('click', openProgress); ui.destroy();
     },
   };

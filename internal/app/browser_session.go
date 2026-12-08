@@ -14,6 +14,8 @@ import (
 // Tabs may freeze or be discarded while the user works elsewhere. Ending a
 // stream only releases that request; Quit or an OS exit ends the application.
 func (a *App) otherEditorsLocked(current string) int {
+	a.editorsMu.Lock()
+	defer a.editorsMu.Unlock()
 	count := len(a.connectedEditors)
 	if a.connectedEditors[current] > 0 {
 		count--
@@ -37,13 +39,17 @@ func (a *App) browserSessionHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.URL.Query().Get("clientId")
 	if len(id) >= 16 && len(id) <= 128 {
+		a.editorsMu.Lock()
 		if a.connectedEditors == nil {
 			a.connectedEditors = make(map[string]int)
 		}
 		a.connectedEditors[id]++
+		a.editorsMu.Unlock()
 		defer func() {
 			a.mu.Lock()
 			defer a.mu.Unlock()
+			a.editorsMu.Lock()
+			defer a.editorsMu.Unlock()
 			a.connectedEditors[id]--
 			if a.connectedEditors[id] == 0 {
 				delete(a.connectedEditors, id)
@@ -117,7 +123,9 @@ func (a *App) CloseBrowserSessions() {
 }
 
 func (a *App) closeBrowserSessionsLocked() {
+	a.availabilityMu.Lock()
 	a.closed = true
+	a.availabilityMu.Unlock()
 	if a.browserEnd != nil {
 		close(a.browserEnd)
 		a.browserEnd = nil

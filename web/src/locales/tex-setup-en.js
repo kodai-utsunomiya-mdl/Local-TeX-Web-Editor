@@ -1,4 +1,5 @@
 export const texSetupEnglish = {
+  '前回の処理結果を見る':'View the last operation',
   '不足している TeX パッケージを追加':'Install a missing TeX package',
   '次のパッケージに {file} が含まれています。':'The following package provides {file}.',
   '原稿が必要とするファイル: {file}':'File required by the manuscript: {file}',
@@ -15,7 +16,8 @@ export const texSetupEnglish = {
   'TeX の管理画面で，この環境で利用できる操作を確認できます．': 'Open TeX management to see the actions available for this installation.',
   'TeX の標準構成には SyncTeX も含まれます．': 'The standard TeX setup includes SyncTeX.',
   '導入する内容と保存先を確認してから開始します．': 'Review what will be installed and its location before starting.',
-  'TeX の環境をこのアプリから導入できます．Markdown の編集には TeX は不要です．': 'Install a TeX environment from this app. Markdown editing does not require TeX.',
+  'TeX 原稿を PDF に組版するための環境を、この PC に導入します。':'Install TeX on this computer to compile TeX manuscripts to PDF.',
+  'TeX パッケージを追加しました。':'TeX packages installed.',
   '現在の TeX': 'Current TeX environment',
   '利用中: {path}': 'In use: {path}',
   'TeX をコンパイルするための環境が見つかりません．': 'The programs needed to compile TeX were not found.',

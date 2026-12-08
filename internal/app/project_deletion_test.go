@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 func projectDeletionForTest(t *testing.T, a *App, root string) projectDeletion {
@@ -31,6 +32,22 @@ func projectDeletionTestDirectory(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return root
+}
+
+func TestDirectoryTimestampsAreNotProjectEdits(t *testing.T) {
+	a, root := testApp(t)
+	dir := filepath.Join(root, "notes")
+	writeTestFile(t, filepath.Join(dir, "keep.md"), []byte("text"))
+	first := projectDeletionForTest(t, a, root)
+	changed := time.Now().Add(time.Minute)
+	for _, p := range []string{root, dir} {
+		if err := os.Chtimes(p, changed, changed); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if next := projectDeletionForTest(t, a, root); next.Revision != first.Revision {
+		t.Fatal("unchanged list rejected after directory metadata update")
+	}
 }
 
 func registerProjectDeletionTest(t *testing.T, a *App, root string) {

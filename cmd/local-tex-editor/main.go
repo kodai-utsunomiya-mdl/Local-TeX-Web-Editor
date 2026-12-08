@@ -134,10 +134,18 @@ func run() error {
 	listener := connection.listener
 	defer listener.Close()
 	token := connection.token
+	recordLifecycle := lifecycleRecorder(*configDir, version)
+	recordLifecycle("started")
+	serving := false
+	defer func() {
+		if !serving {
+			recordLifecycle("startup-failed")
+		}
+	}()
 	quit := make(chan struct{})
 	var stopOnce sync.Once
 	stop := func() { stopOnce.Do(func() { close(quit) }) }
-	application, err := app.New(app.Options{RestoreOnFirstRequest: true, ConfigDir: *configDir, ProjectPath: *project, TexBin: *texBin, Token: token, Version: version, Shutdown: stop, InstallationError: connection.notice})
+	application, err := app.New(app.Options{RestoreOnFirstRequest: true, ConfigDir: *configDir, ProjectPath: *project, TexBin: *texBin, Token: token, Version: version, Shutdown: stop, RecordLifecycle: recordLifecycle, InstallationError: connection.notice})
 	if err != nil {
 		return err
 	}
@@ -192,13 +200,18 @@ func run() error {
 	}
 	installationUpdates = append(installationUpdates, func() error { return platform.RefreshStartupRegistration(*configDir) })
 	application.StartInstallationUpdate(installationUpdates...)
+	serving = true
 	select {
 	case <-quit:
+		recordLifecycle("shutdown")
 	case <-runContext.Done():
+		recordLifecycle("operating-system-interrupt")
 	case err = <-serveResult:
 		if !errors.Is(err, http.ErrServerClosed) {
+			recordLifecycle("http-listener-failed")
 			return err
 		}
+		recordLifecycle("http-listener-closed")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

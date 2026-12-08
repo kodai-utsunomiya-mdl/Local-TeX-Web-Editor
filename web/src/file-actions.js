@@ -137,10 +137,11 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
   dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
   const perform = task => Promise.resolve().then(task).catch(onError);
 
-  async function openDialog(kind, target) {
+  let removalOptions;
+  async function openDialog(kind, target, options) {
     closeMenu(); if (busy || isBlocked()) return;
     projectRoot = getProject()?.root; if (!projectRoot) return;
-    action = kind; locked = true;
+    action = kind; removalOptions=options; locked = true;
     try {
       await begin();
       entry = kind === 'folder' ? target : await api(`/api/entry?path=${encodeURIComponent(target.path)}`, { projectRoot, timeout: 60000 });
@@ -149,7 +150,7 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
       input.hidden = label.hidden = kind === 'delete'; input.required = kind !== 'delete';
       input.value = kind === 'copy' ? getCopyPath(entry) : kind === 'rename' ? target.path : (target.path ? `${target.path}/` : '');
       submit.classList.toggle('button-stop', kind === 'delete'); submit.classList.toggle('button-primary', kind !== 'delete');
-      language(); dialog.showModal();
+      language(); if (options?.note) help.textContent=options.note; dialog.showModal();
       if (kind === 'delete') cancel.focus();
       else {
         input.focus();
@@ -171,8 +172,10 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
         const method = action === 'rename' ? 'PATCH' : action === 'delete' ? 'DELETE' : 'POST';
         const body = action === 'folder' ? { path: input.value.trim() } : { path: entry.path, revision: entry.revision, ...(['rename', 'copy'].includes(action) ? { newPath: input.value.trim() } : {}), ...(action === 'copy' ? { action: 'copy' } : {}) };
         if (action !== 'delete') checkDestination(body.newPath || body.path, action === 'rename' ? entry : null);
+        if (action==='delete') await removalOptions?.beforeDelete?.();
         const result = await api('/api/entry', { method, body, projectRoot, timeout: action === 'copy' ? 120000 : 60000 });
         const finish = await onChanged(result);
+        if (action==='delete') removalOptions?.onDeleted?.();
         const message = text(action === 'copy' ? 'duplicated' : action === 'folder' ? 'created' : action === 'delete' ? 'removed' : 'renamed');
         returnFocus = [...tree.querySelectorAll('.file-button, .tree-directory')].find(node => node.dataset.path === result.path) || tree;
         if (returnFocus.matches('.tree-directory')) returnFocus = returnFocus.querySelector('summary');
@@ -260,5 +263,5 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
   window.addEventListener('resize', () => closeMenu()); tree.addEventListener('scroll', () => closeMenu(), { passive: true });
   tree.tabIndex = 0;
   onLanguageChange(() => { closeMenu(); language(); }); language();
-  return { closeMenu, get open() { return dialog.open || !menu.hidden; } };
+  return { closeMenu, deleteFile:(path,options)=>openDialog('delete',{path,directory:false},options), get open() { return dialog.open || !menu.hidden; } };
 }

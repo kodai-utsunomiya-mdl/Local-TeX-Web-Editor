@@ -61,6 +61,8 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   }
   function button(key, caption, action, className = '') {
     const button = element('button', { type: 'button', class: `markdown-edit-button ${className}`.trim(), title: t(key), 'aria-label': t(key), 'data-i18n-title': key, 'data-i18n-aria-label': key });
+    const mnemonic={'画像を挿入':'I','表を挿入':'T','新しい Markdown ページ':'P','リンクを挿入':'L','数式を挿入':'M','コードブロック':'C'}[key];
+    if (mnemonic) button.dataset.insertKey=mnemonic;
     button.append(typeof caption === 'string' ? element('span', { 'aria-hidden': 'true' }, caption) : caption);
     button.addEventListener('mousedown', event => event.preventDefault());
     button.addEventListener('click', action);
@@ -72,12 +74,24 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     formattingButtons.set(command, control);
     return control;
   }
-  const heading = element('select', { class: 'markdown-heading-select', 'aria-label': t('見出しの種類'), 'data-i18n-aria-label': '見出しの種類', title: t('見出しの種類'), 'data-i18n-title': '見出しの種類' });
-  heading.append(translated('option', '本文', { value: '0' }));
-  for (let level = 1; level <= 6; level++) heading.append(element('option', { value: String(level) }, `H${level}`));
-  heading.addEventListener('change', () => run('heading', { level: Number(heading.value) }));
+  const heading = element('button',{type:'button',class:'markdown-edit-button markdown-heading-control','aria-label':t('見出しの種類'),'data-i18n-aria-label':'見出しの種類'});
+  const headingMenu=element('div',{popover:'auto',id:container.id+'-heading-menu',class:'markdown-heading-menu'});
+  heading.setAttribute('popovertarget',headingMenu.id);
+  const headingNames=['本文','見出し 1','見出し 2','見出し 3','見出し 4','見出し 5','見出し 6'];
+  headingNames.forEach((label,level)=>{
+    const item=translated('button',label,{type:'button','data-heading-level':String(level)});
+    item.onmousedown=event=>event.preventDefault();
+    item.onclick=()=>{headingMenu.hidePopover();run('heading',{level});};
+    headingMenu.append(item);
+  });
+  headingMenu.addEventListener('toggle',event=>{
+    if(event.newState!=='open')return;
+    const r=heading.getBoundingClientRect();
+    headingMenu.style.left=Math.max(6,Math.min(r.left,innerWidth-headingMenu.offsetWidth-6))+'px';
+    headingMenu.style.top=Math.max(6,r.bottom+headingMenu.offsetHeight+6<innerHeight?r.bottom+4:r.top-headingMenu.offsetHeight-4)+'px';
+  });
   const formatting = element('div', { class: 'markdown-edit-group' });
-  formatting.append(heading,
+  formatting.append(heading,headingMenu,
     formattingButton('bold', '太字', 'B', () => run('bold', { placeholder: t('文字') }), 'markdown-edit-bold'),
     formattingButton('italic', '斜体', 'I', () => run('italic', { placeholder: t('文字') }), 'markdown-edit-italic'),
     formattingButton('strike', '取消線', 'S', () => run('strike', { placeholder: t('文字') }), 'markdown-edit-strike'));
@@ -246,7 +260,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     await apply('math', values, mathDocument);
     return true;
   }).then(done => { if (done) mathDialog.dialog.close(); });
-  function openMath() {
+  function openMath(placement) {
     try {
       mathDocument = snapshot();
       const rich = getRichEditor();
@@ -255,7 +269,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
       const selected = (rich?.selectedText() ?? mathDocument.content.slice(from, to)).trim();
       const selectedNode = rich?.view.state.selection.node;
       const existing = ['math_inline', 'math_block'].includes(selectedNode?.type.name) ? selectedNode.attrs : rich ? null : selectedMarkdownMath(mathDocument);
-      mathPlacement.input.value = !mathInTable && (existing?.displayMode ?? mathPreference.displayMode) ? 'display' : 'inline';
+      mathPlacement.input.value = !mathInTable && (placement ? placement==='display' : (existing?.displayMode ?? mathPreference.displayMode)) ? 'display' : 'inline';
       mathDelimiter.input.value = existing && !existing.displayMode && ['$`', '$', '\\('].includes(existing.delimiter) ? existing.delimiter : mathPreference.delimiter;
       mathInput.input.value = existing?.tex ?? selected;
       mathDialog.open(); updateMath(); mathInput.input.focus(); mathInput.input.select();
@@ -281,7 +295,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
       const position = Math.min(document.anchor, document.head);
       const start = position === 0 ? 0 : document.content.lastIndexOf('\n', position - 1) + 1;
       const match = document.content.slice(start).match(/^ {0,3}(#{1,6})(?:[ \t]|$)/);
-      heading.value = String(rich ? rich.headingLevel() : match?.[1].length || 0);
+      heading.textContent=t(headingNames[rich ? rich.headingLevel() : match?.[1].length || 0] || '本文');
     }
   }
   const stopLanguage = onLanguageChange(() => { translateElements(container); translateElements(mathDialog.dialog); if (mathDialog.dialog.open) updateMath(); update(); });

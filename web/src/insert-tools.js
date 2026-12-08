@@ -180,9 +180,10 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
       throw new Error(t('原稿や選択範囲が変わりました．挿入先を選び直して，もう一度開いてください．'));
     }
   }
-  function openImage(file) {
+  function openImage(file, afterClose) {
     imageDocument = currentDocument();
-    if (!imageDocument) return;
+    if (!imageDocument) {afterClose?.();return;}
+    if (afterClose) imageDialog.dialog.addEventListener('close',afterClose,{once:true});
     imageDialog.open();
     imageFileInput.input.value = ''; destination.input.value = ''; caption.input.value = ''; label.input.value = ''; width.input.value = '0.8';
     label.group.hidden = width.group.hidden = texHelp.hidden = isMarkdown(imageDocument.path);

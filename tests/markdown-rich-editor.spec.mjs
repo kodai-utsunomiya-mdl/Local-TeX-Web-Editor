@@ -92,6 +92,33 @@ async function openEditor(page, text) {
 }
 async function checkErrors(page) { expect(await page.evaluate(() => richErrors)).toEqual([]); }
 
+test('画像は左クリックで右上に削除ボタンが現れ，画像や箇条書きの下で本文を続けられる',async({page})=>{
+  const sample='![Figure](figures/chart.png)';
+  await openEditor(page,sample);
+  const rich=page.locator('.markdown-rich-document');
+  const image=rich.locator('.rich-image img');
+  await image.click();const remove=rich.locator('.rich-image-remove');
+  await expect(remove).toBeVisible();await remove.click();await expect(image).toHaveCount(0);
+  await rich.press(process.platform==='darwin'?'Meta+z':'Control+z');await expect(image).toBeVisible();
+  for (const [source,tag] of [[sample,'img'],['- First\n- Second','ul'],['> A quotation','blockquote'],['a $x$','.rich-math-inline'],['$$\ny\n$$','.rich-math-block']]) {
+    await page.evaluate(text=>openRich(text),source);
+    const rect=await rich.locator(tag).first().boundingBox();
+    await page.mouse.click(rect.x+8,rect.y+rect.height+14);await page.keyboard.insertText('Following paragraph');
+    await expect(rich.locator(':scope > p').last()).toHaveText('Following paragraph');
+  }
+});
+
+test('数式を選んで Delete を押すと式だけを削除し，入力欄では文字だけを削除する',async({page})=>{
+  const sample='Before $xy$ after.\n\n$$\nz+w\n$$';
+  await openEditor(page,sample);
+  const rich=page.locator('.markdown-rich-document'), inline=rich.locator('.rich-math-inline');
+  await inline.locator('.rich-math-preview').click();await page.keyboard.press('Delete');
+  await expect(inline).toHaveCount(0);await expect(rich.locator('.rich-math-block')).toHaveCount(1);
+  await rich.press(process.platform==='darwin'?'Meta+z':'Control+z');await expect(inline).toHaveCount(1);
+  await inline.locator('.rich-math-preview').click();const field=inline.locator('textarea');await field.focus();
+  await field.press('Home');await field.press('Delete');await expect(field).toHaveValue('y');await expect(inline).toHaveCount(1);
+});
+
 test('本文の末尾の表からクリックまたはキー操作で次の段落を書ける',async({page})=>{
   const text='| A | B |\n| --- | --- |\n| 1 | 2 |\n';
   await openEditor(page,text);

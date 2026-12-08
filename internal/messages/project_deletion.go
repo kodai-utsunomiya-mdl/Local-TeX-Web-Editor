@@ -2,6 +2,7 @@ package messages
 
 func init() {
 	for key, value := range map[string]string{
+		"確認中に対象のフォルダーが置き換わりました: %s":"The folder was replaced while it was being reviewed: %s",
 		"フォルダーを削除できません。使用中のファイルを閉じ、フォルダーのアクセス権を確認してください: %s (%v)": "Could not remove the folder. Close files in use and check folder permissions: %s (%v)",
 		"元の場所にフォルダーを戻せませんでした。原稿は次の場所にあります: %s (%v)":               "The folder could not be returned to its original location. Find your documents here: %s (%v)",
 		"プロジェクトを削除しました。一時フォルダーに残った項目をご確認ください: %v":                 "The project was removed. Some items remain in the temporary folder: %v",

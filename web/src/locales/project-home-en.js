@@ -1,4 +1,5 @@
 export const projectHomeEnglish = {
+  '変更箇所: {paths}':'Changed items: {paths}',
   'ホームでプロジェクトを管理': 'Home: manage projects',
   '削除…': 'Delete…',
   'プロジェクトを削除': 'Delete project',

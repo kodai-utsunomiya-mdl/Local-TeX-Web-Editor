@@ -35,6 +35,8 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   const targetPath = element('code', { id: 'project-delete-path', dir: 'auto' }); target.append(targetName, targetPath);
   const count = element('p', { id: 'project-delete-count', class: 'project-delete-count' });
   const inventory = element('ul', { id: 'project-delete-entries', class: 'project-delete-entries', 'aria-label': t('削除する全項目'), 'data-i18n-aria-label': '削除する全項目', tabindex: '0' });
+  const moreEntries = translated('button','さらに表示',{type:'button',class:'button button-small',hidden:''});
+  let shownEntries=0;
   const empty = translated('p', 'このフォルダーは空です．', { class: 'field-help', hidden: '' });
   const unsaved = element('section', { id: 'project-delete-unsaved', class: 'project-delete-notes', hidden: '' });
   const drafts = element('section', { id: 'project-delete-drafts', class: 'project-delete-notes', hidden: '' });
@@ -50,7 +52,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   const footer = element('div', { class: 'dialog-actions' });
   const cancel = translated('button', 'キャンセル', { type: 'button', class: 'button', id: 'project-delete-cancel', autofocus: '' });
   const confirm = translated('button', 'プロジェクトを削除', { type: 'button', class: 'button project-delete-confirm', id: 'project-delete-confirm', disabled: '' });
-  body.append(description, target, count, inventory, empty, unsaved, drafts, message, scope, nameField);
+  body.append(description, target, count, inventory, moreEntries, empty, unsaved, drafts, message, scope, nameField);
   footer.append(cancel, confirm); dialog.append(heading, body, error, footer); list.ownerDocument.body.append(dialog);
 
   function refresh() {
@@ -257,19 +259,25 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
     active.inspection = inspection;
     targetName.textContent = inspection.name; targetPath.textContent = inspection.path;
     count.textContent = t('ファイル {files} 件・フォルダー {directories} 件', { files: inspection.fileCount, directories: inspection.directoryCount });
-    const entries = list.ownerDocument.createDocumentFragment();
-    for (const entry of inspection.entries) {
-      const row = element('li', { class: entry.directory ? 'directory' : 'file' });
-      const type = element('span', { class: 'project-delete-entry-type' }, t(entry.directory ? 'フォルダー' : 'ファイル'));
-      row.append(type, element('code', { dir: 'auto' }, entry.path)); entries.append(row);
-    }
-    inventory.replaceChildren(entries); inventory.hidden = !inspection.entries.length; empty.hidden = Boolean(inspection.entries.length);
+    shownEntries=0;inventory.replaceChildren();appendEntries();
+    inventory.hidden=!inspection.entries.length; empty.hidden=Boolean(inspection.entries.length);
     renderPaths(unsaved, '未保存の原稿 ({count} 件)', getUnsavedPaths(inspection.path));
     renderPaths(drafts, 'PC に記録された草稿 ({count} 件)', inspection.draftPaths);
     nameHelp.textContent = t('「{name}」を正確に入力してください．', { name: inspection.name });
     if (reset) { acknowledge.checked = false; name.value = ''; }
     updateConfirm();
   }
+  function appendEntries() {
+    const all=active?.inspection?.entries || [];
+    const entries=list.ownerDocument.createDocumentFragment();
+    for (const entry of all.slice(shownEntries,shownEntries+200)) {
+      const row=element('li',{class:entry.directory?'directory':'file'});
+      row.append(element('span',{class:'project-delete-entry-type'},t(entry.directory?'フォルダー':'ファイル')),element('code',{dir:'auto'},entry.path));
+      entries.append(row);shownEntries++;
+    }
+    inventory.append(entries);moreEntries.hidden=shownEntries>=all.length;
+  }
+  moreEntries.onclick=appendEntries;
   function updateConfirm() {
     confirm.disabled = submitting || !active?.inspection || !acknowledge.checked || name.value !== active.inspection.name;
   }
@@ -281,28 +289,37 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   }
   async function inspect(path) {
     if (busy() || getMeta()?.build?.status === 'running') return;
-    starting = true; refresh();
+    const action={path,inspection:null,controller:new AbortController(),ownsAction:false};
+    active=action; starting=true;refresh();
+    targetName.textContent=path.split(/[\\\\/]/).filter(Boolean).at(-1) || path;
+    targetPath.textContent=path; count.textContent=t('削除対象のファイルを確認しています…');
+    inventory.replaceChildren();inventory.hidden=empty.hidden=drafts.hidden=unsaved.hidden=moreEntries.hidden=true;
+    name.value='';nameHelp.textContent='';acknowledge.checked=false;
+    error.hidden=message.hidden=true;setSubmitting(false);acknowledge.disabled=name.disabled=true;
+    translateElements(dialog);dialog.showModal();cancel.focus({preventScroll:true});
     try {
-      await reloadStatus();
-      const status = projectStatusFor(getMeta(), path);
-      if (status.status !== 'available') { onNotice(statusText(status)); return; }
-      const result = await beginAction();
-      if (result === false) return;
-      active = { path, inspection: null };
-      const inspection = await api(`/api/project/delete?path=${encodeURIComponent(path)}`, { projectRoot: null, timeout: 120000 });
-      renderInspection(inspection); error.hidden = true; error.textContent = ''; message.hidden = true; message.textContent = '';
-      setSubmitting(false); translateElements(dialog); dialog.showModal(); cancel.focus({ preventScroll: true });
-    } catch (failure) {
-      onError(failure);
-      if (active) await finish();
-      try { await reloadStatus(); } catch (refreshFailure) { onError(refreshFailure); }
-    } finally { starting = false; refresh(); }
+      const result=await beginAction(path);
+      if (result===false) {if (active===action) dialog.close(); return;}
+      if (active!==action || !dialog.open) {await endAction();return;}
+      action.ownsAction=true;
+      const inspection=await api('/api/project/delete?path='+encodeURIComponent(path),{
+        projectRoot:null,timeout:0,signal:action.controller.signal,headers:{Accept:'application/x-ndjson'},
+        onProgress:info=>{
+          if (active===action) count.textContent=t('確認中: ファイル {files} 件・フォルダー {directories} 件',info);
+        },
+      });
+      if (active===action && dialog.open) {renderInspection(inspection);setSubmitting(false);}
+    } catch(failure) {
+      if (active===action && dialog.open && failure.name!=='AbortError') {
+        count.textContent='';error.textContent=String(failure.message || failure);error.hidden=false;
+      }
+    } finally {starting=false;refresh();}
   }
   function closeDialog() { if (!submitting && dialog.open) dialog.close('cancel'); }
   async function finish() {
     if (!active || ending) return;
-    const path = active.path; active = null; ending = true;
-    try { await endAction(); }
+    const {path,controller,ownsAction}=active;active=null;ending=true;controller?.abort();
+    try { if (ownsAction) await endAction(); }
     catch (failure) { onError(failure); }
     finally {
       ending = false; refresh();
@@ -331,6 +348,15 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
           const latest = failure.data.project || failure.data.inspection;
           renderInspection(latest);
           message.textContent = t('確認後に内容が変わりました．最新の一覧を確認し，チェックとプロジェクト名をもう一度入力してください．'); message.hidden = false;
+          const before=new Map(inspection.entries.map(entry=>[entry.path,entry]));
+          const changed=[];
+          for (const entry of latest.entries) {
+            const previous=before.get(entry.path);
+            if (!previous || previous.directory!==entry.directory || previous.size!==entry.size || previous.contentRevision!==entry.contentRevision) changed.push(entry.path);
+            before.delete(entry.path);
+          }
+          const paths=changed.concat([...before.keys()]);
+          if (paths.length) message.textContent+=' '+t('変更箇所: {paths}',{paths:paths.slice(0,4).join(', ')+(paths.length>4?'…':'')});
           focusCancel = true;
         } catch (refreshFailure) { error.textContent = String(refreshFailure.message || refreshFailure); error.hidden = false; }
       } else {

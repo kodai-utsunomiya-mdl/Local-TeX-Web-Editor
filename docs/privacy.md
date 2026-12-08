@@ -31,6 +31,8 @@ On its first launch, the Store edition can copy settings, drafts and view prefer
 
 The browser stores a copy of the appearance settings and the display language locally. While a draft is being written to the app's data folder, it may also store a temporary draft backup. That backup is removed after the app confirms the save. The local connection token is also recorded in browser site data so restored tabs can reconnect. The app's user-data folder stores the connection port and the same token. The browser stores a small waiting page that reloads the editor when the app starts. This waiting-page cache does not store documents or file API responses.
 
+The app keeps a small local record of process start, quit and update events. It contains times, the process ID, the version and event names.
+
 ## Local communication
 
 Launching the app starts a server on a loopback address such as `127.0.0.1` and opens the browser on the same computer. Editing, saving, compiling and previewing use this local connection. Access to the file and compilation APIs requires a token generated on first use and recorded on the computer.

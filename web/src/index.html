@@ -157,9 +157,9 @@
           <details id="writing-menu" class="writing-menu"><summary class="button button-small" data-i18n="編集の操作">Editing tools</summary><div class="writing-menu-items">
             <button type="button" id="reference-tools" data-i18n="引用・参照を確認">References and citations</button>
             <button type="button" id="document-history" data-i18n="編集履歴を開く">Document history</button>
-            <button type="button" id="insert-image" data-i18n="画像を挿入">Insert an image</button>
-            <button type="button" id="insert-table" data-i18n="表を挿入">Insert a table</button>
-            <button type="button" id="markdown-new-page" data-i18n="新しい Markdown ページ">New Markdown page</button>
+            <button type="button" id="insert-image" data-insert-key="I" data-i18n="画像を挿入">Insert an image</button>
+            <button type="button" id="insert-table" data-insert-key="T" data-i18n="表を挿入">Insert a table</button>
+            <button type="button" id="markdown-new-page" data-insert-key="P" data-i18n="新しい Markdown ページ">New Markdown page</button>
             <button type="button" id="markdown-export-pdf" data-i18n="Markdown を PDF に保存">Save Markdown as PDF</button>
             <button type="button" id="pdf-export-text" data-i18n="PDF をテキストに変換">Convert PDF to text</button>
             <button type="button" id="project-templates" data-i18n="テンプレートを管理">Manage templates</button>
@@ -176,6 +176,11 @@
         </div>
         <div id="conflict-banner" class="conflict-banner" hidden><span><span data-i18n="ディスクの内容が変更されました．編集中の内容を確認して保存してください．">The file has changed on disk. Review your edits before saving.</span></span><button type="button" id="review-conflict" class="button button-small"><span data-i18n="内容を確認">Review changes</span></button></div>
         <div id="markdown-editing" hidden></div>
+        <aside id="removed-reference" class="removed-reference" hidden>
+          <label for="removed-reference-file" data-i18n="本文から外したファイル">File removed from text</label><select id="removed-reference-file"></select>
+          <button type="button" id="keep-reference-file" class="button button-small" data-i18n="ファイルを残す">Keep file</button>
+          <button type="button" id="delete-reference-file" class="button button-small" data-i18n="ファイルも削除…">Delete file too…</button>
+        </aside>
         <div id="source-workspace" class="source-workspace">
         <section id="source-pane-primary" class="source-pane active" aria-label="First source editor" data-i18n-aria-label="一つ目の原稿">
         <div class="source-pane-heading" hidden><label class="sr-only" for="primary-document" data-i18n="一つ目に表示する原稿">First source document</label><select id="primary-document" aria-label="First source document" data-i18n-aria-label="一つ目に表示する原稿"></select></div>

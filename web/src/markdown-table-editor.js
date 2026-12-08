@@ -22,14 +22,20 @@ function paragraphAfter(view,pos){
   view.dispatch(tr.setSelection(TextSelection.create(tr.doc,pos+1)).setMeta('richUserEvent','input.insert').scrollIntoView());
   view.focus();return true;
 }
-export function clickBelowTable(view,event){
-  const doc=view.state.doc, table=doc.lastChild;
-  if(event.button!==0 || event.shiftKey || table?.type.spec.tableRole!=='table' || !view.editable)return false;
-  const dom=view.nodeDOM(doc.content.size-table.nodeSize);
-  const grid=dom?.querySelector('table');
-  if(!grid || grid.contains(event.target) || event.target.closest?.('button') || event.clientY<grid.getBoundingClientRect().bottom-1)return false;
-  if(!view.dom.contains(event.target) && event.target!==view.dom.parentElement && event.target!==view.dom.closest('.markdown-rich-editor'))return false;
-  event.preventDefault();return paragraphAfter(view,doc.content.size);
+export function clickBelowLastBlock(view,event){
+  if (event.button!==0 || event.shiftKey || !view.editable || event.target.closest?.('button,a,input,textarea,select')) return false;
+  const doc=view.state.doc, last=doc.lastChild;
+  if (!last) return false;
+  const host=view.dom.closest('.markdown-rich-editor');
+  if (!view.dom.contains(event.target) && event.target!==view.dom.parentElement && event.target!==host) return false;
+  const dom=view.nodeDOM(doc.content.size-last.nodeSize);
+  const block=last.type.spec.tableRole==='table' ? dom?.querySelector('table') : dom;
+  if (!block || block.contains(event.target) || event.clientY<block.getBoundingClientRect().bottom) return false;
+  event.preventDefault();
+  if (last.isTextblock && last.type===view.state.schema.nodes.paragraph && last.content.size===0) {
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(doc,doc.content.size-1)));view.focus();return true;
+  }
+  return paragraphAfter(view,doc.content.size);
 }
 
 // Column boundaries are handled by ProseMirror. This grip changes the width

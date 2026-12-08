@@ -214,6 +214,8 @@ test('一覧と未保存の原稿・草稿を確認し，名前とチェック�
   await page.evaluate(() => { deferBegin = true; });
   await currentCard(page).locator('[data-action="delete"]').click();
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin']);
+  await expect(page.locator('#project-delete-dialog')).toBeVisible();
+  await expect(page.locator('#project-delete-confirm')).toBeDisabled();
   expect(await page.evaluate(() => requests.length)).toBe(0);
   await page.evaluate(() => releaseBegin());
   await expect(page.locator('#project-delete-dialog')).toBeVisible();
@@ -238,7 +240,7 @@ test('一覧と未保存の原稿・草稿を確認し，名前とチェック�
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin', 'end']);
   await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
   expect(await page.evaluate(() => requests[0].projectRoot)).toBe(null);
-  expect(await page.evaluate(() => requests[0].timeout)).toBe(120000);
+  expect(await page.evaluate(() => requests[0].timeout)).toBe(0);
 });
 
 test('削除の完了処理を待ってからダイアログを閉じ，操作中は二重に送信しない', async ({ page }) => {
@@ -289,8 +291,10 @@ test('小さい画面でもロゴと長いパスを表示し，検査の失敗�
   expect(await page.locator('#welcome').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.evaluate(() => { failInspection = true; });
   await currentCard(page).locator('[data-action="delete"]').click();
+  await expect(page.locator('#project-delete-dialog .form-error')).toContainText('Inspection failed');
+  await expect(page.locator('#project-delete-confirm')).toBeDisabled();
+  await page.locator('#project-delete-cancel').click();
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin', 'end']);
-  expect(await page.evaluate(() => errors)).toEqual(['Inspection failed']);
   await page.evaluate(() => { failInspection = false; });
   await currentCard(page).locator('[data-action="delete"]').click();
   await expect(page.locator('#project-delete-dialog')).toBeVisible();

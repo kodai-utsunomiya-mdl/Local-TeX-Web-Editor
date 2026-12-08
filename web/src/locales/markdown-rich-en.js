@@ -1,4 +1,13 @@
 export const markdownRichEnglish = {
+  '見出し 4':'Heading 4','見出し 5':'Heading 5','見出し 6':'Heading 6',
+  '数式を削除':'Delete equation',
+  '本文から外したファイル':'File removed from text','ファイルを残す':'Keep file','ファイルも削除…':'Delete file too…',
+  '本文を保存し、このファイルをプロジェクトから削除します。他の原稿からもこのファイルを開けなくなります。':'Save the document and delete this file from the project. Other documents that use it will lose access to the file.',
+  '参照が変わりました。原稿を確認してください。':'The reference has changed. Check the document.',
+  '原稿を保存できませんでした。':'Could not save the manuscript.',
+
+  'インライン数式':'Inline equation',
+  '本文から画像を削除':'Remove image from document',
   '表全体の幅を調整 (左右の矢印キーでも変更)': 'Resize table (or use the left and right arrow keys)',
   '段落を上へ移動 (Alt + Shift + ↑)': 'Move block up (Alt + Shift + ↑)',
   '段落を下へ移動 (Alt + Shift + ↓)': 'Move block down (Alt + Shift + ↓)',

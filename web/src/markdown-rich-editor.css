@@ -90,3 +90,16 @@
 
 .markdown-rich-document .tableWrapper:has(> .rich-table-size-track[data-fixed="true"]) { width: fit-content; }
 .markdown-rich-editor mark[data-md-highlight] { color:inherit; border-radius:2px; }
+.rich-image { position:relative; }
+.rich-image-remove { position:absolute; inset-block-start:6px; inset-inline-end:6px; z-index:1; display:inline-flex; align-items:center; justify-content:center; min-width:28px; min-height:28px; background:var(--surface); color:var(--text); border:1px solid var(--border-strong); box-shadow:0 1px 4px #0003; }
+.rich-math-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+.rich-math-actions .rich-math-remove { display:inline-flex; align-items:center; justify-content:center; }
+.markdown-heading-menu { position:fixed; inset:auto; margin:0; min-width:12rem; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; padding:6px; background:var(--surface); color:var(--text); border:1px solid var(--border-strong); border-radius:6px; box-shadow:0 5px 18px #0003; }
+.markdown-heading-menu button { display:block; width:100%; padding:6px 10px; text-align:start; color:inherit; background:transparent; border:0; border-radius:4px; }
+.markdown-heading-menu button:is(:focus-visible,:hover) { background:var(--accent-soft); }
+:is(.markdown-heading-menu,.markdown-block-menu) button[data-heading-level="1"] { font-size:23px; font-weight:700; }
+:is(.markdown-heading-menu,.markdown-block-menu) button[data-heading-level="2"] { font-size:19px; font-weight:650; }
+:is(.markdown-heading-menu,.markdown-block-menu) button[data-heading-level="3"] { font-size:16px; font-weight:600; }
+.markdown-heading-menu button[data-heading-level="4"] { font-size:15px; font-weight:600; }
+.markdown-heading-menu button[data-heading-level="5"] { font-size:14px; font-weight:550; }
+.markdown-heading-menu button[data-heading-level="6"] { font-size:13px; font-weight:500; }

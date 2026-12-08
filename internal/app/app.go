@@ -32,6 +32,7 @@ type Options struct {
 	Version               string
 	InstallationError     error
 	Shutdown              func()
+	RecordLifecycle       func(string)
 }
 
 type App struct {
@@ -61,6 +62,7 @@ type appShared struct {
 	primary              *App
 	workspaces           map[string]*App
 	tabProjects          map[string]*App
+	editorsMu            sync.Mutex
 	connectedEditors     map[string]int
 	settingsMu           sync.RWMutex
 	settingsResetPending bool
@@ -84,6 +86,7 @@ type appShared struct {
 	texSetupHooks        *texSetupHooks
 	texSetupMu           sync.Mutex
 	texEnvironment       *TeXEnvironment
+	availabilityMu       sync.RWMutex
 	address              string
 	closed               bool
 	shutdownOnce         sync.Once
@@ -196,7 +199,9 @@ func (a *App) SetAddress(address string) {
 	address = strings.TrimPrefix(address, "http://")
 	address = strings.TrimSuffix(address, "/")
 	a.mu.Lock()
+	a.availabilityMu.Lock()
 	a.address = strings.ToLower(address)
+	a.availabilityMu.Unlock()
 	a.mu.Unlock()
 }
 
@@ -258,15 +263,6 @@ func (a *App) Handler() http.Handler {
 func (a *App) projectRoutes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/state", a.stateHandler)
-	mux.HandleFunc("/api/instance", func(w http.ResponseWriter, r *http.Request) {
-		if !requireMethod(w, r, http.MethodGet) {
-			return
-		}
-		a.mu.Lock()
-		others := a.otherEditorsLocked(r.URL.Query().Get("clientId"))
-		a.mu.Unlock()
-		writeJSON(w, http.StatusOK, map[string]any{"version": a.options.Version, "otherEditors": others})
-	})
 	mux.HandleFunc("/api/session", a.browserSessionHandler)
 	a.registerUpdateHandlers(mux)
 	mux.HandleFunc("/api/project/open", a.openHandler)
@@ -332,9 +328,9 @@ func (a *App) authenticate(next http.Handler) http.Handler {
 		r = r.WithContext(messages.WithLanguage(r.Context(), language))
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		a.mu.Lock()
+		a.availabilityMu.RLock()
 		address, closed := a.address, a.closed
-		a.mu.Unlock()
+		a.availabilityMu.RUnlock()
 		if address == "" || closed {
 			writeError(w, fail(http.StatusServiceUnavailable, "アプリを起動し直してください．"))
 			return
@@ -355,6 +351,21 @@ func (a *App) authenticate(next http.Handler) http.Handler {
 		token := r.Header.Get("X-Local-Token")
 		if subtle.ConstantTimeCompare([]byte(token), []byte(a.options.Token)) != 1 {
 			writeError(w, fail(http.StatusUnauthorized, "接続情報が一致しません．アプリを起動したときの URL を開き直してください．"))
+			return
+		}
+		if r.URL.Path == "/api/instance" {
+			if !requireMethod(w, r, http.MethodGet) {
+				return
+			}
+			writeJSON(w, 200, map[string]any{"version": a.options.Version, "otherEditors": a.otherEditorsLocked(r.URL.Query().Get("clientId"))})
+			return
+		}
+		// The connection probe needs neither a workspace nor settings. In
+		// particular, a slow filesystem must not make the HTTP host look dead.
+		if r.URL.Path == "/api/health" && r.Method == http.MethodGet {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Local-TeX-Health", "1")
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 		if r.URL.Path != "/api/instance" && r.URL.Path != "/api/session" {
@@ -762,6 +773,9 @@ func (a *App) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 	a.mu.Unlock()
 	a.stopWorkspaceBuilds()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	if a.options.RecordLifecycle != nil {
+		a.options.RecordLifecycle("quit-requested")
+	}
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		a.requestShutdown()

@@ -1,4 +1,4 @@
-import { ResizableMarkdownTable, clickBelowTable, leaveTable } from './markdown-table-editor.js';
+import { ResizableMarkdownTable, clickBelowLastBlock, leaveTable } from './markdown-table-editor.js';
 import { blockCommandMenu, moveMarkdownBlock } from './markdown-blocks.js';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -80,8 +80,25 @@ class MathView {
     this.input = labelled(element(document, 'textarea', 'rich-math-input'), '数式の TeX');
     this.input.rows = node.isInline ? 2 : 4; this.input.spellcheck = false; this.input.value = node.attrs.tex;
     this.done = element(document, 'button', 'button button-small', t('完了')); this.done.type = 'button'; this.done.dataset.i18n = '完了';
-    this.field.append(this.input, this.done); this.dom.append(this.preview, this.field);
-    this.preview.addEventListener('click', () => this.open());
+    this.remove=labelled(element(document,'button','rich-math-remove rich-table-button'),'数式を削除');
+    this.remove.type='button';this.remove.title=t('数式を削除');this.remove.dataset.i18nTitle='数式を削除';
+    this.remove.append(trashIcon(document));
+    this.remove.addEventListener('mousedown',event=>event.preventDefault());
+    const deleteEquation=()=>{
+      const pos=this.getPos();
+      if (!this.view.editable || this.composing || typeof pos!=='number' || this.view.state.doc.nodeAt(pos)!==this.node) return;
+      this.view.dispatch(this.view.state.tr.delete(pos,pos+this.node.nodeSize).setMeta('richUserEvent','delete.selection'));
+      this.view.focus();
+    };
+    this.remove.addEventListener('click',deleteEquation);
+    this.preview.addEventListener('keydown',event=>{
+      if (['Delete','Backspace'].includes(event.key) && !event.isComposing && this.view.state.selection.node===this.node) {
+        event.preventDefault(); event.stopPropagation(); deleteEquation();
+      }
+    });
+    const actions=element(document,'span','rich-math-actions');
+    actions.append(this.remove,this.done);this.field.append(this.input,actions); this.dom.append(this.preview, this.field);
+    this.preview.addEventListener('click', event => this.open(false,event.detail!==1));
     this.done.addEventListener('click', () => this.close());
     this.input.addEventListener('input', () => this.commit());
     this.input.addEventListener('compositionstart', () => { this.composing = true; });
@@ -94,12 +111,12 @@ class MathView {
     });
     editor.embeddedViews.add(this); this.setReadOnly(editor.readOnly); this.render();
   }
-  open(selectAll = false) {
+  open(selectAll = false, edit = true) {
     const position = this.getPos();
     if (!Number.isInteger(position)) return;
     this.view.dispatch(this.view.state.tr.setSelection(NodeSelection.create(this.view.state.doc, position)));
     this.field.hidden = false; this.dom.classList.add('is-editing');
-    this.input.focus(); if (selectAll) this.input.select();
+    if (edit) { this.input.focus(); if (selectAll) this.input.select(); } else this.preview.focus({preventScroll:true});
   }
   close() {
     this.commit(); this.field.hidden = true; this.dom.classList.remove('is-editing'); this.editor.focus();
@@ -127,7 +144,7 @@ class MathView {
     if (changed) this.render();
     return true;
   }
-  setReadOnly(value) { this.input.readOnly = value; }
+  setReadOnly(value) { this.input.readOnly = value; this.remove.disabled=value; }
   selectNode() { this.dom.classList.add('ProseMirror-selectednode'); }
   deselectNode() { this.dom.classList.remove('ProseMirror-selectednode'); }
   stopEvent() { return true; }
@@ -203,12 +220,39 @@ class ListItemView {
   destroy() { this.editor.embeddedViews.delete(this); }
 }
 
+function trashIcon(doc) {
+        const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('aria-hidden','true');
+        const shape=doc.createElementNS(svg.namespaceURI,'path');
+        shape.setAttribute('d','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v8m4-8v8');
+        shape.setAttribute('fill','none');shape.setAttribute('stroke','currentColor');shape.setAttribute('stroke-width','1.6');shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');svg.append(shape);return svg;
+}
+
 class ImageView {
   constructor(node, view, getPos, editor) {
     Object.assign(this, { node, editor, version: 0, asset: null, referenceKey: '' });
     this.dom = element(editor.document, 'span', 'rich-image'); this.dom.contentEditable = 'false';
+    this.media=element(editor.document,'span','rich-image-content');this.dom.append(this.media);
+    this.remove=labelled(element(editor.document,'button','rich-image-remove rich-table-button'),'本文から画像を削除');
+    this.remove.type='button';this.remove.title=t('本文から画像を削除');this.remove.dataset.i18nTitle='本文から画像を削除';
+    this.remove.append(trashIcon(editor.document));
+    this.remove.addEventListener('mousedown',event=>event.preventDefault());
+    this.remove.addEventListener('click',()=> {
+      const pos=getPos();
+      if (!view.editable || typeof pos!=='number' || view.state.doc.nodeAt(pos)!==this.node) return;
+      view.dispatch(view.state.tr.delete(pos,pos+this.node.nodeSize).setMeta('richUserEvent','delete.selection'));
+      view.focus();
+    });
     editor.imageViews.add(this); this.refreshSource();
   }
+  selectNode() {
+    this.dom.classList.add('ProseMirror-selectednode');
+    if (this.editor.view?.editable) this.dom.append(this.remove);
+  }
+  deselectNode() {
+    this.dom.classList.remove('ProseMirror-selectednode');this.remove.remove();
+  }
+  stopEvent(event) { return this.remove.contains(event.target); }
   refreshSource({ force = false } = {}) {
     const { src, alt, title } = this.node.attrs;
     const key = `${this.editor.projectRoot}\n${this.editor.path}\n${src}`;
@@ -221,7 +265,7 @@ class ImageView {
     const resolved = resolveMarkdownReference(src, this.editor.path);
     if (imageData.test(src) || (resolved?.kind === 'local' && imageExtensions.test(resolved.path))) {
       const image = element(this.editor.document, 'img'); image.alt = alt || ''; image.title = title || ''; image.draggable = false;
-      this.dom.replaceChildren(image); this.dom.dataset.state = 'loading';
+      this.media.replaceChildren(image); this.dom.dataset.state = 'loading';
       if (imageData.test(src)) { image.src = src; this.dom.dataset.state = 'ready'; return; }
       this.asset = this.editor.acquireImage(resolved.path);
       this.asset.promise.then(url => {
@@ -235,12 +279,10 @@ class ImageView {
     } else {
       const link = element(this.editor.document, resolved ? 'a' : 'span', 'rich-image-link', alt || src || t('画像'));
       if (resolved) this.editor.prepareLink(link, src);
-      this.dom.replaceChildren(link); this.dom.dataset.state = 'link';
+      this.media.replaceChildren(link); this.dom.dataset.state = 'link';
     }
   }
   update(node) { if (node.type !== this.node.type) return false; this.node = node; this.refreshSource(); return true; }
-  selectNode() { this.dom.classList.add('ProseMirror-selectednode'); }
-  deselectNode() { this.dom.classList.remove('ProseMirror-selectednode'); }
   ignoreMutation() { return true; }
   destroy() { this.version++; this.editor.releaseImage(this.asset); this.editor.imageViews.delete(this); }
 }
@@ -435,8 +477,8 @@ export class MarkdownRichEditor {
         click: (_view, event) => this.handleLink(event),
       },
     });
-    this.belowTable = event => clickBelowTable(this.view,event);
-    this.host.addEventListener('pointerdown',this.belowTable,true);
+    this.belowLastBlock = event => clickBelowLastBlock(this.view,event);
+    this.host.addEventListener('pointerdown',this.belowLastBlock,true);
     this.focusListener = () => this.options.onFocus?.();
     this.keyListener = event => this.handleShortcut(event);
     this.host.addEventListener('focusin', this.focusListener); this.host.addEventListener('keydown', this.keyListener, true);
@@ -517,7 +559,7 @@ export class MarkdownRichEditor {
     };
     return [
       rulesPlugin,
-      blockCommandMenu(),
+      blockCommandMenu(this.options.onInsertImage),
       keymap({
         'Mod-b': () => this.command('bold'), 'Mod-i': () => this.command('italic'), 'Mod-Shift-x': () => this.command('strike'),
         'Mod-`': () => this.command('inlineCode'),
@@ -810,11 +852,7 @@ export class MarkdownRichEditor {
     ]) {
       const button = labelled(element(this.document, 'button', 'rich-table-button', caption), label);
       if (command === 'deleteTable') {
-        const svg=this.document.createElementNS('http://www.w3.org/2000/svg','svg');
-        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('aria-hidden','true');
-        const shape=this.document.createElementNS(svg.namespaceURI,'path');
-        shape.setAttribute('d','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v8m4-8v8');
-        shape.setAttribute('fill','none');shape.setAttribute('stroke','currentColor');shape.setAttribute('stroke-width','1.6');shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');svg.append(shape);button.replaceChildren(svg);
+        button.replaceChildren(trashIcon(this.document));
       }
       button.type = 'button'; button.title = t(label); button.dataset.i18nTitle = label; button.dataset.richCommand = command;
       button.addEventListener('mousedown', event => event.preventDefault()); button.addEventListener('click', () => this.command(command));
@@ -890,7 +928,7 @@ export class MarkdownRichEditor {
     this.host.removeEventListener('focusin', this.focusListener); this.host.removeEventListener('keydown', this.keyListener, true);
     this.view.destroy();
     for (const asset of this.assets.values()) { asset.controller.abort(); if (asset.url) this.window.URL.revokeObjectURL(asset.url); }
-    this.host.removeEventListener('pointerdown',this.belowTable,true);
+    this.host.removeEventListener('pointerdown',this.belowLastBlock,true);
     this.assets.clear(); this.host.replaceChildren(); this.host.classList.remove('markdown-rich-editor', 'is-readonly');
   }
 }

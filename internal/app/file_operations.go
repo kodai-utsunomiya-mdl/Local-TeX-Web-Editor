@@ -26,6 +26,7 @@ type projectEntryItem struct {
 }
 
 type projectEntry struct {
+	metadataOnly    bool
 	Path            string             `json:"path"`
 	Directory       bool               `json:"directory"`
 	Empty           bool               `json:"empty"`
@@ -306,10 +307,18 @@ func removeVerifiedEntry(root string, current projectEntry) error {
 		if err != nil {
 			return err
 		}
-		if !os.SameFile(item.info, info) || item.info.Mode() != info.Mode() || (!item.Directory && !sameEntryInfo(item.info, info)) {
+		if current.metadataOnly {
+			stamp, e := platform.FileChangeStamp(path, info)
+			if e != nil {
+				return e
+			}
+			if item.Directory != info.IsDir() || stamp != item.ContentRevision {
+				return entryChangedError()
+			}
+		} else if !os.SameFile(item.info, info) || item.info.Mode() != info.Mode() || (!item.Directory && !sameEntryInfo(item.info, info)) {
 			return entryChangedError()
 		}
-		if !item.Directory {
+		if !item.Directory && !current.metadataOnly {
 			revision, err := entryContentRevision(context.Background(), path, item.info)
 			if err != nil {
 				return err
@@ -324,7 +333,7 @@ func removeVerifiedEntry(root string, current projectEntry) error {
 			if !sameEntryInfo(item.info, latest) {
 				return entryChangedError()
 			}
-		} else {
+		} else if item.Directory {
 			children, err := os.ReadDir(path)
 			if err != nil {
 				return err

@@ -171,7 +171,7 @@ test('直接編集とソースの両方から同じ文書の Undo と Redo を�
   await saveMarkdown(page, file, afterHeading);
 });
 
-test('プレビューの開閉を編集モードごとに記録し，TeX では最初からプレビューを表示する', async ({ page, session }) => {
+test('ビジュアル編集に戻るたびにプレビューを閉じ，TeX では最初からプレビューを表示する', async ({ page, session }) => {
   await openMarkdown(page, session, '# Notes\n\nPreview preferences.\n');
   await expectPreview(page, false);
   await page.locator('#toggle-preview').click();
@@ -183,7 +183,7 @@ test('プレビューの開閉を編集モードごとに記録し，TeX では�
   await page.locator('#toggle-preview').click();
   await expectPreview(page, false);
   await mode(page).selectOption('rich');
-  await expectPreview(page, true);
+  await expectPreview(page, false);
   await mode(page).selectOption('source');
   await expectPreview(page, false);
 
@@ -194,7 +194,7 @@ test('プレビューの開閉を編集モードごとに記録し，TeX では�
   await expect(mode(page)).toHaveValue('source');
   await expectPreview(page, false);
   await expect.poll(async () => (await json(session, '/api/storage?key=preferences')).value).toMatchObject({
-    markdownEditorModes: { primary: 'source' }, previewVisibility: { rich: true, markdown: false, source: true },
+    markdownEditorModes: { primary: 'source' }, previewVisibility: { rich: false, markdown: false, source: true },
   });
 
   await page.reload();
@@ -203,7 +203,7 @@ test('プレビューの開閉を編集モードごとに記録し，TeX では�
   await expectPreview(page, false);
   await mode(page).selectOption('rich');
   await expect(rich(page)).toBeVisible();
-  await expectPreview(page, true);
+  await expectPreview(page, false);
   await page.locator('#editor-tabs .tab-select[data-path="main.tex"]').click();
   await expectPreview(page, true);
 });

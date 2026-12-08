@@ -11,7 +11,7 @@
 .project-home-status { margin: 7px 0 2px; color: var(--warning); font-size: 12px; font-weight: 600; line-height: 1.6; }
 .project-home-status-help { margin: 0; color: var(--secondary); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
 .project-home-card.unavailable .project-home-title h3 { color: var(--secondary); }
-.project-home-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; max-width: 340px; }
+.project-home-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width:0; max-width:100%; }
 .project-zip-menu.project-home-zip-menu { min-width: 240px; }
 .project-home-zip-heading { margin: 3px 8px 4px; font-size: 12px; font-weight: 600; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .project-home-zip-help { margin: 0 8px 7px; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.7; }
