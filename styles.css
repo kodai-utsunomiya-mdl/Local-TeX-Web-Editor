@@ -255,3 +255,16 @@ details.download-choices { margin: 0; padding: 0; background: none; }
   .mobile-navigation .menu-name { display: none; }
   #site-menu-toggle { min-width: 37px; }
 }
+
+.viewing-screenshot { overflow: hidden; }
+.screenshot-dialog {
+  color: CanvasText; background: Canvas; border: 1px solid GrayText; border-radius: .6rem;
+  padding: 0; max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 1.5rem);
+}
+.screenshot-dialog[open] { display: flex; flex-direction: column; }
+.screenshot-dialog::backdrop { background: rgb(0 0 0 / .78); }
+.screenshot-actions { display: flex; justify-content: flex-end; gap: .5rem; padding: .5rem .75rem; }
+.screenshot-actions button { font: inherit; color: inherit; background: transparent; border: 1px solid GrayText; border-radius: .3rem; padding: .4rem .85rem; cursor: pointer; }
+.screenshot-frame { overflow: auto; overscroll-behavior: contain; min-height: 0; }
+.screenshot-frame img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 5.5rem); margin: auto; object-fit: contain; }
+.screenshot-dialog.actual-size .screenshot-frame img { max-width: none; max-height: none; }

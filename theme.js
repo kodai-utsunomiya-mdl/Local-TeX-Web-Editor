@@ -64,3 +64,50 @@
   window.addEventListener('storage', event => { if (event.key === key || event.key === null) restore(); });
   window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
 })();
+
+// Keep the reader's place in the guide when inspecting a screenshot.
+(() => {
+  let dialog, image, opener, zoom;
+  const ja = document.documentElement.lang.startsWith('ja');
+  const fit = ja ? '画面に合わせる' : 'Fit to screen';
+  const original = ja ? '原寸で表示' : 'Actual size';
+  function setZoom(expanded) {
+    dialog.classList.toggle('actual-size', expanded);
+    zoom.textContent = expanded ? fit : original;
+    zoom.setAttribute('aria-pressed', String(expanded));
+  }
+  function create() {
+    dialog = document.createElement('dialog');
+    dialog.className = 'screenshot-dialog';
+    dialog.setAttribute('aria-label', ja ? '画像の拡大表示' : 'Enlarged screenshot');
+    const actions = document.createElement('div'); actions.className = 'screenshot-actions';
+    const close = document.createElement('button'); close.type = 'button';
+    close.textContent = ja ? '閉じる' : 'Close'; close.autofocus = true;
+    close.onclick = () => dialog.close();
+    zoom = document.createElement('button'); zoom.type = 'button';
+    zoom.onclick = () => setZoom(!dialog.classList.contains('actual-size'));
+    actions.append(zoom, close);
+    const frame = document.createElement('div'); frame.className = 'screenshot-frame';
+    image = document.createElement('img'); frame.append(image); dialog.append(actions, frame);
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('viewing-screenshot');
+      image.removeAttribute('src'); opener?.focus({preventScroll:true});
+    });
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog || event.target === frame) dialog.close();
+    });
+    document.body.append(dialog);
+  }
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link || link.hasAttribute('download') || !window.HTMLDialogElement) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !/\/assets\/[^/]+\.(png|jpe?g|webp)$/i.test(url.pathname)) return;
+    event.preventDefault(); opener = link;
+    if (!dialog) create();
+    const thumbnail = link.querySelector('img') || link.closest('figure')?.querySelector('img');
+    image.alt = thumbnail?.alt || link.textContent.trim(); image.src = link.href;
+    setZoom(false); document.documentElement.classList.add('viewing-screenshot'); dialog.showModal();
+  });
+})();
