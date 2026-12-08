@@ -76,16 +76,16 @@ export class PDFOutline {
     if (!this.items && this.pdf) this.load(this.pdf);
   }
   async load(pdf) {
-    this.body.textContent = t('目次を読み込んでいます…');
+    this.body.textContent = t('アウトラインを読み込んでいます…');
     const request = this.items = pdf.getOutline();
     try {
       const items = await request;
       if (request !== this.items) return;
       if (items?.length) this.body.replaceChildren(this.list(items));
-      else this.body.textContent = t('この PDF には目次がありません。');
+      else this.body.textContent = t('この PDF にはアウトラインがありません。');
     } catch {
       if (request !== this.items) return;
-      this.items = null; this.body.textContent = t('目次を読み込めませんでした。');
+      this.items = null; this.body.textContent = t('アウトラインを読み込めませんでした。');
     }
   }
   refreshLanguage() {
