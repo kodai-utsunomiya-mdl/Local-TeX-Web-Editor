@@ -171,16 +171,17 @@ try {
     async review(initial) {
       reviewedParent = initial.install?.parent || initial.parent;
       await page.goto(`${ready.url}#token=${encodeURIComponent(ready.token)}`);
-      await expect(page.locator('#home-tex-setup')).toBeVisible();
       if ((await api('/api/state')).showInitialSetup) {
         const first=page.locator('#initial-setup-dialog');
         await expect(first).toBeVisible();
+        await expect(first.locator('#tex-setup-home')).toBeVisible();
         await expect(first.locator('#initial-desktop')).toBeChecked();
         await expect(first.locator('#initial-pin')).toBeChecked();
         await first.locator('#initial-pin').uncheck();
         await first.locator('#initial-setup-finish').click();
         await expect(first).toBeHidden();
       }
+      await expect(page.locator('#welcome #tex-setup-home')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await page.screenshot({ path: path.join(output, 'tex-setup-home.png') });
       if (await page.locator('#home-tex-change').isVisible()) await page.locator('#home-tex-change').click();
