@@ -285,6 +285,7 @@ export class AssetPreview {
   }
 
   refreshLanguage() {
+    this.outline.refreshLanguage();
     if (!this.file || this.root.hidden) return;
     if (this.root.dataset.state === 'loading') this.message(t('読み込んでいます…'));
     else if (this.root.dataset.state === 'unsupported') this.message(t('{value0}\n{value1}\n\nこの種類のファイルはプレビューに対応していません．', { value0: this.file.path, value1: bytes(this.file.size || 0) }));
@@ -343,6 +344,7 @@ export class AssetPreview {
     this.pdfAppearance.setApplicable(pdf);
     this.outline.button.hidden = !pdf;
     this.outline.setDocument(pdf && this.ready ? this.document : null);
+    this.outline.setPage(this.pdfViewer?.currentPageNumber || 1);
     this.fullscreen.setReady(pdf && this.ready, pdf);
     this.pdfAppearance.setReady(pdf && this.ready);
     this.toolbar.setLabel(pdf ? 'PDF の操作' : 'プレビューの操作');

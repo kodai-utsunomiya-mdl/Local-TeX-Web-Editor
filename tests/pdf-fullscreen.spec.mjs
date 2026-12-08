@@ -14,13 +14,18 @@ async function enterFullscreen(page, prefix) {
 }
 
 test('全画面の PDF で倍率とページを変更し，元のペインでも読んでいたページに戻る', async ({page, session}) => {
-  await writeFile(path.join(session.project,'main.tex'),'\\documentclass{article}\n\\usepackage{hyperref}\n\\begin{document}\\section{Introduction}First page.\\newpage\\section{Results}Second page.\\end{document}\n');
+  await writeFile(path.join(session.project,'main.tex'),'\\documentclass{article}\n\\usepackage{hyperref}\n\\begin{document}\\section{Introduction}First page.\\subsection{Methods and measurements}Observations.\\newpage\\section{Results}Second page.\\end{document}\n');
   await writeFile(path.join(session.project,'latexmkrc'),'$pdf_mode = 1;\n');
   await openProject(session);
   await openEditor(page, session);
   await page.getByTestId('file-main.tex').click();
   await page.getByTestId('compile-button').click();
   await expect(page.getByTestId('pdf-canvas')).toHaveAttribute('data-ready', 'true', {timeout: 100000});
+  await page.locator('#pdf-more').click();
+  const outlineAction=page.locator('#pdf-outline-toggle'),saveAs=page.locator('#save-as-pdf');
+  await expect(saveAs).toBeVisible();
+  expect((await outlineAction.boundingBox()).height).toBe((await saveAs.boundingBox()).height);
+  await page.keyboard.press('Escape');
   const result = await request(session, '/api/pdf');
   expect(result.ok).toBe(true);
   await writeFile(path.join(session.project, 'paper-copy.pdf'), Buffer.from(await result.arrayBuffer()));
@@ -59,8 +64,19 @@ test('全画面の PDF で倍率とページを変更し，元のペインでも
     await enterFullscreen(page, prefix);
     const outlineButton = page.locator('#'+prefix+'-outline-toggle');
     const outline = page.locator('#'+prefix+'-outline');
-    await expect(outline.getByRole('button',{name:'Introduction'})).toBeVisible();
+    await expect(outline.getByRole('button',{name:'Introduction',exact:true})).toBeVisible();
     expect(await outlineButton.evaluate(b=>b === b.parentElement.firstElementChild)).toBe(true);
+    const root=outline.getByRole('button',{name:'Introduction',exact:true}).locator('..');
+    const expand=root.locator('.outline-toggle');
+    if (await expand.getAttribute('aria-expanded') !== 'true') await expand.click();
+    const child=outline.getByRole('button',{name:'Methods and measurements',exact:true});
+    await expect(child).toBeVisible();
+    await child.click();
+    await expect(child).toHaveAttribute('aria-current','location');
+    await expect(child.locator('.outline-line')).toHaveText('1');
+    await expand.click();await expect(child).toBeHidden();
+    await expect(pane.locator('.pdf-file-caption')).toHaveCount(1);
+    expect(await pane.locator('.pdf-file-caption').evaluate(el=>el.parentElement.matches('.pdf-toolbar,.asset-toolbar'))).toBe(true);
     await outlineButton.click();await expect(outline).toBeHidden();
     await outlineButton.click();await expect(outline).toBeVisible();
     const zoom = page.locator('#' + prefix + '-zoom');

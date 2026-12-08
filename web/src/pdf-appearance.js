@@ -2,16 +2,15 @@ import { t, onLanguageChange } from './i18n.js';
 import {fullscreenReadingPosition} from './pdf-fullscreen-position.js';
 
 export function pdfFileCaption(toolbar) {
-  const row=document.createElement('div'), label=document.createElement('span'), file=document.createElement('strong'), parent=document.createElement('span');
-  row.className='pdf-file-caption';row.hidden=true;row.append(label,file,parent);toolbar?.after(row);
+  const row=document.createElement('span'), file=document.createElement('strong');
+  row.className='pdf-file-caption'; row.hidden=true; row.append(file);
+  const controls=toolbar?.querySelector('.pdf-page-controls,.asset-page-controls,.asset-view-controls');
+  if (controls) controls.before(row); else toolbar?.prepend(row);
   return (path='',source=false,companion='') => {
     row.hidden=!path;
-    if (source) label.dataset.i18n='原稿'; else delete label.dataset.i18n;
-    label.textContent=source ? t('原稿') : 'PDF';
-    const parts=path.replaceAll('\\','/').split('/');
-    file.textContent=parts.pop();
-    parent.textContent=companion ? t('同じフォルダーの同名原稿: {name}',{name:companion.split('/').at(-1)}) : parts.join('/');
+    file.textContent=path.replaceAll('\\','/').split('/').at(-1);
     row.title=companion ? path+'\n'+companion : path;
+    row.setAttribute('aria-label',(source ? t('原稿') : 'PDF') + ' · ' + row.title);
   };
 }
 

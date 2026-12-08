@@ -45,6 +45,7 @@ export class PDFViewer {
     this.fullscreen = new PDFFullscreen(document.getElementById('pdf-fullscreen'), onError, undefined, {viewer:()=>this.pageViewer,outline:()=>this.outline});
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.unsubscribeLanguage = onLanguageChange(() => {
+      this.outline.refreshLanguage();
       this.elements.empty.querySelector('h3').textContent = t(this.emptyError ? 'PDF を表示できませんでした' : 'PDF をここに表示します');
       this.elements.empty.querySelector('p').textContent = this.emptyError?.message || (this.emptyError ? String(this.emptyError) : t('原稿を保存し，コンパイルしてください．'));
     });
@@ -148,6 +149,7 @@ export class PDFViewer {
     const count = this.document?.numPages || 0;
     const enabled = !!count && this.ready;
     this.outline.setDocument(enabled ? this.document : null);
+    this.outline.setPage(this.pageNumber);
     this.fullscreen.setReady(enabled);
     this.pdfAppearance.setReady(enabled);
     this.search.setEnabled(enabled);
