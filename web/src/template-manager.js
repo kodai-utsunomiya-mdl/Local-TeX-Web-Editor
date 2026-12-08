@@ -15,7 +15,7 @@ function eligibleFiles(project) {
 }
 
 export function createTemplateManager({ api, getProject, saveAll, openProject, getPreviewPDF = () => null, onError = () => {} }) {
-  const ui = createImportDialog('template-dialog', 'テンプレートから始める');
+  const ui = createImportDialog('template-dialog', 'テンプレート');
   ui.dialog.classList.add('template-dialog');
   let templates = [], selected = '', deleteReady = false, picker = null, captureRoot = '';
   const list = element('div', { class: 'template-list', id: 'template-list', role: 'listbox', 'aria-label': t('テンプレート'), 'data-i18n-aria-label': 'テンプレート' });
@@ -53,8 +53,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     await storeCover(selected,await drawTemplatePage(pdf));await load();
   });
 
-  const captureDetails = element('details', { class: 'template-section', id: 'template-capture' });
-  captureDetails.append(translated('summary', '現在のプロジェクトをテンプレートに追加する'));
+  const captureDetails = element('section', {id: 'template-capture'});
   const captureHelp = translated('p', '保存した原稿と，選んだ画像を登録します．生成した PDF，補助ファイル，編集履歴は含めません．1 個あたり 200 ファイル・合計 32 MiB，登録数は 20 個までです．', { class: 'field-help' });
   const captureName = labelledInput('template-capture-name', 'テンプレートの名前', 'input', { maxlength: '80' });
   const captureDescription = labelledInput('template-capture-description', '説明 (省略可)', 'textarea', { rows: '2', maxlength: '1000' });
@@ -66,8 +65,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   const capture = translated('button', '保存してテンプレートに追加', { type: 'button', class: 'button', id: 'template-save-current' });
   const fileSearch=labelledInput('template-file-search','ファイル名・パスを検索','input',{type:'search'});
   captureDetails.append(captureHelp, captureName.group, captureDescription.group, fileSearch.group, fileActions, captureCount, captureFiles, capture);
-  const importSection=element('details',{class:'template-section',id:'template-import'});
-  importSection.append(translated('summary', '配布ファイルをテンプレートに追加'));
+  const importSection = element('section', {id:'template-import'});
   const distribution = labelledInput('template-distribution', '配布された ZIP または tar.gz', 'input', {
     type: 'file', accept: '.zip,.tar.gz,.tgz',
   });
@@ -110,7 +108,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     if(!archiveName.input.value.trim())throw new Error(t('テンプレートの名前を入力してください．'));
     const query=new URLSearchParams({register:'1',name:archiveName.input.value.trim(),main:mainSelect.value});
     const item=await requestDistribution(file,'&'+query);
-    category.input.value='all';gallerySearch.input.value='';selected=item.id;await load();importSection.open=false;distribution.input.value='';importFile=null;importFields.hidden=true;
+    category.input.value='all';gallerySearch.input.value='';selected=item.id;await load();showPanel(catalog,true);distribution.input.value='';importFile=null;importFields.hidden=true;
   });
   const gallerySearch=labelledInput('template-search','テンプレートを検索','input',{type:'search'});
   const category = labelledInput('template-category', '種類', 'select');
@@ -133,7 +131,45 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   };
   const details = element('div', {class:'template-selection-details'});
   details.append(description, larger);
-  ui.body.append(filters, list, details, parent.group, name.group, importSection, userDetails, captureDetails);
+  const catalog = element('section', {id:'template-catalog'});
+  catalog.append(filters,list,details,parent.group,name.group,userDetails);
+  const tabs = element('div', {class:'template-tabs', role:'tablist', 'aria-labelledby':'template-dialog-title'});
+  const panels = [catalog,captureDetails,importSection];
+  const labels = ['テンプレートを使う','現在のプロジェクトから追加','配布ファイルから追加'];
+  const buttons = panels.map((panel,index) => {
+    const id = panel.id + '-tab';
+    panel.setAttribute('role','tabpanel');
+    panel.setAttribute('aria-labelledby',id);
+    const button = translated('button',labels[index],{type:'button',role:'tab',id,'aria-controls':panel.id});
+    button.onclick = () => showPanel(panel);
+    tabs.append(button);
+    return button;
+  });
+  tabs.addEventListener('keydown', event => {
+    const visible = buttons.filter(button => !button.hidden && !button.disabled);
+    const index = visible.indexOf(event.target);
+    if (index < 0 || !['ArrowRight','ArrowLeft','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? visible.length-1 :
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length;
+    visible[next].click();
+    visible[next].focus();
+  });
+  ui.dialog.insertBefore(tabs,ui.body);
+  ui.body.append(...panels);
+  function showPanel(panel, focusTab = false) {
+    panels.forEach((candidate,index) => {
+      const active = candidate === panel;
+      candidate.hidden = !active;
+      buttons[index].tabIndex = active ? 0 : -1;
+      buttons[index].setAttribute('aria-selected',String(active));
+      if (active && focusTab) buttons[index].focus();
+    });
+    create.hidden = panel !== catalog;
+    ui.clearError();
+    ui.body.scrollTop = 0;
+    if (panel === captureDetails) renderChoices();
+  }
   const snapshots=new Map();
   const pendingImages=new Map();
   const imageObserver=new IntersectionObserver(items=>{
@@ -232,7 +268,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   });
   function renderFiles() {
     const project = getProject();
-    captureRoot=project?.root || ''; captureDetails.hidden=!project;
+    captureRoot=project?.root || ''; buttons[1].hidden=!project;
     checkedPaths.clear(); candidates=[];captureFiles.replaceChildren();fileSearch.input.value='';limit=150;
     if (!project) return;
     const files = eligibleFiles(project);
@@ -240,7 +276,6 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     if(candidates.length<=200)for(const path of candidates)checkedPaths.add(path);
     captureName.input.value=project.root.split(/[\\\\/]/).filter(Boolean).pop()||'';
     captureDescription.input.value='';
-    if(captureDetails.open)renderChoices();
     countFiles();
   }
   function renderChoices(){
@@ -262,7 +297,6 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     selectAll.textContent=t(fileSearch.input.value?'検索結果をすべて選択':'すべて選択');
     selectNone.textContent=t(fileSearch.input.value?'検索結果の選択を解除':'選択を解除');
   }
-  captureDetails.addEventListener('toggle',()=>{if(captureDetails.open)renderChoices();});
   fileSearch.input.addEventListener('input',()=>{limit=150;renderChoices();});
   captureFiles.addEventListener('change',event=>{
     const input=event.target;
@@ -307,7 +341,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     await saveAll();
     const item = await api('/api/templates', { method: 'POST', body: { name: captureName.input.value.trim(), description: captureDescription.input.value, paths }, timeout: 30000, projectRoot: captureRoot });
     const pdf=item.main && getPreviewPDF(); if(pdf)await storeCover(item.id,await drawTemplatePage(pdf));
-    selected = item.id; category.input.value='all';gallerySearch.input.value='';await load(); captureDetails.open = false;
+    selected = item.id; category.input.value='all';gallerySearch.input.value='';await load(); showPanel(catalog,true);
   });
   update.onclick = () => ui.run(async () => {
     if (!entry() || entry().builtin) return;
@@ -322,7 +356,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     });
   };
   async function open() {
-    category.input.value='all';gallerySearch.input.value=''; ui.open(); renderFiles(); userDetails.open = false; captureDetails.open = false; importSection.open=false;
+    category.input.value='all';gallerySearch.input.value=''; renderFiles(); userDetails.open = false; showPanel(catalog); ui.open();
     const root = getProject()?.root || '';
     parent.input.value = root ? root.replace(/[\\/][^\\/]+[\\/]?$/, '') : '';
     if (/^[A-Za-z]:$/.test(parent.input.value)) parent.input.value += '\\';

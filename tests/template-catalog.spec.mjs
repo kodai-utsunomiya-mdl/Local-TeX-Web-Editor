@@ -22,7 +22,7 @@ test('the catalog previews publisher templates and keeps file selections across 
   await page.locator('#template-enlarge-preview').click();
   await expect(page.locator('.template-large-preview img')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('#template-capture > summary').click();
+  await page.locator('#template-capture-tab').click();
   const rows = page.locator('#template-files input');
   await expect(rows).toHaveCount(150);
   const filter = page.locator('#template-file-search');

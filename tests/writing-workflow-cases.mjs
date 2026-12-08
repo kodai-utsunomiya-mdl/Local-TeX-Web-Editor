@@ -414,7 +414,7 @@ export function registerWritingWorkflowTests({ test, openProject, openEditor, se
     expect(notes).toContain('[Next page](next-page.md)');
     await tool(page, 'project-templates');
     await expect(page.locator('#template-list .template-card')).toHaveCount(20);
-    await page.locator('#template-capture > summary').click();
+    await page.locator('#template-capture-tab').click();
     await page.locator('#template-capture-name').fill('My writing template');
     await page.locator('#template-save-current').click();
     await expect(page.locator('#template-list .template-card')).toHaveCount(21);
