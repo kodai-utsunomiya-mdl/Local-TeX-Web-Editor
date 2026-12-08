@@ -703,3 +703,7 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
 #settings-form .settings-actions { align-items:center; flex-wrap:wrap; gap:8px 12px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
 #settings-save-status { flex:1 1 130px; font-size:11px; line-height:1.55; color:var(--muted); }
 #settings-save-status[data-dirty="true"] { color:var(--accent); font-weight:600; }
+
+.shortcut-remove-actions { margin-top:12px; font-size:12px; color:var(--secondary); }
+.shortcut-remove-actions summary { cursor:pointer; }
+.shortcut-remove-actions .shortcut-actions { margin-top:9px; }

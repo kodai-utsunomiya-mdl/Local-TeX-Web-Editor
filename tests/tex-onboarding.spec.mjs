@@ -58,9 +58,8 @@ for (const existing of [true,false]) {
       await page.reload();
       await expect(page.locator('#home-tex-existing')).toBeVisible();
       await expect(initial).toBeHidden();
-      await page.locator('#home-reopen-setup').click();
-      await expect(initial).toBeVisible();
-      await expect(initial.locator('#home-tex-setup')).toBeVisible();
+      await expect(page.locator('#welcome #home-tex-setup')).toBeVisible();
+      await expect(page.locator('#home-reopen-setup')).toHaveCount(0);
     }
   });
 }
@@ -86,5 +85,6 @@ test('a deferred missing tool stays visible and can be installed later on Home',
   const selected=page.locator('#welcome [data-testid=install-selected-tex-tools]');
   await expect(selected).toBeEnabled();
   await page.reload();await expect(selected).toBeEnabled();await expect(firstDialog).toBeHidden();
-  await page.locator('#home-reopen-setup').click();await expect(firstDialog.locator('#initial-pin')).not.toBeChecked();
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#shortcut-start-menu')).toBeVisible();
 });

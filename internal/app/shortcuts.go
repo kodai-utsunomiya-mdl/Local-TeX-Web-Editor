@@ -18,7 +18,7 @@ func (a *App) shortcutsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	destination := input["destination"]
-	if len(input) != 1 || (destination != "start-menu" && destination != "desktop" && destination != "pin-start") {
+	if len(input) != 1 || (destination != "start-menu" && destination != "desktop" && destination != "pin-start" && destination != "unpin-start" && destination != "remove-desktop") {
 		writeError(w, fail(http.StatusBadRequest, "ショートカットの操作を選んでください。"))
 		return
 	}

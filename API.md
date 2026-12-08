@@ -173,12 +173,14 @@ CLI の形式と座標は TeX Live の [synctex_main.c](https://github.com/TeX-L
 
 ### POST /api/initial-setup/dismiss
 
-初回の案内を閉じ，次回起動時に自動で開かないよう設定を保存する．ホームからは再度開ける．
+初回の案内を閉じ，次回起動時に自動で開かないよう設定を保存する．TeX の追加はホームに，ショートカットの操作は「設定」に残る．
 
 ### POST /api/shortcuts
 
-Windows の起動用ショートカットを扱う．入力は `{ "destination": "desktop" }` などで，操作は次の 3 種類である．
+Windows の起動用ショートカットを扱う．入力は `{ "destination": "desktop" }` などで，操作は次の 5 種類である．
 
+- `remove-desktop` はデスクトップのこのアプリへのリンクを確認して削除する．
+- `unpin-start` は Windows にスタートへのピン留めの解除を要求する．
 - `desktop` はデスクトップにショートカットを作成する．Store 版では Windows に登録されたアプリを起動する．ZIP 版ではユーザーの LocalAppData にある `Programs\\LocalTeXEditor\\local-tex-web-editor.exe` を起動する．
 - `start-menu` は ZIP 版をスタートメニューのアプリ一覧に追加する．Store 版はインストール時に登録される．
 - `pin-start` はユーザーの操作を受けて Windows にピン留めを要求する．Shell がこの操作を提供しない場合は，対象を選択したエクスプローラーを開く．

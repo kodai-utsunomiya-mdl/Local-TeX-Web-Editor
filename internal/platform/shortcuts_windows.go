@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"unsafe"
 
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/branding"
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
 )
 
@@ -49,6 +50,40 @@ func CreateShortcut(destination string) (ShortcutResult, error) {
 			return ShortcutResult{}, err
 		}
 		return shellItemShortcut(result.Shortcut, "")
+	}
+	if destination == "remove-desktop" || destination == "unpin-start" {
+		local, err := knownShortcutFolder(&folderLocalAppData)
+		if err != nil {
+			return ShortcutResult{}, err
+		}
+		installed := filepath.Join(local, "Programs", branding.DataDirectoryName, shortcutExecutableName)
+		source, err := os.Executable()
+		if err != nil {
+			return ShortcutResult{}, err
+		}
+		owns := func(path string) bool {
+			l, err := readShellShortcut(path)
+			return err == nil && l.Arguments == "" && (shortcutSameFile(l.Target, installed) || shortcutSameFile(l.Target, source))
+		}
+		if destination == "remove-desktop" {
+			desktop, err := knownShortcutFolder(&folderDesktop)
+			if err != nil {
+				return ShortcutResult{}, err
+			}
+			return removeDesktopLink(desktop, []string{shortcutName}, owns)
+		}
+		programs, err := knownShortcutFolder(&folderPrograms)
+		if err != nil {
+			return ShortcutResult{}, err
+		}
+		item := filepath.Join(programs, shortcutName)
+		if !owns(item) {
+			item = installed
+			if _, e := os.Stat(installed); e != nil {
+				item = source
+			}
+		}
+		return shellItemAction(item, "", "unpin-start")
 	}
 	var folder *nativeGUID
 	switch destination {

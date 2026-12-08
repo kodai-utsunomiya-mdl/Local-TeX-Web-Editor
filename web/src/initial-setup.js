@@ -28,7 +28,7 @@ export function createInitialSetup({ api, getMeta, onDismiss, onShortcutResult }
   const homeAnchor = document.createComment('TeX setup on Home');
   tex.before(homeAnchor);
   const windows = getMeta()?.platform === 'windows';
-  const note = translated('p',windows ? '後からホームの「ショートカットと TeX の設定…」で再開できます。'
+  const note = translated('p',windows ? 'TeX はホームで、ショートカットは右上の「設定」で変更できます。'
     : 'TeX の設定は後からホームで変更できます。',{class:'field-help'});
   let closing = false, finished = false;
   async function finish() {
@@ -67,15 +67,14 @@ export function createInitialSetup({ api, getMeta, onDismiss, onShortcutResult }
     homeAnchor.after(tex);
     if (!finished) void finish();
   });
-  return { open(manual) {
+  return { open() {
     if (ui.dialog.open || closing) return;
     finished = false; ui.clearError(); result.hidden = true;
-    desktop.box.checked = pin.box.checked = !!getMeta()?.showInitialSetup;
-    enter.dataset.i18n = manual ? '閉じる' : '編集を始める';
+    desktop.box.checked = pin.box.checked = true;
+    enter.dataset.i18n = '編集を始める';
     shortcuts.hidden = !windows;
     ui.body.append(shortcuts,tex,note);
     const heading = ui.dialog.querySelector('h2');
-    heading.dataset.i18n = manual ? (windows ? 'ショートカットと TeX の設定' : 'TeX の設定') : '初回の設定';
     ui.open(); heading.tabIndex = -1; heading.focus();
   }};
 }

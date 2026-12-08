@@ -3,6 +3,13 @@ package messages
 // Keys are application templates. Values and paths supplied as formatting
 // arguments are never searched or replaced by the translation layer.
 var english = map[string]string{
+    "開いたウィンドウで、選択されたアプリを右クリックし、「スタートからピン留めを外す」を選んでください。": "In the window that opened, right-click the selected app and choose Unpin from Start.",
+    "デスクトップのショートカットを削除しました。": "Removed the desktop shortcut.",
+    "デスクトップにこのアプリのショートカットはありません。": "There is no desktop shortcut to this app.",
+    "スタートにはピン留めされていません。": "This app is not pinned to Start.",
+    "Windows にピン留めの解除を要求しました。": "Requested that Windows unpin this app from Start.",
+    "ショートカットを元の場所に戻せません。保存先: %s (%v)": "Could not return the shortcut to its original location. It is at %s (%v).",
+
     "TeX のフォルダーは 1 つ選んでください。": "Choose one TeX folder.",
     "TeX のインストール先か bin フォルダーの絶対パスを指定してください。": "Enter the absolute path to the TeX installation or its bin folder.",
     "このフォルダーに TeX が見つかりません。TeX Live のインストール先か、実行ファイルがある bin フォルダーを選んでください。": "No TeX tools were found. Select the TeX installation or the bin folder containing its programs.",

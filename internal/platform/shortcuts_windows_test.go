@@ -202,3 +202,33 @@ func TestShellItemShortcutReusesItsOwnLinkAndPreservesAnother(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveOnlyTheDesktopLinkToTheChosenShellItem(t *testing.T) {
+	root := t.TempDir()
+	item := filepath.Join(root, "source.txt")
+	writeShortcutTestFile(t, item, []byte("source"))
+	desktop := filepath.Join(root, "Desktop")
+	if err := os.Mkdir(desktop, 0700); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(desktop, shortcutName)
+	writeShortcutTestFile(t, other, []byte("another app"))
+	link, err := shellItemAction(item, desktop, "desktop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		if _, err := shellItemAction(item, desktop, "remove-desktop"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(link.Shortcut); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("shortcut remains")
+	}
+	if data, _ := os.ReadFile(other); string(data) != "another app" {
+		t.Fatal("removed another file")
+	}
+	if data, _ := os.ReadFile(item); string(data) != "source" {
+		t.Fatal("removed target")
+	}
+}

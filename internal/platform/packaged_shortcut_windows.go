@@ -18,22 +18,29 @@ func packagedShortcut(identity *PackageIdentity, destination string) (ShortcutRe
 	var err error
 	var desktop string
 	switch destination {
-	case "desktop":
+	case "desktop", "remove-desktop":
 		desktop, err = knownShortcutFolder(&folderDesktop)
 		if err != nil {
 			return ShortcutResult{}, err
 		}
-	case "pin-start":
+	case "pin-start", "unpin-start":
 	case "start-menu":
 		return ShortcutResult{Message: "スタートメニューのアプリ一覧に登録されています。"}, nil
 	default:
 		return ShortcutResult{}, messages.Errorf("ショートカットの作成先を選んでください．")
 	}
-	return shellItemShortcut(appItem, desktop)
+	return shellItemAction(appItem, desktop, destination)
 }
 
 // An empty destination requests pinning the selected item to Start.
-func shellItemShortcut(item, directory string) (out ShortcutResult, err error) {
+func shellItemShortcut(item, directory string) (ShortcutResult, error) {
+	action := "desktop"
+	if directory == "" {
+		action = "pin-start"
+	}
+	return shellItemAction(item, directory, action)
+}
+func shellItemAction(item, directory, action string) (out ShortcutResult, err error) {
 	err = withShellShortcut(func(link, persist *nativeCOMObject) error {
 		name, e := syscall.UTF16PtrFromString(item)
 		if e != nil {
@@ -46,7 +53,7 @@ func shellItemShortcut(item, directory string) (out ShortcutResult, err error) {
 		}
 		defer ole32.NewProc("CoTaskMemFree").Call(pidl)
 		if directory == "" {
-			if message := requestStartPin(pidl); message != "" {
+			if message := requestStartPin(pidl, action == "pin-start"); message != "" {
 				out.Message = message
 				return nil
 			}
@@ -54,8 +61,17 @@ func shellItemShortcut(item, directory string) (out ShortcutResult, err error) {
 			if int32(hr) < 0 {
 				return shortcutCOMError("表示", hr)
 			}
-			out.Message = "開いたウィンドウで、選択されたアプリを右クリックし、「スタートにピン留めする」を選んでください。"
+			if action == "pin-start" {
+				out.Message = "開いたウィンドウで、選択されたアプリを右クリックし、「スタートにピン留めする」を選んでください。"
+			} else {
+				out.Message = "開いたウィンドウで、選択されたアプリを右クリックし、「スタートからピン留めを外す」を選んでください。"
+			}
 			return nil
+		}
+		if action == "remove-desktop" {
+			var e error
+			out, e = removeDesktopLink(directory, []string{shortcutName, "Local TeX Web Editor (Store).lnk"}, func(path string) bool { return shellLinkTargetsItem(path, pidl) })
+			return e
 		}
 		path := filepath.Join(directory, shortcutName)
 		// Keep any existing ZIP-edition shortcut or unrelated item untouched.

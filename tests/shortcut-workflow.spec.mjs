@@ -40,5 +40,9 @@ for (const packaged of [false, true]) {
     await expect(page.locator('#shortcut-result')).toHaveText('Pinning was requested');
     await expect(page.locator('#shortcut-paths')).toBeHidden();
     expect(actions).toEqual(['desktop', ...(packaged ? ['pin-start'] : []), 'desktop', 'pin-start']);
+    await page.locator('.shortcut-remove-actions summary').click();
+    await page.locator('#shortcut-remove-desktop').click();
+    await page.locator('#shortcut-unpin').click();
+    await expect.poll(()=>actions.slice(-2)).toEqual(['remove-desktop','unpin-start']);
   });
 }

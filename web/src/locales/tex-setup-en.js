@@ -10,7 +10,7 @@ export const texSetupEnglish = {
   'TeX の設定…':'TeX settings…','TeX の設定':'TeX settings',
   'スタートにピン留め':'Pin to Start','デスクトップにショートカットを作成':'Create a desktop shortcut',
   '編集を始める':'Start editing','この画面を閉じると、チェックした項目を設定します。':'The checked options are applied when you close this screen.','Windows に設定を反映しています…':'Applying shortcut selections…',
-  '後からホームの「ショートカットと TeX の設定…」で再開できます。':'You can return to Shortcut and TeX settings on Home.',
+  'TeX はホームで、ショートカットは右上の「設定」で変更できます。':'Set up TeX on Home or change app shortcuts in Settings at the top right.',
   '別の TeX 環境を選ぶ…':'Select another TeX installation…','使用する TeX を変更':'Change the selected TeX installation',
   '変更…':'Change…','使用中の TeX: {path}':'Using TeX: {path}','TeX を自動検出できませんでした。':'No TeX installation was detected.',
   '現在の環境から切り替える場合は、使用する TeX を選んでください。':'Choose an installation to switch away from the current one.',
