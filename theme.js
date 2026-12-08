@@ -67,7 +67,7 @@
 
 // Keep the reader's place in the guide when inspecting a screenshot.
 (() => {
-  let dialog, image, opener, zoom;
+  let dialog, image, opener, zoom, entry;
   const ja = document.documentElement.lang.startsWith('ja');
   const fit = ja ? '画面に合わせる' : 'Fit to screen';
   const original = ja ? '原寸で表示' : 'Actual size';
@@ -92,6 +92,8 @@
     dialog.addEventListener('close', () => {
       document.documentElement.classList.remove('viewing-screenshot');
       image.removeAttribute('src'); opener?.focus({preventScroll:true});
+      if (entry && history.state?.screenshot === entry) history.back();
+      entry = null;
     });
     dialog.addEventListener('click', event => {
       if (event.target === dialog || event.target === frame) dialog.close();
@@ -104,10 +106,21 @@
     if (!link || link.hasAttribute('download') || !window.HTMLDialogElement) return;
     const url = new URL(link.href);
     if (url.origin !== location.origin || !/\/assets\/[^/]+\.(png|jpe?g|webp)$/i.test(url.pathname)) return;
-    event.preventDefault(); opener = link;
+    event.preventDefault();
+    try { history.pushState({...history.state,screenshot:url.pathname},''); } catch { /* The close button still works. */ }
+    open(link);
+  });
+  function open(link) {
+    opener = link; entry = new URL(link.href).pathname;
     if (!dialog) create();
     const thumbnail = link.querySelector('img') || link.closest('figure')?.querySelector('img');
     image.alt = thumbnail?.alt || link.textContent.trim(); image.src = link.href;
     setZoom(false); document.documentElement.classList.add('viewing-screenshot'); dialog.showModal();
+  }
+  window.addEventListener('popstate', event => {
+    if (dialog?.open) { if (event.state?.screenshot !== entry) dialog.close(); return; }
+    if (!event.state?.screenshot) return;
+    const link=[...document.querySelectorAll('a[href]')].find(a=>a.origin===location.origin && a.pathname===event.state.screenshot && /\/assets\/[^/]+\.(png|jpe?g|webp)$/i.test(a.pathname));
+    if (link) open(link);
   });
 })();
