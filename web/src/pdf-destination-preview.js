@@ -1,3 +1,4 @@
+import {loadFeature} from './feature-loader.js';
 import { previewCategory } from './pdf-citations.js';
 
 // Only the hovered destination is rendered. Keep text from a handful of pages
@@ -244,7 +245,7 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
   }else if(kind==='figure'||kind==='table') {
     const rows = await rowsOnPage(pdf,page);
     const caption = findCaption(rows,y,kind,height);
-    const [{floatBounds}, {pdfjs}] = await Promise.all([import('./pdf-float-preview.js'),import('./pdf-runtime.js')]);
+    const [{floatBounds}, {pdfjs}] = await Promise.all([loadFeature('pdf-float-preview',()=>import('./pdf-float-preview.js')),loadFeature('pdf-runtime',()=>import('./pdf-runtime.js'))]);
     if (!current()) return null;
     const cache = cacheFor(pdf);
     cache.floatRegions ||= new Map();

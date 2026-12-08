@@ -135,7 +135,7 @@ func (a *App) defaultTeXSetupParentLocked() (string, error) {
 }
 
 func baseTeXSetupPackages() []string {
-	packages := strings.Fields("latexmk synctex latex-bin pdftex luahbtex luaotfload xetex collection-langjapanese bibtex biblatex biber upmendex amsmath amsfonts amscls tools graphics float geometry booktabs url natbib hyperref lm mathtools jknapltx rsfs doublestroke placeins enumitem tcolorbox pgf algorithms algorithmicx aliascnt cleveref fancyhdr needspace tikzfill pdfcol listings listingsutf8 haranoaji ptex-fontmaps adobemapping")
+	packages := strings.Fields("latexmk synctex latex-bin pdftex luahbtex luaotfload xetex collection-langjapanese bibtex biblatex biber upmendex amsmath amsfonts amscls tools graphics float geometry booktabs url natbib hyperref lm mathtools jknapltx rsfs doublestroke placeins enumitem tcolorbox pgf algorithms algorithmicx aliascnt cleveref fancyhdr needspace tikzfill pdfcol listings listingsutf8 haranoaji ptex-fontmaps adobemapping forloop todonotes inconsolata upquote mwe revtex silence caption lineno microtype psnfss eso-pic environ units blindtext lastpage beamer")
 	if runtime.GOOS == "windows" {
 		packages = append(packages, "synctex.windows")
 	}

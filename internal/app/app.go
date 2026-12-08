@@ -306,6 +306,8 @@ func (a *App) projectRoutes() http.Handler {
 	mux.HandleFunc("/api/files/import", a.fileImportHandler)
 	mux.HandleFunc("/api/templates", a.templatesHandler)
 	mux.HandleFunc("/api/templates/files", a.fileTemplateHandler)
+	mux.HandleFunc("/api/templates/from-zip", a.templateArchiveHandler)
+	mux.HandleFunc("/api/templates/preview", a.templatePreviewHandler)
 	mux.HandleFunc("/api/templates/create-project", a.templateProjectHandler)
 	mux.HandleFunc("/api/asset", a.assetHandler)
 	mux.HandleFunc("/api/build", a.buildHandler)

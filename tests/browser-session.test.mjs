@@ -106,14 +106,22 @@ test('a resumed tab reconnects while the old stream finishes aborting', async ()
   session.stop();
 });
 
-test('a disconnected stream reconnects and stopping cancels a pending retry', async () => {
+test('a disconnected stream reconnects and stopping cancels a pending retry', {timeout: 3000}, async () => {
   const server = streamingServer();
   const statuses = [];
-  const session = new BrowserSession({ token: 'local-token', fetch: server.request, onConnectionChange: value => statuses.push(value), retryDelays: [1] });
+  let reconnected;
+  const ready = new Promise(resolve => { reconnected = resolve; });
+  const session = new BrowserSession({
+    token: 'local-token', fetch: server.request, retryDelays: [1],
+    onConnectionChange(value) {
+      statuses.push(value);
+      if (value && server.connections.length === 2) reconnected();
+    },
+  });
   session.start();
   await delay(0);
   server.connections[0].close();
-  await delay(10);
+  await ready;
   assert.equal(server.connections.length, 2);
   assert.deepEqual(statuses, [true, false, true]);
   server.connections[1].close();

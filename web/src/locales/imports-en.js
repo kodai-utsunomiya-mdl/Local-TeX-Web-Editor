@@ -1,4 +1,21 @@
 export const importsEnglish = {
+  'ソースの見本':'Source preview',
+  '会議・ジャーナル':'Conferences and journals','一般の文書':'General documents',
+  '配布ファイルをテンプレートに追加':'Import a template distribution', '配布された ZIP または tar.gz':'ZIP or tar.gz file',
+  '展開済みのフォルダーを選ぶ…':'Choose an extracted folder…','見本を大きく表示':'Enlarge preview',
+  '配布物から原稿、スタイル、図、参考文献を一緒に登録できます。':'Import the manuscript, styles, figures and bibliography together.',
+
+  '見本の PDF または画像':'Preview PDF or image','表示中の PDF を見本に使う':'Use the displayed PDF as preview','見本画像を読み取れません。':'Could not read the preview image.',
+  'すべて選択':'Select all','選択を解除':'Clear selection',
+
+  '候補を検索':'Search choices', 'ファイル名・パスを検索':'Search filenames and paths','テンプレートを検索':'Search templates',
+  '一致する候補がありません。':'No matching choices.', '検索結果をすべて選択':'Select all matches', '検索結果の選択を解除':'Clear matching selections',
+
+  '配布 ZIP をテンプレートに追加':'Add a distribution ZIP as a template',
+  '配布された ZIP ファイル':'Template ZIP file', 'メインにする原稿':'Main document or style file',
+  'テンプレートに登録':'Add to templates','対象外のファイル: {files}':'Skipped files: {files}',
+  '配布元からダウンロードした ZIP を選びます。原稿と一緒にクラス、スタイル、図、参考文献を登録できます。':'Choose a ZIP from the publisher or organizer to keep its manuscript, classes, styles, figures and bibliography together.',
+
   '画像を挿入': 'Insert an image',
   '表を挿入': 'Insert a table',
   '画像または PDF': 'Image or PDF',

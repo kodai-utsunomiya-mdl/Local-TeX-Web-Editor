@@ -1,3 +1,4 @@
+import {loadFeature} from './feature-loader.js';
 import { t } from './i18n.js';
 
 let loading;
@@ -50,7 +51,7 @@ function ensureViewerStyles() {
 
 // Both viewers need the canvas and selection layer to occupy the same page.
 export async function loadPDFRuntime() {
-  if (!loading) loading = import('./pdf-runtime.js').catch(error => { loading = null; throw error; });
+  if (!loading) loading = loadFeature('pdf-runtime',()=>import('./pdf-runtime.js')).catch(error => { loading = null; throw error; });
   const [runtime] = await Promise.all([loading, ensureViewerStyles()]);
   return runtime;
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,7 +21,15 @@ const styles = [...page.matchAll(/<link rel="stylesheet" href="\/([\w-]+\.css)">
   .filter(match => match[1] !== 'pdf_viewer.css');
 const css = await Promise.all(styles.map(match => readFile(path.join(root, 'web/src', match[1]), 'utf8')));
 await writeFile(path.join(out, 'editor.css'), css.join('\n'));
-let html = page;
+const buildID=createHash('sha256').update(await readFile(path.join(out,'app.js'))).digest('hex').slice(0,20);
+const entries={};
+for(const [file,record] of Object.entries(bundle.metafile.outputs)){
+  if(!record.entryPoint || !file.endsWith('.js'))continue;
+  const relative=path.relative(out,path.resolve(file)).split(path.sep).join('/');
+  if(relative.startsWith('chunks/'))entries[path.basename(record.entryPoint,'.js')]='/'+relative;
+}
+await writeFile(path.join(out,'module-entries.json'),JSON.stringify({build:buildID,entries}));
+let html = page.replace('<head>', '<head>\n  <meta name="local-tex-build" content="'+buildID+'">');
 for (const [index, match] of styles.entries()) html = html.replace(match[0], index ? '' : '<link rel="stylesheet" href="/editor.css">');
 await writeFile(path.join(out, 'index.html'), html);
 for (const name of ['offline.html', 'offline.js', 'theme-init.js']) await cp(path.join(root, 'web/src', name), path.join(out, name));
@@ -33,6 +42,7 @@ for (const file of await readdir(path.join(root, 'web/src'))) {
 await mkdir(path.join(out, 'katex'), { recursive: true });
 await cp(path.join(root, 'node_modules/katex/dist/katex.min.css'), path.join(out, 'katex/katex.min.css'));
 await cp(path.join(root, 'node_modules/katex/dist/fonts'), path.join(out, 'katex/fonts'), { recursive: true });
+await cp(path.join(root, 'web/template-previews'), path.join(out, 'template-previews'), { recursive: true });
 const pdf = path.join(root, 'node_modules/pdfjs-dist');
 await cp(path.join(pdf, 'build/pdf.worker.min.mjs'), path.join(out, 'pdf.worker.min.mjs'));
 await cp(path.join(pdf, 'web/pdf_viewer.css'), path.join(out, 'pdf_viewer.css'));

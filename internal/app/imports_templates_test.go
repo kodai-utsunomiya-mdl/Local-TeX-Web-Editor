@@ -94,7 +94,7 @@ func TestBuiltinTemplateCreatesANewFolderAndLeavesTheCurrentProjectOpen(t *testi
 	var result struct {
 		Templates []projectTemplate `json:"templates"`
 	}
-	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || len(result.Templates) != 4 {
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || len(result.Templates) != 20 {
 		t.Fatalf("template list: %d %s", response.Code, response.Body.String())
 	}
 	if result.Templates[0].Name != "Japanese document" {

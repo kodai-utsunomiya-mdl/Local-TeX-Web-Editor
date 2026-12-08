@@ -1,0 +1,143 @@
+[
+  {
+    "id": "venue-neurips2026",
+    "name": "NeurIPS 2026",
+    "main": "neurips_2026.tex",
+    "en": "Paper template and checklist",
+    "ja": "原稿とチェックリスト",
+    "url": "https://media.neurips.cc/Conferences/NeurIPS2026/Formatting_Instructions_For_NeurIPS_2026.zip",
+    "sha256": "82473931e3ef710fcd3f4a8cd4119b9de32e56825f90f9e5a6d55f2d01b817d9",
+    "prefix": "",
+    "files": [
+      "checklist.tex",
+      "neurips_2026.sty",
+      "neurips_2026.tex"
+    ],
+    "bytes": 58989
+  },
+  {
+    "id": "venue-icml2027",
+    "name": "ICML 2027",
+    "main": "example_paper.tex",
+    "en": "Two-column paper and bibliography",
+    "ja": "2 段組の原稿と参考文献",
+    "url": "https://media.icml.cc/Conferences/ICML2027/styles/icml2027.zip",
+    "sha256": "52384a2a4f32e562755e44ced55a58f857f8706425f2f04904190f613531801e",
+    "prefix": "",
+    "files": [
+      "algorithm.sty",
+      "algorithmic.sty",
+      "example_paper.bib",
+      "example_paper.tex",
+      "fancyhdr.sty",
+      "icml2027.bst",
+      "icml2027.sty",
+      "icml_numpapers.pdf"
+    ],
+    "bytes": 131036
+  },
+  {
+    "id": "venue-iclr2027",
+    "name": "ICLR 2027",
+    "main": "iclr2027_conference.tex",
+    "en": "Conference submission and notation macros",
+    "ja": "投稿原稿と数式マクロ",
+    "url": "https://media.iclr.cc/Conferences/ICLR2027/iclr-2027-style-files.zip",
+    "sha256": "0d940dfa9398ae99a18f24a85a8a683f367204b6af6d17d2899e60a67102529e",
+    "prefix": "iclr2027/",
+    "files": [
+      "fancyhdr.sty",
+      "iclr2027_conference.bib",
+      "iclr2027_conference.bst",
+      "iclr2027_conference.sty",
+      "iclr2027_conference.tex",
+      "math_commands.tex",
+      "natbib.sty"
+    ],
+    "bytes": 134326
+  },
+  {
+    "id": "venue-cvpr2027",
+    "name": "CVPR 2027",
+    "main": "main.tex",
+    "en": "Paper, supplementary material and rebuttal",
+    "ja": "投稿原稿、補足資料、著者回答",
+    "url": "https://media.eventhosts.cc/Conferences/CVPR2027/author-kit-CVPR2027-v1-latex.zip",
+    "sha256": "da1ec5db9b73531ea82a87723e4aedb631083331fe655d1972279b48a7bdb2fe",
+    "prefix": "",
+    "files": [
+      "README.md",
+      "cvpr.sty",
+      "ieeenat_fullname.bst",
+      "main.bib",
+      "main.tex",
+      "preamble.tex",
+      "rebuttal.tex",
+      "sec/0_abstract.tex",
+      "sec/1_intro.tex",
+      "sec/2_formatting.tex",
+      "sec/3_finalcopy.tex",
+      "sec/X_suppl.tex"
+    ],
+    "bytes": 79598
+  },
+  {
+    "id": "venue-acl",
+    "name": "ACL / EMNLP",
+    "main": "acl_latex.tex",
+    "en": "ACL proceedings template for LaTeX and LuaLaTeX",
+    "ja": "ACL 系会議の LaTeX・LuaLaTeX 原稿",
+    "url": "https://codeload.github.com/acl-org/acl-style-files/zip/d5adc823ff0f80f98c80405ca0ab66c68e684409",
+    "sha256": "35b158b724d04435a657ab214fe4da5f2b57808fc15ca0f24b751bc07b1d1c73",
+    "prefix": "acl-style-files-d5adc823ff0f80f98c80405ca0ab66c68e684409/",
+    "files": [
+      "README.md",
+      "acl.sty",
+      "acl_latex.tex",
+      "acl_lualatex.tex",
+      "acl_natbib.bst",
+      "anthology.bib.txt",
+      "custom.bib",
+      "formatting.md"
+    ],
+    "bytes": 98220
+  },
+  {
+    "id": "venue-jmlr",
+    "name": "Journal of Machine Learning Research (JMLR)",
+    "main": "sample.tex",
+    "en": "Journal article and sample bibliography",
+    "ja": "論文の本文と参考文献",
+    "url": "https://codeload.github.com/JmlrOrg/jmlr-style-file/zip/f413f638b407af76074813f8f88a82a7a5a81e9d",
+    "sha256": "175549d8d9c44a29bfb3d4a3b2c71386d30b3ca1a1490fa41958d0ae2de9ba9c",
+    "prefix": "jmlr-style-file-f413f638b407af76074813f8f88a82a7a5a81e9d/",
+    "files": [
+      "README.md",
+      "jmlr2e.sty",
+      "sample.bib",
+      "sample.tex"
+    ],
+    "bytes": 20340
+  },
+  {
+    "id": "venue-tmlr",
+    "name": "Transactions on Machine Learning Research (TMLR)",
+    "main": "main.tex",
+    "en": "Journal submission and bibliography",
+    "ja": "投稿原稿と参考文献",
+    "url": "https://codeload.github.com/JmlrOrg/tmlr-style-file/zip/7bf90efe3a0debbba703c05c43f3ff7e4d4a2992",
+    "sha256": "8e3af921ac548197e4a5285976544b50bc7bb292d995048f8d8560aa7f96d0ee",
+    "prefix": "tmlr-style-file-7bf90efe3a0debbba703c05c43f3ff7e4d4a2992/",
+    "files": [
+      "LICENSE",
+      "README.md",
+      "fancyhdr.sty",
+      "main.bib",
+      "main.tex",
+      "math_commands.tex",
+      "tmlr.bst",
+      "tmlr.sty"
+    ],
+    "bytes": 91753
+  }
+]

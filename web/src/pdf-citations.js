@@ -1,3 +1,4 @@
+import {loadFeature} from './feature-loader.js';
 import { referenceURL } from './citation-url.js';
 import { getLanguage } from './i18n.js';
 const linkSelector = '.annotationLayer [data-internal-link] a[href]';
@@ -237,7 +238,7 @@ export class PDFCitationTitles {
     const current = () => sequence === this.previewSequence && this.activeLink === link && link.isConnected && pdf === this.getPDF();
     this.previewTimer = setTimeout(async () => {
       try {
-        const {destinationPreview} = await import('./pdf-destination-preview.js');
+        const {destinationPreview} = await loadFeature('pdf-destination-preview',()=>import('./pdf-destination-preview.js'));
         if (!current()) return;
         const result = await destinationPreview(pdf,citationDestinationFromHref(link.getAttribute('href')),Math.max(120,Math.min(540,this.window.innerWidth-54)),current,task=>{this.renderTask=task;});
         if (!result || !current()) return;

@@ -97,11 +97,11 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.25
+Version 0.1.26
 
-• Jump to a chapter from the PDF outline. Choose which references to preview and see the text preceding a linked equation. Complete citations from linked external BibTeX databases and open a publication URL from its preview.
-• Edit in full screen or expand the Markdown preview. In visual editing, apply a text color and copy selections as Markdown.
-• Recover from interrupted startup connections and project-open responses.
+• Choose from 20 templates with previews, including NeurIPS, ICML, ACL, JMLR and Physical Review Letters. Import conference or publisher templates from ZIP archives, tar.gz files or extracted folders.
+• Search project files by name or path when building a template. Changing the filter keeps your selected files.
+• Interrupted Markdown component downloads can recover without reloading the editor.
 ```
 
 ## 日本語の掲載内容
@@ -161,11 +161,11 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.25
+バージョン 0.1.26
 
-・PDF の目次から章や節に移動できます。数式のリンクでは直前の本文も確認でき、参照のプレビューは種類ごとに設定できます。原稿から参照した外部の文献も入力候補に含め、文献の URL を別のタブで開けます。
-・原稿の編集画面と Markdown のプレビューを全画面にできます。ビジュアル編集では文字に色を付けたり、見出しやリンクの記法を含めてコピーしたりできます。
-・起動時やプロジェクトを開くときに応答が途切れた場合の復帰を改善しました。
+・NeurIPS、ICML、ACL、JMLR、Physical Review Letters など、20 種のテンプレートを見本付きで選べます。会議や出版社の配布 ZIP、tar.gz、展開済みフォルダーも登録できます。
+・テンプレートに含めるファイルを名前やパスで検索できます。検索条件を変えても選んだファイルは残ります。
+・Markdown などの編集機能の読み込みが中断された場合は、同じタブで再試行します。
 ```
 
 ## Images and captions

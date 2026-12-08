@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"path/filepath"
 	"sort"
-
-	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
 )
 
 type fileTemplateEntry struct {
@@ -39,14 +37,12 @@ func (a *App) fileTemplateHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
-	a.templateMu.Lock()
-	defer a.templateMu.Unlock()
 	if err := r.Context().Err(); err != nil {
 		writeError(w, err)
 		return
 	}
 	id := r.URL.Query().Get("id")
-	item, err := a.readTemplateLocked(id, messages.LanguageFromContext(r.Context()))
+	item, err := a.loadProjectTemplate(r.Context(), id)
 	if err != nil {
 		writeError(w, err)
 		return

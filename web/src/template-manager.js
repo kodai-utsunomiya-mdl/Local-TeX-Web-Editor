@@ -1,3 +1,5 @@
+import {loadFeature} from './feature-loader.js';
+import {choiceFilter,matchesChoice} from './choice-filter.js';
 import { t, getLanguage } from './i18n.js';
 import { createImportDialog, element, labelledInput, translated } from './import-dialog.js';
 
@@ -12,7 +14,7 @@ function eligibleFiles(project) {
   });
 }
 
-export function createTemplateManager({ api, getProject, saveAll, openProject, onError = () => {} }) {
+export function createTemplateManager({ api, getProject, saveAll, openProject, getPreviewPDF = () => null, onError = () => {} }) {
   const ui = createImportDialog('template-dialog', 'テンプレートから始める');
   ui.dialog.classList.add('template-dialog');
   let templates = [], selected = '', deleteReady = false, picker = null, captureRoot = '';
@@ -34,7 +36,22 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
   const remove = translated('button', 'テンプレートを削除', { type: 'button', class: 'button button-stop', id: 'template-delete' });
   const deleteNote = translated('p', 'もう一度押すと，選んだテンプレートの登録を削除します．', { class: 'field-help', hidden: '' });
   const editActions = element('div', { class: 'template-actions' }); editActions.append(update, remove);
-  userDetails.append(editName.group, editDescription.group, editActions, deleteNote);
+  const cover=labelledInput('template-cover','見本の PDF または画像','input',{type:'file',accept:'application/pdf,image/png,image/jpeg,image/webp'});
+  const currentPDF=translated('button','表示中の PDF を見本に使う',{type:'button',class:'button'});
+  userDetails.append(editName.group, editDescription.group, cover.group, currentPDF, editActions, deleteNote);
+  async function storeCover(id,image) {
+    await api('/api/templates/preview?id='+encodeURIComponent(id),{method:'PUT',binary:true,body:image,projectRoot:null});
+    const previous=snapshots.get(id);if(previous)URL.revokeObjectURL(previous);snapshots.delete(id);
+  }
+  cover.input.onchange=()=>ui.run(async()=>{
+    const file=cover.input.files?.[0], id=selected;if(!file)return;
+    const jpg=file.type==='application/pdf' || /\.pdf$/i.test(file.name) ? await renderTemplatePage(file) : await coverImage(file);
+    await storeCover(id,jpg);cover.input.value='';await load();
+  });
+  currentPDF.onclick=()=>ui.run(async()=>{
+    const pdf=getPreviewPDF();if(!pdf)return;
+    await storeCover(selected,await drawTemplatePage(pdf));await load();
+  });
 
   const captureDetails = element('details', { class: 'template-section', id: 'template-capture' });
   captureDetails.append(translated('summary', '現在のプロジェクトをテンプレートに追加する'));
@@ -47,11 +64,121 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
   const selectNone = translated('button', '選択を解除する', { type: 'button', class: 'button button-small' });
   const fileActions = element('div', { class: 'template-actions' }); fileActions.append(selectAll, selectNone);
   const capture = translated('button', '保存してテンプレートに追加', { type: 'button', class: 'button', id: 'template-save-current' });
-  captureDetails.append(captureHelp, captureName.group, captureDescription.group, fileActions, captureCount, captureFiles, capture);
-  ui.body.append(list, description, parent.group, name.group, userDetails, captureDetails);
+  const fileSearch=labelledInput('template-file-search','ファイル名・パスを検索','input',{type:'search'});
+  captureDetails.append(captureHelp, captureName.group, captureDescription.group, fileSearch.group, fileActions, captureCount, captureFiles, capture);
+  const importSection=element('details',{class:'template-section',id:'template-import'});
+  importSection.append(translated('summary', '配布ファイルをテンプレートに追加'));
+  const distribution = labelledInput('template-distribution', '配布された ZIP または tar.gz', 'input', {
+    type: 'file', accept: '.zip,.tar.gz,.tgz',
+  });
+  const importFields = element('div', {class:'template-section', hidden:''});
+  const archiveName = labelledInput('template-import-name', 'テンプレートの名前', 'input', {maxlength:'80'});
+  const main = labelledInput('template-import-main', 'メインにする原稿', 'select');
+  const mainSelect = main.input;
+  const importMainSearch = choiceFilter(mainSelect);
+  const review = element('p', {class:'field-help', role:'status'});
+  const register = translated('button','テンプレートに登録',{type:'button',class:'button',id:'template-import-register'});
+  importFields.append(archiveName.group,main.group,review,register);
+  const folderImport=translated('button','展開済みのフォルダーを選ぶ…',{type:'button',class:'button',id:'template-import-folder'});
+  importSection.append(translated('p','配布物から原稿、スタイル、図、参考文献を一緒に登録できます。',{class:'field-help'}),distribution.group,folderImport,importFields);
+  let importFile=null, archiveRequest=null;
+  const archiveURL=source=>'/api/templates/from-zip?'+new URLSearchParams(source.folder?{folder:source.folder}:{filename:source.name});
+  function requestDistribution(source,extra='',signal) {
+    return api(archiveURL(source)+extra,{method:'POST',binary:!source.folder,body:source.folder?{}:source,projectRoot:null,signal,timeout:60000});
+  }
+  async function inspect(source) {
+    archiveRequest?.abort();importFile=null;importFields.hidden=true;ui.clearError();
+    if(!source)return;
+    const controller=archiveRequest=new AbortController();
+    try {
+      const result=await requestDistribution(source,'',controller.signal);
+      if(controller.signal.aborted)return;
+      importFile=source;mainSelect.replaceChildren(...result.candidates.map(p=>new Option(p,p)));mainSelect.value=result.suggested;importMainSearch.reset();
+      archiveName.input.value=source.name.replace(/(?:\.tar\.gz|\.tgz|\.zip)$/i,'').slice(0,80);
+      review.textContent=t('{count} ファイル',{count:result.files.length})+
+        (result.ignored?.length?' · '+t('対象外のファイル: {files}',{files:result.ignored.slice(0,8).join(', ')+(result.ignored.length>8?'…':'')}):'');
+      importFields.hidden=false;
+    }catch(error){if(!controller.signal.aborted)ui.showError(error);}
+  }
+  distribution.input.onchange=()=>inspect(distribution.input.files?.[0]);
+  folderImport.onclick=()=>ui.run(async()=>{
+    const result=await api('/api/project/pick',{method:'POST',body:{},projectRoot:null,timeout:0});
+    if(result.path){distribution.input.value='';await inspect({folder:result.path,name:result.path.split(/[\\/]/).filter(Boolean).pop()});}
+  });
+  register.onclick=()=>ui.run(async()=>{
+    const file=importFile; if(!file)return;
+    if(!archiveName.input.value.trim())throw new Error(t('テンプレートの名前を入力してください．'));
+    const query=new URLSearchParams({register:'1',name:archiveName.input.value.trim(),main:mainSelect.value});
+    const item=await requestDistribution(file,'&'+query);
+    category.input.value='all';gallerySearch.input.value='';selected=item.id;await load();importSection.open=false;distribution.input.value='';importFile=null;importFields.hidden=true;
+  });
+  const gallerySearch=labelledInput('template-search','テンプレートを検索','input',{type:'search'});
+  const category = labelledInput('template-category', '種類', 'select');
+  for (const [value, label] of [['all','すべて'],['venues','会議・ジャーナル'],['general','一般の文書'],['user','自分のテンプレート']]) {
+    category.input.append(translated('option',label,{value}));
+  }
+  const filters = element('div',{class:'template-search-row'});
+  filters.append(category.group,gallerySearch.group);
+  category.input.addEventListener('change',renderList);
+  const larger=translated('button','見本を大きく表示',{type:'button',class:'button button-small',id:'template-enlarge-preview'});
+  const large=element('dialog',{class:'manuscript-dialog template-large-preview'});
+  const largeTitle=element('h2'), largeImage=element('img',{alt:''});
+  const dismiss=translated('button','閉じる',{type:'button',class:'button'});dismiss.onclick=()=>large.close();
+  large.append(largeTitle,largeImage,dismiss);ui.dialog.append(large);
+  larger.onclick=()=>{
+    const model=entry();if(!model)return;
+    largeTitle.textContent=model.name;largeImage.removeAttribute('src');largeImage.hidden=false;large.showModal();
+    if(model.builtin)largeImage.src='/template-previews/'+encodeURIComponent(model.id)+'.webp';
+    else {largeImage.dataset.templatePreview=model.id;void displayPreview(largeImage);}
+  };
+  ui.body.append(filters, list, description, larger, parent.group, name.group, importSection, userDetails, captureDetails);
+  const snapshots=new Map();
+  const pendingImages=new Map();
+  const imageObserver=new IntersectionObserver(items=>{
+    for(const item of items)if(item.isIntersecting){
+      const img=item.target;imageObserver.unobserve(img);void displayPreview(img);
+    }
+  },{root:list});
+  async function displayPreview(img){
+    const id=img.dataset.templatePreview;
+    if(!id || !ui.dialog.open || !img.isConnected)return;
+    try{
+      let url=snapshots.get(id);
+      if(!url){
+        let pending=pendingImages.get(id);
+        if(!pending){
+          const generation=previewGeneration;
+          pending=(async()=>{
+            const blob=await api('/api/templates/preview?id='+encodeURIComponent(id),{responseType:'blob',projectRoot:null});
+            const image=blob.type==='application/pdf' ? await renderTemplatePage(blob) : blob;
+            if(generation!==previewGeneration)return '';
+            const objectURL=URL.createObjectURL(image);snapshots.set(id,objectURL);return objectURL;
+          })().finally(()=>{if(pendingImages.get(id)===pending)pendingImages.delete(id);});
+          pendingImages.set(id,pending);
+        }
+        url=await pending;
+      }
+      if(url && img.isConnected)img.src=url;
+    }catch{img.hidden=true;}
+  }
+  let previewGeneration=0;
+  ui.dialog.addEventListener('close',()=>{
+    ++previewGeneration;archiveRequest?.abort();imageObserver.disconnect();pendingImages.clear();
+    for(const url of snapshots.values())URL.revokeObjectURL(url);
+    snapshots.clear();importFile=null;distribution.input.value='';importFields.hidden=true;
+  });
 
   const entry = () => templates.find(item => item.id === selected);
-  const selectedPaths = () => [...captureFiles.querySelectorAll('input:checked')].map(input => input.value);
+  let candidates=[], shown=[], limit=150;
+  const checkedPaths=new Set();
+  const selectedPaths=()=>[...checkedPaths];
+  gallerySearch.input.addEventListener('input',renderList);
+  const galleryItems = () => templates.filter(item => {
+    const isVenue = item.id.startsWith('venue-') || item.id === 'builtin-prl';
+    const kind = item.builtin ? (isVenue ? 'venues' : 'general') : 'user';
+    return (category.input.value === 'all' || category.input.value === kind)
+      && matchesChoice(item.name + ' ' + item.description, gallerySearch.input.value);
+  });
   function countFiles() {
     const paths = selectedPaths();
     captureCount.textContent = t('{count} 個のファイルを選択しています', { count: paths.length });
@@ -60,20 +187,30 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
   function renderSelection() {
     const item = entry();
     description.textContent = item ? `${item.description}\n${t('{count} ファイル', { count: item.fileCount })} · ${(item.bytes / 1024).toFixed(0)} KiB` : '';
-    userDetails.hidden = !item || item.builtin;
+    userDetails.hidden = !item || item.builtin;currentPDF.hidden=!getPreviewPDF();
     editName.input.value = item?.name || ''; editDescription.input.value = item?.description || '';
     deleteReady = false; deleteNote.hidden = true;
     for (const button of list.querySelectorAll('[data-template-id]')) {
       const active = button.dataset.templateId === selected;
       button.classList.toggle('selected', active); button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
     }
-    create.disabled = !item;
+    create.disabled = !item;larger.hidden=!item || !(item.builtin || item.preview);
   }
   function renderList() {
-    list.replaceChildren();
-    if (!templates.some(item => item.id === selected)) selected = templates[0]?.id || '';
-    for (const item of templates) {
+    imageObserver.disconnect();list.replaceChildren();
+    const visible=galleryItems();
+    if (!visible.some(item => item.id === selected)) selected=visible[0]?.id || '';
+    for (const item of visible) {
       const button = element('button', { type: 'button', class: 'template-card', 'data-template-id': item.id, role: 'option' });
+      if (item.builtin || item.preview) {
+        const img=element('img',{class:'template-thumbnail',alt:'',decoding:'async',loading:'lazy'});
+        if(item.builtin)img.src='/template-previews/'+encodeURIComponent(item.id)+'.webp';
+        else {img.dataset.templatePreview=item.id;imageObserver.observe(img);}
+        button.append(img);
+      } else if(item.sourceSample) {
+        const sample=element('pre',{class:'template-source-sample','aria-label':t('ソースの見本')});
+        sample.textContent=item.sourceSample;button.append(sample);
+      }
       button.append(element('strong', {}, item.name), translated('span', item.builtin ? '標準のテンプレート' : '自分のテンプレート', { class: 'field-help' }));
       button.onclick = () => { selected = item.id; renderSelection(); };
       list.append(button);
@@ -83,34 +220,56 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
   list.addEventListener('keydown', event => {
     if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    let index = templates.findIndex(item => item.id === selected);
+    const visible=galleryItems();
+    let index = visible.findIndex(item => item.id === selected);
     if (event.key === 'Home') index = 0;
-    else if (event.key === 'End') index = templates.length - 1;
-    else index = Math.max(0, Math.min(templates.length - 1, index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1)));
-    selected = templates[index]?.id || ''; renderSelection(); list.querySelector('[aria-selected="true"]')?.focus();
+    else if (event.key === 'End') index = visible.length - 1;
+    else index = Math.max(0, Math.min(visible.length - 1, index + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1)));
+    selected = visible[index]?.id || ''; renderSelection(); list.querySelector('[aria-selected="true"]')?.focus();
   });
   function renderFiles() {
     const project = getProject();
-    captureRoot = project?.root || '';
-    captureDetails.hidden = !project;
-    captureFiles.replaceChildren();
+    captureRoot=project?.root || ''; captureDetails.hidden=!project;
+    checkedPaths.clear(); candidates=[];captureFiles.replaceChildren();fileSearch.input.value='';limit=150;
     if (!project) return;
     const files = eligibleFiles(project);
-    const fragment = document.createDocumentFragment();
-    for (const file of files) {
-      const row = element('label', { class: 'checkbox-field' });
-      const input = element('input', { type: 'checkbox', value: file.path, ...(files.length <= 200 ? { checked: '' } : {}) });
-      row.append(input, element('span', {}, file.path)); fragment.append(row);
-    }
-    captureFiles.append(fragment);
-    selectAll.disabled = files.length > 200;
-    captureName.input.value = project.root.split(/[\\/]/).filter(Boolean).pop() || '';
-    captureDescription.input.value = '';
+    candidates=files.map(file=>file.path);
+    if(candidates.length<=200)for(const path of candidates)checkedPaths.add(path);
+    captureName.input.value=project.root.split(/[\\\\/]/).filter(Boolean).pop()||'';
+    captureDescription.input.value='';
+    if(captureDetails.open)renderChoices();
     countFiles();
   }
-  captureFiles.addEventListener('change', countFiles);
-  selectAll.onclick = () => { for (const input of captureFiles.querySelectorAll('input')) input.checked = true; countFiles(); };
-  selectNone.onclick = () => { for (const input of captureFiles.querySelectorAll('input')) input.checked = false; countFiles(); };
+  function renderChoices(){
+    shown=candidates.filter(path=>matchesChoice(path,fileSearch.input.value));
+    const fragment=document.createDocumentFragment();
+    for(const path of shown.slice(0,limit)){
+      const row=element('label',{class:'checkbox-field template-file'});
+      const input=element('input',{type:'checkbox',value:path});input.checked=checkedPaths.has(path);
+      row.append(input,element('span',{},path));fragment.append(row);
+    }
+    if(shown.length>limit){
+      const more=translated('button','さらに表示',{type:'button',class:'button button-small'});
+      more.onclick=()=>{limit+=150;renderChoices();};fragment.append(more);
+    }
+    if(!shown.length)fragment.append(translated('p','一致する候補がありません。',{class:'field-help'}));
+    captureFiles.replaceChildren(fragment);
+    selectAll.disabled=shown.length===0 || shown.length>200 || new Set([...checkedPaths,...shown]).size>200;
+    selectNone.disabled=!shown.some(p=>checkedPaths.has(p));
+    selectAll.textContent=t(fileSearch.input.value?'検索結果をすべて選択':'すべて選択');
+    selectNone.textContent=t(fileSearch.input.value?'検索結果の選択を解除':'選択を解除');
+  }
+  captureDetails.addEventListener('toggle',()=>{if(captureDetails.open)renderChoices();});
+  fileSearch.input.addEventListener('input',()=>{limit=150;renderChoices();});
+  captureFiles.addEventListener('change',event=>{
+    const input=event.target;
+    if(input.type!=='checkbox')return;
+    if(input.checked)checkedPaths.add(input.value);else checkedPaths.delete(input.value);
+    countFiles();selectNone.disabled=!shown.some(p=>checkedPaths.has(p));
+    selectAll.disabled=shown.length>200 || new Set([...checkedPaths,...shown]).size>200;
+  });
+  selectAll.onclick=()=>{for(const p of shown)checkedPaths.add(p);renderChoices();countFiles();};
+  selectNone.onclick=()=>{for(const p of shown)checkedPaths.delete(p);renderChoices();countFiles();};
   async function load() {
     const result = await api('/api/templates');
     templates = result.templates || []; renderList();
@@ -132,7 +291,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
     if (picker) throw new Error(t('フォルダーの選択を終えてから作成してください．'));
     if (!entry()) return false;
     if (!parent.input.value.trim() || !name.input.value.trim()) throw new Error(t('保存先と新しいフォルダー名を入力してください．'));
-    const result = await api('/api/templates/create-project', { method: 'POST', body: { id: selected, parent: parent.input.value.trim(), name: name.input.value.trim() }, timeout: 30000 });
+    const result = await api('/api/templates/create-project', { method: 'POST', body: { id: selected, parent: parent.input.value.trim(), name: name.input.value.trim() }, timeout: 90000 });
     ui.dialog.close();
     try { await openProject(result.path); }
     catch (error) { onError(error); }
@@ -144,7 +303,8 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
     if (!captureName.input.value.trim()) throw new Error(t('テンプレートの名前を入力してください．'));
     await saveAll();
     const item = await api('/api/templates', { method: 'POST', body: { name: captureName.input.value.trim(), description: captureDescription.input.value, paths }, timeout: 30000, projectRoot: captureRoot });
-    selected = item.id; await load(); captureDetails.open = false;
+    const pdf=item.main && getPreviewPDF(); if(pdf)await storeCover(item.id,await drawTemplatePage(pdf));
+    selected = item.id; category.input.value='all';gallerySearch.input.value='';await load(); captureDetails.open = false;
   });
   update.onclick = () => ui.run(async () => {
     if (!entry() || entry().builtin) return;
@@ -159,7 +319,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
     });
   };
   async function open() {
-    ui.open(); renderFiles(); userDetails.open = false; captureDetails.open = false;
+    category.input.value='all';gallerySearch.input.value=''; ui.open(); renderFiles(); userDetails.open = false; captureDetails.open = false; importSection.open=false;
     const root = getProject()?.root || '';
     parent.input.value = root ? root.replace(/[\\/][^\\/]+[\\/]?$/, '') : '';
     if (/^[A-Za-z]:$/.test(parent.input.value)) parent.input.value += '\\';
@@ -169,3 +329,25 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, o
   }
   return { open, destroy() { picker?.abort(); ui.destroy(); } };
 }
+
+async function renderTemplatePage(blob) {
+  const {pdfjs}=await loadFeature('pdf-runtime',()=>import('./pdf-runtime.js'));
+  const task=pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,
+    cMapUrl:'/cmaps/',cMapPacked:true,standardFontDataUrl:'/standard_fonts/',wasmUrl:'/wasm/'});
+  try {return await drawTemplatePage(await task.promise);} finally {await task.destroy();}
+}
+async function drawTemplatePage(doc){
+  const page=await doc.getPage(1), natural=page.getViewport({scale:1});
+  const viewport=page.getViewport({scale:Math.min(400/natural.width,450/natural.height)});
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  await page.render({canvas,viewport,background:'white'}).promise;return thumbnailBlob(canvas);
+}
+async function coverImage(file){
+  const bitmap=await createImageBitmap(file);
+  try {
+    const scale=Math.min(1,400/bitmap.width,450/bitmap.height);
+    const canvas=document.createElement('canvas');canvas.width=Math.ceil(bitmap.width*scale);canvas.height=Math.ceil(bitmap.height*scale);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);return await thumbnailBlob(canvas);
+  } finally {bitmap.close();}
+}
+function thumbnailBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error(t('見本画像を読み取れません。'))),'image/jpeg',.87));}

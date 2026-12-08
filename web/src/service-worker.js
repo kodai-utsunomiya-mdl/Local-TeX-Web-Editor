@@ -33,6 +33,19 @@ self.addEventListener('fetch', event => {
       } catch { /* The local app may still be starting. */ }
       return await caches.match('/offline.html', { cacheName }) || response || Response.error();
     })());
+  } else if (/^\/chunks\/[A-Za-z0-9_-]+-[A-Z0-9]{8}\.js$/.test(url.pathname)) {
+    event.respondWith((async()=>{
+      let failure;
+      for(const pause of [0,180,650]){
+        if(pause)await new Promise(resolve=>setTimeout(resolve,pause));
+        try{
+          const response=await fetch(request,pause?{cache:'reload'}:{});
+          if(![502,503,504].includes(response.status))return response;
+          failure=response;
+        }catch{if(request.signal.aborted)break;}
+      }
+      return failure || Response.error();
+    })());
   } else if (waitingFiles.includes(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => (await caches.open(cacheName)).match(url.pathname)));
   }

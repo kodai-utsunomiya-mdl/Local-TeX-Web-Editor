@@ -4,11 +4,13 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download Windows ZIP](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-windows-x64.zip)
+[![Download Windows ZIP](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
 &nbsp;&nbsp;
-[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-macos-universal.zip)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-macos-universal.zip)
 
-**v0.1.25** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
+[Download for Linux x64 (tar.gz)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
+
+**v0.1.26** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
 Local TeX Web Editor is a free editor for documents and code on your computer. It opens in your usual browser and uses your local TeX installation, so you can compile long papers without a time limit and proofread the PDF beside the source.
 
@@ -36,6 +38,7 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 | --- | --- |
 | Windows | Windows 10 or 11, x64. The Store edition requires Windows 10 build 19041 or later. |
 | Mac | macOS 12 Monterey or later on Apple Silicon or Intel |
+| Linux | x86_64 desktop system; tested on Ubuntu. |
 | Browsers tested | Current releases of Google Chrome and Microsoft Edge |
 | Installing TeX | Internet access and about 2 GB of free space during setup |
 
@@ -52,6 +55,12 @@ For the **ZIP edition**, download the Windows archive above, extract it and open
 ### macOS
 
 Extract the macOS ZIP, move `Local TeX Web Editor.app` to Applications and open it. The same ZIP supports Apple Silicon and Intel. The app is not signed with an Apple Developer ID or notarized. If macOS blocks the first launch, verify the download source and choose **System Settings → Privacy & Security → Open Anyway**. [Apple’s instructions](https://support.apple.com/en-us/102445)
+
+### Start the Linux version
+
+Extract the Linux x64 tar.gz and run `./local-tex-web-editor`. The editor opens in the desktop's default browser. Optionally run `sh install-user.sh` to add the launcher and browser protocol handler to your own account.
+
+Use the distribution's TeX Live and `latexmk` to compile. On Ubuntu, `sudo apt install latexmk texlive-latex-recommended` installs a basic toolchain. Install additional language or engine packages as needed. Zenity or KDialog provides the native folder and Save As dialogs. To update the Linux version, exit the app and extract the new release.
 
 ## Set up TeX from the app
 
@@ -273,6 +282,8 @@ Choose **Create from a template** on the opening screen, or **Editing tools → 
 
 To add your own template, expand **Add the current project as a template**, enter a name, and select the source files and images to include. **Save and add as a template** saves the open documents and registers those files. Generated PDFs, auxiliary compilation files, and edit history are omitted. Each custom template can contain up to 200 files and 32 MiB, with up to 20 custom templates. You can rename a custom template, edit its description, or delete its registration under **Edit the selected template**.
 
+The catalog includes 20 starters with previews, covering conference papers, theses, reports, slides, posters, exercises, letters, CVs and notes. NeurIPS 2026, ICML 2027, ICLR 2027, CVPR 2027, ACL / EMNLP, JMLR and TMLR appear in the catalog from the first launch. The editor downloads the selected author kit once and reuses it offline. The Physical Review Letters starter uses REVTeX 4.2. Import a publisher's ZIP, tar.gz or extracted folder to reuse its source, style files, figures and bibliography. Select the main source if the distribution includes several. Custom templates can use a PDF or an image as their preview. Search names and paths to select files without losing earlier selections.
+
 ### Choose the appearance
 
 Under **Settings → Appearance**, choose Light, Dark or System. Set the background, text and accent colors with the color picker or a hexadecimal value. Light and dark modes keep separate colors. Choose an editor font here. Adjust the text size in Settings or use Ctrl + wheel or pinch in the editor.
@@ -423,7 +434,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 For a Windows GUI distribution executable, run:
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.25" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.26" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -437,7 +448,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-This creates `dist/local-tex-web-editor-0.1.25-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
+This creates `dist/local-tex-web-editor-0.1.26-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
 
 **Command-line options**
 
@@ -455,7 +466,7 @@ This creates `dist/local-tex-web-editor-0.1.25-macos-universal.zip` with an app 
 
 `--ready-file` writes connection details for tests, including a token that controls the app. Exclude it from shared logs and attachments.
 
-See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
+See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
 
 ## Libraries
 

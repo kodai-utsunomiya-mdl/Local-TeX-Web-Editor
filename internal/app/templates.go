@@ -4,15 +4,18 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/rand"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
@@ -27,24 +30,53 @@ const (
 )
 
 type projectTemplate struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Main        string `json:"main"`
-	Mode        string `json:"mode"`
-	Builtin     bool   `json:"builtin"`
-	FileCount   int    `json:"fileCount"`
-	Bytes       int    `json:"bytes"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	Main         string `json:"main"`
+	Mode         string `json:"mode"`
+	Preview      string `json:"preview,omitempty"`
+	SourceSample string `json:"sourceSample,omitempty"`
+	Builtin      bool   `json:"builtin"`
+	FileCount    int    `json:"fileCount"`
+	Bytes        int    `json:"bytes"`
 }
 
 type templateContents struct {
 	projectTemplate
-	Files map[string][]byte `json:"-"`
+	Files     map[string][]byte `json:"-"`
+	Thumbnail []byte            `json:"-"`
 }
+
+//go:embed template_sources
+var templateSources embed.FS
+
+var bundledSources = sync.OnceValue(func() map[string]map[string]string {
+	sets := map[string]map[string]string{}
+	err := fs.WalkDir(templateSources, "template_sources", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		kind, relative, _ := strings.Cut(strings.TrimPrefix(name, "template_sources/"), "/")
+		data, err := fs.ReadFile(templateSources, name)
+		if err != nil {
+			return err
+		}
+		if sets[kind] == nil {
+			sets[kind] = map[string]string{}
+		}
+		sets[kind][relative] = string(data)
+		return nil
+	})
+	if err != nil {
+		panic(err)
+	}
+	return sets
+})
 
 func builtinTemplates(language string) []templateContents {
 	entry := func(id, name, englishName, description, englishDescription, main string, files map[string]string) templateContents {
-		result := templateContents{projectTemplate: projectTemplate{ID: id, Name: name, Description: description, Main: main, Mode: defaultCompileMode, Builtin: true}, Files: map[string][]byte{}}
+		result := templateContents{projectTemplate: projectTemplate{ID: id, Name: name, Description: messages.Text("ja", description), Main: main, Mode: defaultCompileMode, Builtin: true}, Files: map[string][]byte{}}
 		if language == "en" {
 			result.Name, result.Description = englishName, englishDescription
 		}
@@ -55,6 +87,7 @@ func builtinTemplates(language string) []templateContents {
 		result.FileCount = len(result.Files)
 		return result
 	}
+	sets := bundledSources()
 	return []templateContents{
 		entry("builtin-japanese", "日本語の文書", "Japanese document", "LuaLaTeX と ltjsarticle を使う短い文書です．TeX Live の日本語用パッケージが必要です．", "A short LuaLaTeX document using ltjsarticle. Install the Japanese language packages in TeX Live.", "main.tex", map[string]string{
 			"latexmkrc": "$pdf_mode = 4; # LuaLaTeX\n",
@@ -66,9 +99,18 @@ func builtinTemplates(language string) []templateContents {
 		entry("builtin-slides", "Beamer のスライド", "Beamer slides", "pdfLaTeX で作る英語のスライドです．TeX Live の beamer が必要です．", "English slides compiled with pdfLaTeX. The beamer package is required.", "main.tex", map[string]string{
 			"main.tex": "\\documentclass{beamer}\n\\usepackage[T1]{fontenc}\n\\title{Presentation title}\n\\author{Author}\n\\date{\\today}\n\n\\begin{document}\n\\begin{frame}\n\\titlepage\n\\end{frame}\n\n\\begin{frame}{First slide}\n\\begin{itemize}\n\\item Start writing here.\n\\end{itemize}\n\\end{frame}\n\\end{document}\n",
 		}),
-		entry("builtin-markdown", "Markdown のメモ", "Markdown notes", "見出し，チェック項目，表を含むメモです．TeX Live を使わずに編集できます．", "Notes with headings, a checklist, and a table. Editing does not require TeX Live.", "", map[string]string{
+		entry("builtin-markdown", "Markdown のメモ", "Markdown notes", "見出し、チェック項目、表を含むメモです。", "Notes with headings, a checklist, and a table.", "", map[string]string{
 			"notes.md": "# Notes\n\n## Tasks\n\n- [ ] First task\n- [ ] Second task\n\n## Notes\n\nWrite here.\n\n| Item | Details |\n| --- | --- |\n| Example | Details |\n",
 		}),
+		entry("builtin-conference", "2 段組の会議論文", "Two-column conference paper", "要旨、方法、結果、参考文献を 2 段組で配置した汎用の論文です。", "A two-column article with an abstract, methods, results and a BibTeX database.", "main.tex", sets["conference"]),
+		entry("builtin-thesis", "日本語の学位論文", "Japanese thesis", "表紙、要旨、目次、章別の原稿と謝辞を含む LuaLaTeX 文書です。", "A Japanese LuaLaTeX thesis with a title page, abstract, contents and separate chapter sources.", "main.tex", sets["thesis"]),
+		entry("builtin-lab", "実験レポート", "Laboratory report (Japanese)", "目的・装置・手順・結果・考察を、測定表とともにまとめます。", "A Japanese report with a measurement table and sections for methods, results and discussion.", "main.tex", sets["lab"]),
+		entry("builtin-exercise", "演習プリント", "Exercise sheet (Japanese)", "問題、記名欄、解答スペースが付いた A4 の配布資料です。", "An A4 Japanese handout with questions, a name field and space for written answers.", "main.tex", sets["exercise"]),
+		entry("builtin-poster", "研究ポスター", "Research poster", "図と研究結果を横向きの A3 用紙に 3 段で配置します。", "A landscape A3 poster with three columns for the research question, chart and findings.", "main.tex", sets["poster"]),
+		entry("builtin-letter", "英文レター", "Formal letter", "宛先、本文、署名、同封物を記載する書簡です。", "A letter with a recipient address, signature and enclosures.", "main.tex", sets["letter"]),
+		entry("builtin-cv", "英文 CV", "Academic CV", "学歴、職歴、業績、教育活動を 1 ページからまとめられます。", "A CV with sections for education, experience, publications and teaching.", "main.tex", sets["cv"]),
+		entry("builtin-prl", "Physical Review Letters", "Physical Review Letters", "APS の REVTeX 4.2 を使うレター原稿です。", "A Physical Review Letters starter using the APS REVTeX 4.2 class.", "main.tex", sets["prl"]),
+		entry("builtin-minutes", "会議の記録", "Meeting minutes (Japanese)", "議題、決定事項、担当者、次回までの作業を Markdown で記録します。", "A Japanese Markdown note with an agenda, decision table and follow-up tasks.", "", sets["minutes"]),
 	}
 }
 
@@ -149,7 +191,7 @@ func (a *App) readTemplateArchiveLocked(id, language string, metadataOnly bool) 
 
 func decodeTemplate(reader *zip.Reader, id string, metadataOnly bool) (templateContents, error) {
 	result := templateContents{Files: map[string][]byte{}}
-	if len(reader.File) > maxTemplateFiles+1 {
+	if len(reader.File) > maxTemplateFiles+2 {
 		return result, fail(http.StatusBadRequest, "テンプレートには 200 個までのファイルを登録できます．")
 	}
 	seen := map[string]bool{}
@@ -164,6 +206,23 @@ func decodeTemplate(reader *zip.Reader, id string, metadataOnly bool) (templateC
 			return result, fail(http.StatusBadRequest, "テンプレート内のファイル名が重複しています．")
 		}
 		seen[strings.ToLower(name)] = true
+		if name == "preview.jpg" {
+			if file.UncompressedSize64 > 256<<10 {
+				return result, fail(400, "見本画像を読み取れません。")
+			}
+			if !metadataOnly {
+				rc, e := file.Open()
+				if e != nil {
+					return result, e
+				}
+				result.Thumbnail, e = io.ReadAll(io.LimitReader(rc, (256<<10)+1))
+				rc.Close()
+				if e != nil {
+					return result, e
+				}
+			}
+			continue
+		}
 		limit := int64(maxImportedAsset)
 		if name == "template.json" {
 			limit = 16 << 10
@@ -225,7 +284,16 @@ func decodeTemplate(reader *zip.Reader, id string, metadataOnly bool) (templateC
 }
 
 func templateFileAllowed(path string) bool {
-	return isTextFile(path) || assetContentType(path) != "" || strings.EqualFold(filepath.Ext(path), ".eps")
+	switch strings.ToLower(filepath.Base(path)) {
+	case "license", "licence", "copying", "readme", "notice":
+		return true
+	}
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".eps", ".otf", ".ttf", ".pfb", ".tfm", ".enc", ".map", ".fd", ".ist":
+		return true
+	}
+	return isTextFile(path) || assetContentType(path) != ""
+
 }
 
 func templateGeneratedPDF(path string, files []ProjectFile) bool {
@@ -281,6 +349,15 @@ func (a *App) saveTemplateLocked(item templateContents, replace bool) error {
 	}
 	if _, err := entry.Write(manifest); err != nil {
 		return err
+	}
+	if len(item.Thumbnail) > 0 {
+		thumb, e := writer.Create("preview.jpg")
+		if e != nil {
+			return e
+		}
+		if _, e = thumb.Write(item.Thumbnail); e != nil {
+			return e
+		}
 	}
 	paths := make([]string, 0, len(item.Files))
 	for path := range item.Files {
@@ -358,6 +435,9 @@ func (a *App) templatesHandler(w http.ResponseWriter, r *http.Request) {
 		items := []projectTemplate{}
 		for _, item := range builtinTemplates(language) {
 			items = append(items, item.projectTemplate)
+		}
+		for _, venue := range venueTemplates() {
+			items = append(items, venue.metadata(language))
 		}
 		names, _, err := a.userTemplateNamesLocked()
 		if err != nil {
@@ -467,6 +547,7 @@ func captureTemplate(project Project, selected []string) (templateContents, erro
 	if _, exists := result.Files[result.Main]; !exists {
 		result.Main = ""
 	}
+	result.SourceSample = templateSourceSample(result.Files, result.Main)
 	result.FileCount = len(result.Files)
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
@@ -567,9 +648,7 @@ func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	a.templateMu.Lock()
-	item, err := a.readTemplateLocked(input.ID, messages.LanguageFromContext(r.Context()))
-	a.templateMu.Unlock()
+	item, err := a.loadProjectTemplate(r.Context(), input.ID)
 	var root string
 	if err == nil {
 		root, err = createTemplateProject(input.Parent, input.Name, item)

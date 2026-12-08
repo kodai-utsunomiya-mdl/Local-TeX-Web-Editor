@@ -1,0 +1,30 @@
+\documentclass[12pt]{article}
+\usepackage[a3paper,landscape,margin=18mm]{geometry}
+\usepackage{xcolor,amsmath}
+\definecolor{heading}{RGB}{24,68,89}
+\pagestyle{empty}\setlength{\parindent}{0pt}
+\newcommand{\panel}[1]{\par\bigskip{\Large\bfseries\color{heading}#1}\par\medskip\hrule\medskip}
+\begin{document}
+{\Huge\bfseries\color{heading} A Research Poster}\par\bigskip
+{\Large Author Name \quad Research Group}\par\bigskip\hrule height 1.5pt\bigskip
+\begin{minipage}[t]{.30\linewidth}
+\panel{Question}
+What did the study set out to understand? Introduce the question and the observations motivating it.
+\panel{Approach}
+Describe the data and the method in enough detail to make the result interpretable.
+\end{minipage}\hfill
+\begin{minipage}[t]{.33\linewidth}
+\panel{Results}
+\begin{center}\setlength{\unitlength}{1mm}\begin{picture}(70,44)
+\put(7,5){\vector(1,0){58}}\put(7,5){\vector(0,1){35}}
+\put(12,5){\rule{9mm}{9mm}}\put(27,5){\rule{9mm}{18mm}}\put(42,5){\rule{9mm}{26mm}}
+\end{picture}\end{center}
+Replace the example chart with your figure and explain the comparison.
+\end{minipage}\hfill
+\begin{minipage}[t]{.30\linewidth}
+\panel{Interpretation}
+State the conclusion supported by the figure and discuss the remaining uncertainty.
+\panel{Contact}
+Name, affiliation, and contact details.
+\end{minipage}
+\end{document}

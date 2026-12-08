@@ -281,3 +281,22 @@ test('初期読み込みの時間と JavaScript の量を記録する', async ({
   await writeFile(file, JSON.stringify(result, null, 2));
   await testInfo.attach('startup-measurements', { path: file, contentType: 'application/json' });
 });
+
+test('Markdown の読み込みが一度切れても，タブを再読み込みせずに編集できる',async({page,session})=>{
+  await writeFile(path.join(session.project,'retry.md'),'# Recovered markdown\n');
+  await openProject(session);await openEditor(page,session);
+  await setAutoSave(page,false);
+  const editor=page.locator('#editor .cm-content');await editor.click();await page.keyboard.insertText('Kept edit');
+  const origin=await page.evaluate(()=>performance.timeOrigin);
+  let first=true;const requests=[];
+  await page.route(/\/chunks\/markdown-runtime-[A-Z0-9]+\.js(?:\?.*)?$/,route=>{
+    requests.push(route.request().url());
+    if(first){first=false;return route.abort('connectionreset');}
+    return route.continue();
+  });
+  await page.getByTestId('file-retry.md').click();
+  await expect(page.locator('#markdown-rich-primary h1')).toHaveText('Recovered markdown');
+  expect(requests.some(url=>new URL(url).searchParams.has('retry'))).toBe(true);
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
+  await page.getByTestId('file-main.tex').click();await expect(editor).toContainText('Kept edit');
+});

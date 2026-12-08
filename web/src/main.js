@@ -1,3 +1,4 @@
+import {loadFeature} from './feature-loader.js';
 import { t, getLanguage, setLanguage } from './i18n.js';
 import { EditorState, Compartment, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import { EditorView, keymap, Decoration, scrollPastEnd } from '@codemirror/view';
@@ -194,7 +195,7 @@ function initializeMarkdownUI(runtime) {
 
 function loadMarkdownRuntime() {
   if (!loadingMarkdown) {
-    loadingMarkdown = import('./markdown-runtime.js').then(runtime => {
+    loadingMarkdown = loadFeature('markdown-runtime',()=>import('./markdown-runtime.js')).then(runtime => {
       initializeMarkdownUI(runtime);
       markdownRuntime = runtime;
     }).catch(error => { loadingMarkdown = null; throw error; });
@@ -204,7 +205,7 @@ function loadMarkdownRuntime() {
 
 async function prepareEditorLanguage(path) {
   if (isMarkdown(path)) await loadMarkdownRuntime();
-  else if (!programModes && programLanguageName(path)) programModes = await import('./program-language.js');
+  else if (!programModes && programLanguageName(path)) programModes = await loadFeature('program-language',()=>import('./program-language.js'));
 }
 
 async function readEditorFile(path, options) {
@@ -341,7 +342,8 @@ function showError(error, action = null) {
   $('launch-editor').href = launchScheme + (token && error.status !== 401 ? '://connect' : '://open');
   $('app-error').hidden = false;
   const fallback = disconnected && !state.closed ? { label: t("再接続"), run: reconnectFromButton } : null;
-  const buttonAction = fallback || action;
+  const buttonAction = fallback || (error?.featureLoad ? {label:t('編集画面を読み込み直す'),run:reloadUpdatedApplication} : action);
+  $('error-text').title = error?.featureLoad ? String(error.cause?.message || '') : '';
   $('error-action').hidden = !buttonAction;
   $('error-action').textContent = buttonAction?.label || t("再接続");
   $('error-action').onclick = buttonAction ? () => runTask(buttonAction.run) : null;
@@ -391,7 +393,7 @@ function adoptProjectName(project) {
 }
 async function renameProject(path) {
   if (!path || state.operation || state.closed) return;
-  const {renameProjectDialog}=await import('./manuscript-actions.js');
+  const {renameProjectDialog}=await loadFeature('manuscript-actions',()=>import('./manuscript-actions.js'));
   let focusPath = path;
   await renameProjectDialog(path,async name=>{
     setOperation('renaming-project');
@@ -1694,9 +1696,10 @@ function showProjectDialog() {
   $('open-project').disabled = isRunning();
   $('project-path').value = state.meta?.project?.root || '';
   $('project-tex-bin').value = state.meta?.texBin || '';
-  $('project-tex-help').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : isMac ? t("例: /Library/TeX/texbin") : t("例: C:\\texlive\\2025\\bin\\windows");
+  $('project-tex-help').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : state.meta?.platform==='linux' ? '/usr/bin' : isMac ? t("例: /Library/TeX/texbin") : t("例: C:\\texlive\\2025\\bin\\windows");
   $('project-error').hidden = true; renderRecent();
   if (!$('project-dialog').open) $('project-dialog').showModal();
+  if(state.meta?.platform==='linux') $('project-path').placeholder='/home/user/Documents/paper';
   $('project-path').focus();
 }
 
@@ -1708,7 +1711,7 @@ function setDialogBusy(dialog, busy) {
 async function openManuscriptZIP(main) {
   const project = state.meta?.project;
   if (!project || state.operation || state.closed) return;
-  const {manuscriptZIP} = await import('./manuscript-zip.js');
+  const {manuscriptZIP} = await loadFeature('manuscript-zip',()=>import('./manuscript-zip.js'));
   if (state.meta?.project?.root === project.root && !state.closed) await manuscriptZIP({api, project, main, save:saveAll});
 }
 
@@ -1917,6 +1920,7 @@ function updateTools(meta) {
   renderControls();
 }
 
+let mainDocumentFilter;
 async function showSettings() {
   if (state.operation || state.closed) return;
   if (isRunning()) { showError(new Error(t("コンパイルが終了してから設定を変更してください．"))); return; }
@@ -1930,6 +1934,8 @@ async function showSettings() {
   for (const file of project?.files || []) if (/\.tex$/i.test(file.path)) { const option = document.createElement('option'); option.value = file.path; option.textContent = file.path; $('main-file').append(option); }
   if (project?.main && ![...$('main-file').options].some(option => option.value === project.main)) { const option = document.createElement('option'); option.value = project.main; option.textContent = project.main; $('main-file').append(option); }
   $('main-file').value = project?.main || '';
+  const {choiceFilter}=await loadFeature('choice-filter',()=>import('./choice-filter.js'));
+  if(mainDocumentFilter)mainDocumentFilter.reset();else mainDocumentFilter=choiceFilter($('main-file'));
   $('compile-mode').value = project?.mode || 'document';
   $('autosave-setting').checked = state.preferences.autoSave;
   $('tex-completion-setting').checked = state.preferences.texCompletion;
@@ -2124,7 +2130,7 @@ async function fileActionAPI(endpoint,options={}) {
   if(endpoint === '/api/entry' && options.method === 'PATCH'){
     const plan=await api('/api/entry/links',{method:'POST',projectRoot:options.projectRoot,body:{path:options.body.path,newPath:options.body.newPath},timeout:0});
     if(plan.files?.length || plan.unreadable?.length){
-      const {reviewMove}=await import('./manuscript-actions.js');
+      const {reviewMove}=await loadFeature('manuscript-actions',()=>import('./manuscript-actions.js'));
       const paths=await reviewMove(plan,path=>isDirty(state.documents.get(path)));
       if(paths===null) throw new DOMException(t('操作を取り消しました．'),'AbortError');
       options={...options,body:{...options.body,linkToken:plan.token,linkFiles:paths}};
@@ -3595,7 +3601,7 @@ function updateOutlinePosition() {
   outlineTree?.setActive({ path: state.activePath, line });
 }
 function loadLogIssues() {
-  if (!loadingLogIssues) loadingLogIssues = import('./log-issues.js').then(module => {
+  if (!loadingLogIssues) loadingLogIssues = loadFeature('log-issues',()=>import('./log-issues.js')).then(module => {
     logIssues = initializeLogIssues(module.createLogIssues);
     return module;
   }).catch(error => { loadingLogIssues = null; throw error; });
@@ -3758,7 +3764,7 @@ function openOnDemand(create) {
   };
 }
 const openDocumentHistory = openOnDemand(async () => {
-  const {createEditHistory} = await import('./edit-history.js');
+  const {createEditHistory} = await loadFeature('edit-history',()=>import('./edit-history.js'));
   return documentHistory = createEditHistory({ api, getActiveDocument: currentDocumentSnapshot, replaceEditorText });
 });
 referenceTools = createReferenceTools({
@@ -3786,8 +3792,8 @@ documentTools = createDocumentTools({
   insertText: insertSourceText, refreshProject: refreshFiles, openFile, focusDocument: focusSourceDocument, onError: showError,
 });
 const openTemplates = openOnDemand(async () => {
-  const {createTemplateManager} = await import('./template-manager.js');
-  return createTemplateManager({ api, getProject: () => state.meta?.project, saveAll, openProject: openCreatedProject, onError: showError });
+  const {createTemplateManager} = await loadFeature('template-manager',()=>import('./template-manager.js'));
+  return createTemplateManager({ api, getPreviewPDF: () => viewer.documentMain === currentCompileTarget() ? viewer.document : null, getProject: () => state.meta?.project, saveAll, openProject: openCreatedProject, onError: showError });
 });
 texSetup = createTeXSetup({
   api, getMeta: () => state.meta, home: $('tex-setup-home'), indicator: $('tex-setup-status'),
@@ -3828,7 +3834,7 @@ texSetup = createTeXSetup({
   onCreateSample: () => openTemplates(), onManage: () => openTeXManagement(), onClose: scheduleAutoSave,
 });
 const openTeXManagement = openOnDemand(async () => {
-  const {createTeXManagement} = await import('./tex-management.js');
+  const {createTeXManagement} = await loadFeature('tex-management',()=>import('./tex-management.js'));
   return texManagement = createTeXManagement({
     api, getMeta: () => state.meta, getSetup: () => texSetup.snapshot,
     isBusy: () => state.texSetupBusy, isBlocked: () => !!state.operation || state.closed || isRunning(),

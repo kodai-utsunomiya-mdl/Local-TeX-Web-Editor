@@ -12,6 +12,7 @@ for (const file of ['README.md', 'README.ja.md']) {
     const expected = ['windows-x64', 'macos-universal'].map(platform =>
       release + '/v' + version + '/local-tex-web-editor-' + version + '-' + platform + '.zip');
     assert.deepEqual(buttons.map(match => match[2]).sort(), expected.sort());
+    assert.ok(markdown.includes(release + '/v' + version + '/local-tex-web-editor-' + version + '-linux-x64.tar.gz'));
     assert.ok(markdown.split('\n').some(line => line.startsWith('**v' + version + '**')));
   });
 }

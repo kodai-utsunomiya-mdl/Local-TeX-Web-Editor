@@ -1,3 +1,4 @@
+import {choiceFilter} from './choice-filter.js';
 import { element } from './import-dialog.js';
 import { button, dialog, label } from './manuscript-actions.js';
 
@@ -22,6 +23,8 @@ export async function manuscriptZIP({ api, project, main, save }) {
   }
   if (main && [...select.options].some((option) => option.value === main)) select.value = main;
   fileField.append(element('label', { for: select.id }, label('メイン原稿', 'Main manuscript')), select);
+
+  choiceFilter(select);
 
   const options = element('details', { class: 'archive-options' });
   const optionsBody = element('div', { class: 'archive-options-body' });

@@ -294,9 +294,44 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  linux:
+    name: Test the Linux x64 portable release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: '1.25.x'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: sh scripts/package-linux.sh
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-recommended
+          npx playwright install --with-deps chromium
+      - name: Exercise the extracted Linux application
+        run: |
+          mkdir -p "$RUNNER_TEMP/linux-download"
+          tar -C "$RUNNER_TEMP/linux-download" -xzf dist/*-linux-x64.tar.gz
+          export LOCAL_TEX_EDITOR_TEST_EXE="$RUNNER_TEMP/linux-download/local-tex-web-editor/local-tex-web-editor"
+          export LOCAL_TEX_EDITOR_TEST_TEX_BIN=/usr/bin
+          npx playwright test --config tests/playwright.config.mjs linux-portable.spec.mjs
+          go test ./internal/platform -run TestLinux
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: local-tex-web-editor-linux-x64
+          path: dist/*-linux-x64.tar.gz
+          if-no-files-found: error
+
   release:
     name: Publish the tested application
-    needs: [windows, macos]
+    needs: [windows, macos, linux]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -325,8 +360,11 @@ jobs:
           gh run download "$GITHUB_RUN_ID" --name local-tex-web-editor-macos-universal --dir macos-release
           mac_archive="local-tex-web-editor-$version-macos-universal.zip"
           cp "macos-release/$mac_archive" "$mac_archive"
-          sha256sum "$archive" "$mac_archive" > SHA256SUMS.txt
+          gh run download "$GITHUB_RUN_ID" --name local-tex-web-editor-linux-x64 --dir linux-release
+          linux_archive="local-tex-web-editor-$version-linux-x64.tar.gz"
+          cp "linux-release/$linux_archive" "$linux_archive"
+          sha256sum "$archive" "$mac_archive" "$linux_archive" > SHA256SUMS.txt
           node scripts/app-update-release.mjs .
-          gh release create "$tag" "$archive" "$mac_archive" SHA256SUMS.txt app-update.json app-update.json.sig appcast.xml \
+          gh release create "$tag" "$archive" "$mac_archive" "$linux_archive" SHA256SUMS.txt app-update.json app-update.json.sig appcast.xml \
             --target "$GITHUB_SHA" --title "Local TeX Web Editor $version" \
             --notes-file "release-notes/$tag.md"

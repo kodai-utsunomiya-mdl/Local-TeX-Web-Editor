@@ -4,11 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-windows-x64.zip)
+[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-macos-universal.zip)
 
-**v0.1.25** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+[Linux x64 版をダウンロード (tar.gz)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
+
+**v0.1.26** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザで編集する無料のエディタです。LaTeX の組版は手元の TeX で行うため、長い論文もコンパイル時間を気にせず、原稿と PDF を並べて推敲できます。
 
@@ -36,6 +38,7 @@ Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザ�
 | --- | --- |
 | Windows | Windows 10 / 11 の x64 PC に対応しています。Store 版には Windows 10 build 19041 以降が必要です。 |
 | Mac | macOS 12 Monterey 以降、Apple Silicon / Intel |
+| Linux | x86_64 のデスクトップ環境。Ubuntu で動作を確認しています。 |
 | 動作を確認しているブラウザ | Google Chrome と Microsoft Edge の現行版 |
 | TeX の新規導入 | インターネット接続と作業用の空き容量 約 2 GB |
 
@@ -52,6 +55,12 @@ TeX を含む必要なソフトウェアが導入済みなら、原稿の編集�
 ### macOS
 
 macOS 版の ZIP を展開し、`Local TeX Web Editor.app` を「アプリケーション」に移して開きます。同じ ZIP が Apple Silicon と Intel の両方で動きます。Apple Developer ID の署名・公証は受けていません。起動が止まった場合は公式配布物であることを確認し、「システム設定 → プライバシーとセキュリティ → このまま開く」を選びます。[Apple の手順](https://support.apple.com/en-us/102445)
+
+### Linux 版を起動する
+
+Linux x64 の tar.gz を展開し、展開先で `./local-tex-web-editor` を実行します。デスクトップの既定ブラウザでエディタが開きます。アプリ一覧とブックマークから起動するには、同じフォルダーで `sh install-user.sh` を実行してください。管理者権限は不要です。
+
+組版にはディストリビューションの TeX Live と `latexmk` を使います。Ubuntu では `sudo apt install latexmk texlive-latex-recommended` で基本環境を導入できます。日本語や LuaLaTeX などのパッケージは原稿に応じて追加してください。フォルダーや保存先の選択には Zenity または KDialog を利用できます。Linux 版の更新は、アプリを終了して新しい配布ファイルを展開してください。
 
 ## アプリから TeX を導入する
 
@@ -289,6 +298,10 @@ Mac では、保存・検索・コンパイル・SyncTeX のクリック操作�
 
 最初の画面の「テンプレートから作成」、またはプロジェクトの「編集の操作 → テンプレートを管理」を開きます。標準のテンプレートには、LuaLaTeX を使う日本語の文書、英語の文書、Beamer のスライド、Markdown のメモがあります。テンプレート、保存先、新しいフォルダー名を選び、「作成して開く」を押します。
 
+標準の 20 種には、2 段組の論文、学位論文、実験レポート、演習プリント、発表スライド、ポスター、英文レター、CV、会議の記録などがあります。カードに組版や Markdown の見本が表示されます。NeurIPS 2026、ICML 2027、ICLR 2027、CVPR 2027、ACL / EMNLP、JMLR、TMLR は一覧から選ぶと、公式の配布物を初回に取得し、次回からオフラインでも使えます。Physical Review Letters 用の原稿には REVTeX 4.2 を使います。
+
+「配布ファイルをテンプレートに追加」では、会議や出版社の ZIP・tar.gz または展開済みフォルダーから、見本の原稿とクラス・スタイル・図・文献をまとめて登録できます。複数の TeX 原稿があればメイン原稿を選んでください。登録後は同じ配布物から何度でも新しいプロジェクトを作れます。自分のテンプレートには PDF や画像を見本として設定できます。ファイル名やパスを検索しても、これまでの選択は残ります。
+
 自分のテンプレートを追加する場合は、「現在のプロジェクトをテンプレートに追加する」を開き、名前と登録する原稿・画像を選びます。「保存してテンプレートに追加」を押すと、開いている原稿を保存して選んだファイルを登録します。生成した PDF、コンパイルの補助ファイル、編集履歴は含めません。1 個のテンプレートには最大 200 ファイル・合計 32 MiB を登録でき、自分のテンプレートは最大 20 個まで作れます。「選んだテンプレートを編集する」では名前と説明を変えたり、登録を削除したりできます。
 
 ### 外観を選ぶ
@@ -455,7 +468,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るには、次のコマンドを実行します。
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.25" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.26" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -469,7 +482,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.25-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
+`dist/local-tex-web-editor-0.1.26-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
 
 **コマンドライン引数**
 
@@ -487,7 +500,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力します。アプリを操作できるトークンを含むため、公開するログや添付ファイルからは除きます。
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
 
 ## 利用するライブラリ
 

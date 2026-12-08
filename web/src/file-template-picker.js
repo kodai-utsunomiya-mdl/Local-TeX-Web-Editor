@@ -1,3 +1,4 @@
+import {choiceFilter} from './choice-filter.js';
 import { onLanguageChange, t } from './i18n.js';
 
 const basename = value => String(value || '').split(/[\\/]/).at(-1) || '';
@@ -60,6 +61,7 @@ export function createFileTemplatePicker({ host, pathInput, api, onChange = () =
 
   function notify() { onChange(state()); }
 
+  const filesSearch=choiceFilter(fileSelect);
   function renderCatalog() {
     templateSelect.replaceChildren();
     const blank = make('option'); blank.value = ''; blank.textContent = t('空のファイル'); templateSelect.append(blank);
@@ -82,6 +84,7 @@ export function createFileTemplatePicker({ host, pathInput, api, onChange = () =
       const option = make('option'); option.value = file.path; option.textContent = file.path; fileSelect.append(option);
     }
     fileSelect.value = selectedPath;
+    filesSearch.reset();
   }
 
   function render() {

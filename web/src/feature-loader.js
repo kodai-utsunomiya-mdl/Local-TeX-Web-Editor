@@ -1,0 +1,27 @@
+import {t} from './i18n.js';
+
+let retry=0;
+const transferFailure = error => error instanceof TypeError && /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|failed to load module script/i.test(error.message);
+
+export async function loadFeature(name,load){
+  try { return await load(); } catch(error) {
+    if (!transferFailure(error))throw error;
+    let cause=error;
+    try {
+      const response=await fetch('/module-entries.json',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+      if(!response.ok)throw error;
+      const manifest=await response.json(), build=document.querySelector('meta[name="local-tex-build"]')?.content;
+      const path=manifest.entries?.[name];
+      if(!build || manifest.build!==build || typeof path!=='string' || !/^\/chunks\/[A-Za-z0-9_-]+-[A-Z0-9]{8}\.js$/.test(path))throw error;
+      // Some browsers remember a rejected module fetch for the entire tab.
+      // Retry the same build's entry. Its successful shared imports keep their original URLs.
+      for(const wait of [150,500]){
+        await new Promise(resolve=>setTimeout(resolve,wait));
+        try {return await import(path+'?retry='+ (++retry));}
+        catch(next){if(!transferFailure(next))throw next;cause=next;}
+      }
+    }catch(next){cause=next;}
+    const failure=new Error(t('編集機能の読み込みが中断されました。接続が戻った後に、編集画面を読み込み直してください。'),{cause});
+    failure.featureLoad=true;throw failure;
+  }
+}
