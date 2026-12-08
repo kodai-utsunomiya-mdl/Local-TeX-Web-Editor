@@ -29,7 +29,7 @@
 :is(.markdown-body, .markdown-rich-document) > :first-child { margin-top:0; }
 :is(.markdown-body, .markdown-rich-document) > :last-child { margin-bottom:0; }
 :is(.markdown-body, .markdown-rich-document) :is(ul, ol) { padding-inline-start:2em; }
-:is(.markdown-body, .markdown-rich-document) li :is(ul, ol) { margin-block:0; }
+:is(.markdown-body, .markdown-rich-document) li :is(ul, ol) { margin-block:.25em 0; }
 :is(.markdown-body, .markdown-rich-document) li + li { margin-top:.25em; }
 .markdown-body li > p, .markdown-rich-document :is(ul,ol):not([data-tight]) > li > .rich-list-content > p { margin-block:1em; }
 .markdown-rich-document [data-tight] > li > .rich-list-content > p { margin-block:0; }

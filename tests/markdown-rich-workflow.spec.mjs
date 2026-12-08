@@ -327,7 +327,7 @@ test('commits slash-command math with Enter and continues typing after it', asyn
 });
 
 test('uses full-width Japanese quotations and preserves tight and loose list spacing', async ({page, session}) => {
-  await openMarkdown(page,session,'# 測定の記録\n\n本文「引用」と測定。\n\n- 親項目\n  - 子項目\n- 次の項目\n\n## 考察\n\n1. 最初の段落\n\n2. 次の段落\n');
+  await openMarkdown(page,session,'# 測定の記録\n\n本文「引用」と測定。\n\n- 親項目\n  - 子項目の測定条件と結果をまとめて記録し、本文が二行に折り返されたときの間隔を確認する。\n- 次の項目\n\n## 考察\n\n1. 最初の段落\n\n2. 次の段落\n');
   async function measure(body) {
     return body.evaluate(el => {
       const p=[...el.querySelectorAll('p')].find(n=>n.textContent.includes('「'));
@@ -337,7 +337,9 @@ test('uses full-width Japanese quotations and preserves tight and loose list spa
       const top=n=>n.getBoundingClientRect().top;
       return {quote:r.getBoundingClientRect().width/fontSize,
         indent:parseFloat(getComputedStyle(nested).paddingInlineStart)/fontSize,
-        child:(top(nested)-top(ul))/fontSize, sibling:(top(next)-top(nested))/fontSize,
+        child:(top(nested)-top(ul))/fontSize,
+        lines:nested.getBoundingClientRect().height/parseFloat(getComputedStyle(p).lineHeight),
+        followingGap:(top(next)-nested.getBoundingClientRect().bottom)/fontSize,
         loose:parseFloat(getComputedStyle(el.querySelector('ol li p')).marginBottom)/fontSize};
     });
   }
@@ -346,9 +348,14 @@ test('uses full-width Japanese quotations and preserves tight and loose list spa
     await test.info().attach('markdown-layout.json',{body:JSON.stringify(m),contentType:'application/json'});
     expect(m.quote).toBeCloseTo(1,1);
     expect(m.indent).toBeCloseTo(2,1);
-    expect(m.child).toBeCloseTo(1.5,1);
-    expect(m.sibling).toBeCloseTo(1.75,1);
+    expect(m.child-1.5).toBeCloseTo(m.followingGap,1);
+    expect(m.followingGap).toBeCloseTo(.25,1);
     expect(m.loose).toBeCloseTo(1,1);
+    await body.evaluate(el=>{ el.style.maxWidth='300px'; });
+    const wrapped=await measure(body);
+    expect(wrapped.lines).toBeGreaterThan(1);
+    expect(wrapped.child-1.5).toBeCloseTo(wrapped.followingGap,1);
+    await body.evaluate(el=>{ el.style.removeProperty('max-width'); });
   };
   await check(rich(page));
   await test.info().attach('markdown-layout.png',{body:await rich(page).screenshot(),contentType:'image/png'});
