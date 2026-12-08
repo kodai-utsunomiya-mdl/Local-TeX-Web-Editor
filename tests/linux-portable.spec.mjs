@@ -12,8 +12,13 @@ test('Linux 版を展開し，原稿の保存，TeX Live での組版，PDF と 
   expect((await json(session,'/api/state')).platform).toBe('linux');
   const editor=page.locator('#editor .cm-content');await editor.click();await editor.press('Control+Home');await page.keyboard.insertText('% saved on Linux\n');
   await page.getByTestId('save-button').click();
+  const started = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/build' && response.request().method() === 'POST');
   await page.getByTestId('compile-button').click();
-  const build = await waitUntil(() => json(session,'/api/build'), b => b.id && b.status !== 'running', 90000, 'Waiting for latexmk');
+  const response = await started;
+  expect(response.ok(),await response.text()).toBe(true);
+  const {id}=await response.json();
+  const build = await waitUntil(() => json(session,'/api/build'), b => b?.id === id && b.status !== 'running', 90000, 'Waiting for latexmk');
   expect(build.pdfReady, build.log).toBe(true);
   await expect(page.getByTestId('pdf-canvas')).toHaveAttribute('data-ready','true');
   await page.getByTestId('file-notes.md').click();
