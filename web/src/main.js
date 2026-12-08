@@ -827,7 +827,10 @@ function applyRichHistory(slot, command) {
 function setMarkdownEditorMode(mode, name = state.activePane, { focus = true, persist = true } = {}) {
   const slot = editorSlots[name];
   if (!slot?.view || !isMarkdown(slot.path)) return;
-  if (focus) slot.restoreSequence = (slot.restoreSequence || 0) + 1;
+  if (focus) {
+    slot.restoreSequence = (slot.restoreSequence || 0) + 1;
+    slot.modeChoiceRevision = (slot.modeChoiceRevision || 0) + 1;
+  }
   const next = mode === 'source' ? 'source' : 'rich';
   if (editorMode(name) === 'rich' && slot.rich) synchronizeRichSelection(name, slot.rich.sourceSelection());
   state.preferences.markdownEditorModes[name] = next;
@@ -1706,16 +1709,28 @@ async function requestProjectOpen(path) {
   const feedback = $('project-opening-status');
   feedback.textContent = t('「{name}」を開いています…', { name: path.split(/[\\\\/]/).filter(Boolean).pop() || path });
   feedback.hidden = false;
+  const controller = new AbortController(), signal = controller.signal;
+  const confirm = () => api('/api/project/opened?path=' + encodeURIComponent(path), { projectRoot:null, timeout:30000, signal });
+  let timer;
+  // A large or interrupted response can be held up after the host has already
+  // selected the folder. Confirm that tab's selection without opening it again.
+  const confirmed = new Promise(resolve => {
+    async function check() {
+      try { const meta = await confirm(); if (meta.project) { resolve(meta); return; } }
+      catch { /* The original request supplies the error if the host is unavailable. */ }
+      if (!signal.aborted) timer = setTimeout(check, 3000);
+    }
+    timer = setTimeout(check, 1200);
+  });
   try {
     try {
-      return await api('/api/project/open', { method: 'POST', body: { path }, timeout: 60000 });
+      return await Promise.race([api('/api/project/open', { method:'POST', body:{path}, timeout:60000, signal }), confirmed]);
     } catch (error) {
       if (!(error instanceof APIError) || ![0, 408, 502, 503, 504].includes(error.status)) throw error;
-      const meta = await api('/api/project/opened?path=' + encodeURIComponent(path), { projectRoot: null, timeout: 30000 });
-      if (meta.project) return meta;
-      return await api('/api/project/open', { method: 'POST', body: { path }, timeout: 60000 });
+      const meta = await confirm();
+      return meta.project ? meta : await api('/api/project/open', { method:'POST', body:{path}, timeout:60000, signal });
     }
-  } finally { feedback.hidden = true; }
+  } finally { clearTimeout(timer); controller.abort(); feedback.hidden = true; }
 }
 
 async function openProject(event) {
@@ -3227,6 +3242,7 @@ async function openInitialFile() {
   if (state.activePath) { state.initialFilePending = false; return; }
   const generation = state.projectGeneration;
   const workspace = state.session?.workspace;
+  const modeChoice = Object.fromEntries(Object.entries(editorSlots).map(([name,slot]) => [name,slot.modeChoiceRevision || 0]));
   state.tabOrder = restoredTabPaths(state.session, project.files || []);
   const noOpenTabs = Array.isArray(state.session?.tabs) && !state.session.tabs.length && !state.session.activePath && !workspace?.primary?.path && !workspace?.secondary?.path;
   const file = !noOpenTabs && (project.files?.find(item => item.path === (workspace?.primary?.path || state.session?.activePath)) || project.files?.find(item => item.path === project.main) || project.files?.find(item => /\.tex$/i.test(item.path)) || project.files?.[0]);
@@ -3240,7 +3256,9 @@ async function openInitialFile() {
     }
     if (generation !== state.projectGeneration) return;
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    for (const name of ['primary', 'secondary']) if (workspace?.[name]) restoreSourcePosition(name, workspace[name]);
+    for (const name of ['primary', 'secondary']) {
+      if (workspace?.[name] && (editorSlots[name].modeChoiceRevision || 0) === modeChoice[name]) restoreSourcePosition(name, workspace[name]);
+    }
     const active = workspace?.activePane === 'secondary' && second ? 'secondary' : 'primary';
     if (editorSlots[active].view) activateEditorPane(active, false);
     updateSourceLayout(); renderTabs();

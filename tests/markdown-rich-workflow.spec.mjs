@@ -378,10 +378,29 @@ test('表と列の幅をドラッグして保存し，末尾の表から本文�
   const resized=(await table.boundingBox()).width;
   await page.keyboard.press(modifier+'+s');await expect.poll(()=>readFile(file,'utf8')).toContain('<!-- column-widths:');
   await mode(page).selectOption('source');await expect(page.locator('#markdown-preview-container .markdown-sized-table table')).toBeVisible();
-  await page.reload();await mode(page).selectOption('rich');await expect(table).toBeVisible();
+  await page.reload();await expect(source(page)).toBeVisible();await mode(page).selectOption('rich');await expect(table).toBeVisible();
   await expect.poll(async()=>Math.abs((await table.boundingBox()).width-resized)).toBeLessThan(3);
   const box=await table.boundingBox();await page.mouse.click(box.x+40,box.y+box.height+6);await page.keyboard.insertText('After the table.');
   await expect(editor.locator('p').last()).toHaveText('After the table.');
   await table.locator('td').last().click();await page.keyboard.press(modifier+'+Enter');
   await page.keyboard.insertText('Next: ');await expect(editor.locator('p').last()).toHaveText('Next: After the table.');
+});
+
+test('最近使ったフォルダーを開いた応答が遅れても，応答を待たずに原稿を開く', async ({page,session}) => {
+  const sibling = await mkdtemp(path.join(session.temp, 'resume-open-'));
+  await writeFile(path.join(sibling, 'target.txt'), 'Target document');
+  await json(session, '/api/project/open', { method:'POST',data:{path:sibling} });
+  await openProject(session);
+  await openEditor(page,session);
+  await page.locator('#go-home').click();
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/project/open', async route => {
+    await route.fetch();
+    await held;
+    await route.abort().catch(()=>{});
+  });
+  const card = page.getByRole('article').filter({ has:page.getByRole('heading',{ name:path.basename(sibling) }) });
+  await card.getByRole('button',{name:'Open',exact:true}).click();
+  try { await expect(page.getByTestId('file-target.txt')).toBeVisible({timeout:8000}); } finally { release(); }
 });

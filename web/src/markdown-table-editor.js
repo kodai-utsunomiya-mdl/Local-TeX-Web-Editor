@@ -62,7 +62,7 @@ export class ResizableMarkdownTable extends TableView {
   }
   measured(){return [...this.table.rows[0].cells].map(c=>Math.max(32,c.getBoundingClientRect().width));}
   widths(base,delta){const total=base.reduce((a,b)=>a+b,0);return base.map(w=>Math.max(32,Math.min(65535,Math.round(w*(total+delta)/total))));}
-  syncTrack(){this.dom.classList.toggle('rich-table-fixed',!!this.table.style.width);this.track.style.width=this.table.style.width;this.track.style.minWidth=this.table.style.minWidth;}
+  syncTrack(){this.track.dataset.fixed=String(!!this.table.style.width);this.track.style.width=this.table.style.width;this.track.style.minWidth=this.table.style.minWidth;}
   start(e){
     if(e.button!==0 || !this.view.editable || this.drag)return;
     e.preventDefault();this.grip.setPointerCapture(e.pointerId);
