@@ -34,10 +34,11 @@ function optionalApi(path) {
   }
 }
 
-export function assertSuccessfulMainRun(run, repository, kind, expectedSha) {
+export function assertSuccessfulMainRun(run, repository, kind, expectedSha, requestedStoreRunId) {
   assert.equal(run.path, workflowPaths[kind], `Unexpected ${kind} workflow.`);
   assert.equal(run.head_branch, 'main', 'Only builds from main can be submitted.');
-  assert.equal(run.event, 'push', 'The package must come from a push to main.');
+  const requestedRebuild = kind === 'store' && requestedStoreRunId && String(run.id) === String(requestedStoreRunId) && run.event === 'workflow_dispatch';
+  assert.ok(run.event === 'push' || requestedRebuild, 'Use a push to main or explicitly select its rebuilt Store package.');
   assert.equal(run.status, 'completed', 'The workflow is still running.');
   assert.equal(run.conclusion, 'success', 'The workflow must succeed.');
   assert.equal(run.head_repository?.full_name, repository, 'The workflow belongs to another repository.');
@@ -196,7 +197,7 @@ export function findReleaseRuns(options, { readApi = api, readTag = resolveTag }
   if (!storeRun) storeRun = lastCompletedRun(completed('store'));
   const buildRun = lastCompletedRun(completed('build'));
   if (!storeRun || !buildRun) return { ready: false, reason: 'Waiting for successful app and Store-package workflows for the same main commit.' };
-  assertSuccessfulMainRun(storeRun, repository, 'store', headSha);
+  assertSuccessfulMainRun(storeRun, repository, 'store', headSha, requestedId);
   assertSuccessfulMainRun(buildRun, repository, 'build', headSha);
   if (!requestedId && !options.latest && Number(triggered.id) !== Number(lastCompletedRun([storeRun, buildRun]).id)) {
     return { ready: false, reason: 'The workflow that completed later prepares this release.' };

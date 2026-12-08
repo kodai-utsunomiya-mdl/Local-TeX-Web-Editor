@@ -63,6 +63,15 @@ function run(overrides = {}) {
   };
 }
 
+test('explicit package selection can reuse a tested rebuild of the same main commit', () => {
+  const rebuilt=run({id:75,event:'workflow_dispatch'});
+  assert.doesNotThrow(()=>assertSuccessfulMainRun(rebuilt,repository,'store',sha,'75'));
+  for (const [kind,id,commit] of [['store',undefined,sha],['store','76',sha],['build','75',sha],['store','75','a'.repeat(39)+'0']]) {
+    assert.throws(()=>assertSuccessfulMainRun(rebuilt,repository,kind,commit,id));
+  }
+  assert.throws(()=>assertSuccessfulMainRun({...rebuilt,event:'pull_request'},repository,'store',sha,'75'));
+});
+
 test('only a successful run on main in the expected repository is eligible', () => {
   assert.doesNotThrow(() => assertSuccessfulMainRun(run(), repository, 'store', sha));
   for (const mismatch of [
