@@ -1912,6 +1912,7 @@ test('外観の変更をキャンセルや Escape で戻し，OS とテーマボ
   await page.getByTestId('settings-button').click();
   await page.locator('#settings-tab-tex').click();
   await page.getByTestId('compile-mode').selectOption('xelatex');
+  await page.locator('#settings-tab-editor').click();
   await page.locator('#open-appearance').click();
   await page.locator('#appearance-mode').selectOption('dark');
   await page.locator('#appearance-palette').selectOption('default');
