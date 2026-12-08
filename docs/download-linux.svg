@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="252" height="60" viewBox="0 0 252 60" role="img" aria-labelledby="title desc">
+  <title id="title">Download for Linux</title>
+  <desc id="desc">Linux x64 portable archive</desc>
+  <rect width="252" height="60" rx="9" fill="#1c3760"/>
+  <path d="M27 17v17m-6-6 6 6 6-6M18 37v5h18v-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <text x="49" y="26" font-size="16" font-weight="600">Download for Linux</text>
+    <text x="49" y="45" font-size="12" fill="#d5e5ff">Linux x64 · tar.gz</text>
+  </g>
+</svg>

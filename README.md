@@ -4,11 +4,11 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download Windows ZIP](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
-&nbsp;&nbsp;
 [![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-macos-universal.zip)
+&nbsp;&nbsp;
+[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
 
-[Download for Linux x64 (tar.gz)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
+[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
 
 **v0.1.26** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
@@ -396,7 +396,7 @@ After a failed or stopped build, use the last successful PDF while revising the 
 
 ## App files and storage
 
-For v0.1.25, the Windows ZIP is 10.08 MB (19.02 MB for the extracted executable) and the universal Mac ZIP is 19.19 MB (40.64 MB for the app bundle). Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
+The v0.1.26 downloads are 10.36 MB for Windows x64, 19.73 MB for macOS Universal and 8.38 MB for Linux x64. The extracted Windows and Linux executables are 19.39 MB and 18.81 MB, respectively. The Mac app bundle is 41.36 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
 Settings, drafts, edit history, custom templates, previous view positions, and copies of the PDF and SyncTeX data use these folders:
 

@@ -4,11 +4,11 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
-&nbsp;&nbsp;
 [![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-macos-universal.zip)
+&nbsp;&nbsp;
+[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
 
-[Linux x64 版をダウンロード (tar.gz)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
+[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
 
 **v0.1.26** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
@@ -430,7 +430,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-v0.1.25 の配布サイズは Windows ZIP が 10.08 MB (展開後の実行ファイル 19.02 MB)、macOS Universal ZIP が 19.19 MB (アプリ本体 40.64 MB) です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
+v0.1.26 の配布サイズは Windows x64 が 10.36 MB、macOS Universal が 19.73 MB、Linux x64 が 8.38 MB です。展開後の実行ファイルは Windows が 19.39 MB、Linux が 18.81 MB、Mac のアプリ本体は 41.36 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
 
 設定、草稿、編集履歴、自分のテンプレート、前回の表示位置、表示用の PDF と SyncTeX のコピーは、次のフォルダーに保存します。
 
