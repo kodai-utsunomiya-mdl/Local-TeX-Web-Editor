@@ -66,6 +66,8 @@
 .pdf-fullscreen[aria-pressed="true"] .enter-fullscreen { display: none; }
 
 .pdf-file-caption { display:block; flex:1 1 9em; min-width:0; max-width:24em; line-height:1.5; font-size:11px; color:var(--secondary); user-select:text; }
+.pdf-toolbar > .preview-choice + .pdf-file-caption { margin-inline-start:9px; }
+.asset-toolbar > .asset-info + .pdf-file-caption { margin-inline-start:6px; }
 .pdf-file-caption strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:550; }
 .pdf-frame, .asset-frame { container-type: inline-size; }
 .pdf-outline {
