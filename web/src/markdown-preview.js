@@ -1,3 +1,4 @@
+import { markdownTableWidths } from './markdown-table-widths.js';
 import { markdownColor } from './markdown-color.js';
 import { t, getLanguage, onLanguageChange } from './i18n.js';
 import MarkdownIt from 'markdown-it';
@@ -54,7 +55,7 @@ function sourceAttributes(token) {
 }
 
 function makeParser() {
-  const parser = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor);
+  const parser = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownTableWidths);
   const mathOptions = { trust: false, throwOnError: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, macros: {} };
   parser.use(markdownMath, {
     engine: katex,

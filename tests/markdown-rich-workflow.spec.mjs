@@ -362,3 +362,26 @@ test('空の段落から見出しを挿入し，段落の移動を元に戻せ�
   await page.getByRole('option',{name:'Table',exact:true}).click();
   await expect(editor.locator('table tr')).toHaveCount(2);
 });
+
+test('表と列の幅をドラッグして保存し，末尾の表から本文へ書き続ける', async ({page,session}) => {
+  const file=await openMarkdown(page,session,'| Alpha | Beta |\n| --- | --- |\n| One | Two |\n');
+  const editor=rich(page), table=editor.locator('table');
+  const header=table.locator('th').first(), column=await header.boundingBox();
+  await page.mouse.move(column.x+column.width-2,column.y+column.height/2);
+  await page.mouse.down(); await page.mouse.move(column.x+column.width-52,column.y+column.height/2,{steps:7});await page.mouse.up();
+  await expect.poll(()=>header.evaluate(el=>el.getBoundingClientRect().width)).toBeLessThan(column.width-25);
+  const grip=editor.locator('.rich-table-size-grip');
+  const point=await grip.boundingBox(), width=(await table.boundingBox()).width;
+  await page.mouse.move(point.x+point.width/2,point.y+point.height/2);await page.mouse.down();
+  await page.mouse.move(point.x+point.width/2-85,point.y+point.height/2,{steps:6});await page.mouse.up();
+  await expect.poll(async()=>(await table.boundingBox()).width).toBeLessThan(width-60);
+  const resized=(await table.boundingBox()).width;
+  await page.keyboard.press(modifier+'+s');await expect.poll(()=>readFile(file,'utf8')).toContain('<!-- column-widths:');
+  await mode(page).selectOption('source');await expect(page.locator('#markdown-preview-container .markdown-sized-table table')).toBeVisible();
+  await page.reload();await mode(page).selectOption('rich');await expect(table).toBeVisible();
+  await expect.poll(async()=>Math.abs((await table.boundingBox()).width-resized)).toBeLessThan(3);
+  const box=await table.boundingBox();await page.mouse.click(box.x+40,box.y+box.height+6);await page.keyboard.insertText('After the table.');
+  await expect(editor.locator('p').last()).toHaveText('After the table.');
+  await table.locator('td').last().click();await page.keyboard.press(modifier+'+Enter');
+  await page.keyboard.insertText('Next: ');await expect(editor.locator('p').last()).toHaveText('Next: After the table.');
+});

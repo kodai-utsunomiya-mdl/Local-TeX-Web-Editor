@@ -319,6 +319,8 @@ To extract text, display a compiled PDF or open a project PDF, then choose **Edi
 
 Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history.
 
+An empty paragraph accepts `/` commands for headings, lists, tables and equations. Use Alt + Shift + ↑ or ↓ to move a paragraph or list item. Drag a column boundary to change that column or drag the ↔ grip to scale the entire table. Widths are saved as an HTML comment above the pipe table. Click below a final table or press Ctrl + Enter (⌘ + Enter on Mac) inside a cell to continue writing.
+
 ![Editing a Markdown note with headings, equations, tasks and table cells](docs/screenshots/editor-markdown-dark.png)
 
 **Equations, tables and links.** Use the toolbar or the context menu. For equations, choose inline or display math and preview the TeX before inserting it. Inline math supports `$…$`, `\(…\)` and GitHub’s dollar-and-backtick syntax. Display math supports `$$…$$` and fenced `math` blocks. See [Insert images and tables](#insert-images-and-tables) to paste a range from a spreadsheet.

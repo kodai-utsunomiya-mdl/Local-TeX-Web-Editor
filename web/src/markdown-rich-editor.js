@@ -1,3 +1,4 @@
+import { ResizableMarkdownTable, clickBelowTable, leaveTable } from './markdown-table-editor.js';
 import { blockCommandMenu, moveMarkdownBlock } from './markdown-blocks.js';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -6,7 +7,7 @@ import { baseKeymap, chainCommands, toggleMark, setBlockType, wrapIn, lift, exit
 import { keymap } from 'prosemirror-keymap';
 import { inputRules, InputRule, wrappingInputRule, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules';
 import { wrapInList, splitListItemKeepMarks, sinkListItem, liftListItem } from 'prosemirror-schema-list';
-import { tableEditing, TableView, isInTable, goToNextCell, addRowBefore, addRowAfter, deleteRow,
+import { tableEditing, columnResizing, isInTable, goToNextCell, addRowBefore, addRowAfter, deleteRow,
   addColumnBefore, addColumnAfter, deleteColumn, deleteTable } from 'prosemirror-tables';
 import { ChangeSet, Text } from '@codemirror/state';
 import katex from 'katex';
@@ -418,7 +419,7 @@ export class MarkdownRichEditor {
         raw_block: (node, view, getPos) => new CodeView(node, view, getPos, this),
         list_item: (node, view, getPos) => new ListItemView(node, view, getPos, this),
         image: (node, view, getPos) => new ImageView(node, view, getPos, this),
-        table: node => new TableView(node, 80),
+        table: (node, view, getPos) => new ResizableMarkdownTable(node, view, getPos),
       },
       markViews: { link: mark => { const dom = element(this.document, 'a'); this.prepareLink(dom, mark.attrs.href); if (mark.attrs.title) dom.title = mark.attrs.title; return { dom }; } },
       clipboardTextSerializer: (slice, view) => {
@@ -434,6 +435,8 @@ export class MarkdownRichEditor {
         click: (_view, event) => this.handleLink(event),
       },
     });
+    this.belowTable = event => clickBelowTable(this.view,event);
+    this.host.addEventListener('pointerdown',this.belowTable,true);
     this.focusListener = () => this.options.onFocus?.();
     this.keyListener = event => this.handleShortcut(event);
     this.host.addEventListener('focusin', this.focusListener); this.host.addEventListener('keydown', this.keyListener, true);
@@ -513,8 +516,8 @@ export class MarkdownRichEditor {
       return true;
     };
     return [
-      blockCommandMenu(),
       rulesPlugin,
+      blockCommandMenu(),
       keymap({
         'Mod-b': () => this.command('bold'), 'Mod-i': () => this.command('italic'), 'Mod-Shift-x': () => this.command('strike'),
         'Mod-`': () => this.command('inlineCode'),
@@ -532,9 +535,11 @@ export class MarkdownRichEditor {
         'Shift-Tab': (state, dispatch) => this.tab(state, dispatch, -1),
         'Alt-Shift-ArrowUp': (state,dispatch) => moveMarkdownBlock(state,dispatch,-1),
         'Alt-Shift-ArrowDown': (state,dispatch) => moveMarkdownBlock(state,dispatch,1),
-        'Mod-Enter': exitCode,
+        'Mod-Enter': (state,dispatch,view) => leaveTable(view) || exitCode(state,dispatch,view),
+        ArrowDown: (_state,_dispatch,view) => leaveTable(view,true),
       }),
       keymap(baseKeymap),
+      columnResizing({ defaultCellMinWidth:80, cellMinWidth:32, View:null }),
       tableEditing(),
       new Plugin({ appendTransaction(transactions, _old, state) {
         if (!transactions.some(transaction => transaction.docChanged)) return null;
@@ -806,12 +811,16 @@ export class MarkdownRichEditor {
       button.addEventListener('mousedown', event => event.preventDefault()); button.addEventListener('click', () => this.command(command));
       this.tableActions.append(button);
     }
-    wrapper.append(this.tableActions); return wrapper;
+    const after = labelled(element(this.document,'button','rich-table-button','↓ ¶'),'表の後に本文を書く');
+    after.type='button'; after.title=t('表の後に本文を書く'); after.dataset.i18nTitle='表の後に本文を書く';
+    after.addEventListener('mousedown',event=>event.preventDefault());
+    after.addEventListener('click',()=>leaveTable(this.view));
+    this.tableActions.append(after); wrapper.append(this.tableActions); return wrapper;
   }
   updateTableTools() {
     if (!this.view) return;
     this.tableActions.hidden = !isInTable(this.view.state);
-    for (const button of this.tableActions.querySelectorAll('button')) button.disabled = this.readOnly || !tableCommands[button.dataset.richCommand](this.view.state);
+    for (const button of this.tableActions.querySelectorAll('button')) button.disabled = this.readOnly || (button.dataset.richCommand && !tableCommands[button.dataset.richCommand](this.view.state));
   }
   prepareLink(link, reference) {
     link.dataset.richLink = reference;
@@ -876,6 +885,7 @@ export class MarkdownRichEditor {
     this.host.removeEventListener('focusin', this.focusListener); this.host.removeEventListener('keydown', this.keyListener, true);
     this.view.destroy();
     for (const asset of this.assets.values()) { asset.controller.abort(); if (asset.url) this.window.URL.revokeObjectURL(asset.url); }
+    this.host.removeEventListener('pointerdown',this.belowTable,true);
     this.assets.clear(); this.host.replaceChildren(); this.host.classList.remove('markdown-rich-editor', 'is-readonly');
   }
 }

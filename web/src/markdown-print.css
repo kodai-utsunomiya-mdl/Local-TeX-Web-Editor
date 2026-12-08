@@ -20,3 +20,7 @@ body { padding: 20px 24px; }
   body { padding: 0; }
   .markdown-body { max-width: none; }
 }
+
+.markdown-body .markdown-sized-table { overflow: visible; }
+.markdown-body .markdown-sized-table table { max-width: 100% !important; min-width: 0 !important; }
+.markdown-body .markdown-sized-table col { width: var(--print-column-width, auto) !important; }

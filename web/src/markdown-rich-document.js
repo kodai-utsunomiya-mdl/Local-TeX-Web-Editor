@@ -1,3 +1,4 @@
+import { markdownTableWidths } from './markdown-table-widths.js';
 import { markdownColor } from './markdown-color.js';
 import MarkdownIt from 'markdown-it';
 import cjkFriendly from 'markdown-it-cjk-friendly';
@@ -85,7 +86,7 @@ let marks = basicSchema.spec.marks
 
 export const markdownSchema = new Schema({ nodes, marks });
 
-const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownMath, {
+const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownTableWidths).use(markdownMath, {
   engine: katex,
   katexOptions: { trust: false, throwOnError: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, macros: {} },
 });
@@ -100,7 +101,7 @@ function mathTokenAttrs(token) {
   };
 }
 
-const cellAttrs = token => ({ align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
+const cellAttrs = token => ({ colwidth: token.meta?.colwidth ? [token.meta.colwidth] : null, align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
 const parseRules = {
   ...defaultMarkdownParser.tokens,
   heading: { block: 'heading', getAttrs: token => ({ level: Number(token.tag.slice(1)), markup: token.markup }) },
@@ -307,6 +308,9 @@ const serializer = new MarkdownSerializer({
     const alignment = [];
     node.firstChild?.forEach(cell => alignment.push(({ left: ':---', center: ':---:', right: '---:' })[cell.attrs.align] || '---'));
     rows.splice(1, 0, `| ${alignment.join(' | ')} |`);
+    const widths = [];
+    node.firstChild?.forEach(cell => widths.push(Math.min(65535, Math.max(0, Math.round(cell.attrs.colwidth?.[0] || 0)))));
+    if (widths.some(Boolean)) rows.unshift('<!-- column-widths: ' + widths.join(' ') + ' -->');
     state.text(rows.join('\n'), false);
     state.closeBlock(node);
   },

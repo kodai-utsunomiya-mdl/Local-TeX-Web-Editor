@@ -312,3 +312,13 @@ test('数式の本文を空にしても，空の式として Markdown に書き�
     assert.equal(nodePositions(parsed, name)[0].node.attrs.tex, '{}');
   }
 });
+
+test('column widths survive Markdown round trips without changing unsized tables', () => {
+  const table='| A | B |\n| --- | --- |\n| one | two |';
+  const original='<!-- column-widths: 140 210 -->\n'+table;
+  const doc=parseMarkdown(original);
+  assert.equal(doc.childCount,1);
+  assert.deepEqual(doc.firstChild.firstChild.child(1).attrs.colwidth,[210]);
+  assert.equal(serializeMarkdown(doc),original);
+  assert.equal(serializeMarkdown(parseMarkdown(table)),table);
+});

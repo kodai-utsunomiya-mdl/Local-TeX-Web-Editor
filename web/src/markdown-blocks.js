@@ -114,14 +114,15 @@ export function blockCommandMenu() {
       handleDOMEvents:{
         blur(){close();return false;},
         compositionstart(){close();return false;},
-        compositionend(view){requestAnimationFrame(()=>{if(!view.isDestroyed)update(view);});return false;},
       },
     },
     view(view){
       const dismiss=event=>{if(menu && !menu.contains(event.target instanceof Node ? event.target : null)){dismissed=last;close();}};
       const win=view.dom.ownerDocument.defaultView;
+      const afterComposition = () => win.requestAnimationFrame(() => { if (!view.isDestroyed) update(view); });
+      view.dom.addEventListener('compositionend', afterComposition);
       win.addEventListener('resize',dismiss); win.addEventListener('scroll',dismiss,true);
-      return {update, destroy(){close();win.removeEventListener('resize',dismiss);win.removeEventListener('scroll',dismiss,true);}};
+      return {update, destroy(){close();view.dom.removeEventListener('compositionend',afterComposition);win.removeEventListener('resize',dismiss);win.removeEventListener('scroll',dismiss,true);}};
     },
   });
 }
