@@ -70,10 +70,9 @@ func TestShortcutAPIReportsUnavailableAndConflictingDestinations(t *testing.T) {
 	}
 }
 
-func TestPackagedShortcutActionsAndPersistentPinOffer(t *testing.T) {
+func TestPackagedShortcutActionsAreExplicit(t *testing.T) {
 	a, _ := testApp(t)
 	a.packageIdentity = &platform.PackageIdentity{FamilyName: "Test_publisher"}
-	a.config.ShowStartPinOffer = true
 	var actions []string
 	a.shortcutCreator = func(action string) (platform.ShortcutResult, error) {
 		actions = append(actions, action)
@@ -84,14 +83,13 @@ func TestPackagedShortcutActionsAndPersistentPinOffer(t *testing.T) {
 	if json.Unmarshal(state.Body.Bytes(), &value) != nil || value.ShortcutsSupported != (runtime.GOOS == "windows") {
 		t.Fatal("unexpected shortcut availability")
 	}
-	for _, action := range []string{"desktop", "pin-start", "dismiss-pin-offer"} {
+	for _, action := range []string{"desktop", "pin-start"} {
 		r := apiRequest(a, http.MethodPost, "/api/shortcuts", map[string]string{"destination": action}, nil)
 		if r.Code != 200 {
 			t.Fatalf("%s: %d %s", action, r.Code, r.Body)
 		}
 	}
-	config, _, err := readConfig(a.options.ConfigDir)
-	if err != nil || config.ShowStartPinOffer || len(actions) != 2 || actions[1] != "pin-start" {
-		t.Fatalf("pin offer: %v %v", actions, err)
+	if len(actions) != 2 || actions[0] != "desktop" || actions[1] != "pin-start" {
+		t.Fatalf("shortcut actions: %v", actions)
 	}
 }

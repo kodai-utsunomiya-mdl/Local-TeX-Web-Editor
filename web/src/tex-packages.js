@@ -74,12 +74,7 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
   const details = element('details', undefined, 'tex-packages');
   details.dataset.testid = prefix + 'tex-packages';
   details.open = saved.open || false;
-  const optionalMissing = (info?.programs || []).filter(p => !p.available && !['latexmk','synctex'].includes(p.name));
-  let title = text.title;
-  if (home) {
-    title = language === 'ja' ? '組版・PDF 連携・文献処理のツールを確認・追加' : 'Check and add tools for typesetting, PDF navigation and bibliographies';
-    if (optionalMissing.length) title += language === 'ja' ? ' (未導入のツールあり)' : ' (some tools are not installed)';
-  }
+  const title = home ? (language === 'ja' ? 'ツールの導入状況・パッケージ名での追加' : 'Tool status and installation by package name') : text.title;
   details.append(element('summary', title), element('p', text.intro));
   const guide = element('a', text.docs);
   guide.href = text.docsURL;

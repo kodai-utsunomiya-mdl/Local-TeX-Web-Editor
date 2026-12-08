@@ -4,7 +4,7 @@ const features = [
   ['pdfLaTeX', 'pdfLaTeX での組版', 'Typeset with pdfLaTeX', ['pdflatex']],
   ['LuaLaTeX', 'LuaLaTeX での組版', 'Typeset with LuaLaTeX', ['lualatex']],
   ['XeLaTeX', 'XeLaTeX での組版と PDF 出力', 'Typeset and produce PDFs with XeLaTeX', ['xelatex','xdvipdfmx']],
-  ['Japanese', '日本語の組版・文献処理', 'Japanese typesetting and bibliographies', ['platex','uplatex','dvipdfmx','upbibtex']],
+  ['Japanese', '日本語のクラス・フォント・組版ツール', 'Japanese typesetting and bibliographies', ['platex','uplatex','dvipdfmx','upbibtex']],
   ['BibTeX', 'BibTeX での文献処理', 'Build BibTeX bibliographies', ['bibtex']],
   ['Biber', 'biblatex で Biber を使用', 'Build biblatex bibliographies with Biber', ['biber']],
 ];
@@ -25,8 +25,7 @@ export function renderMissingSelection({language, rows, excluded, target, busy, 
   if (!rows.length) return null;
   const ja=language==='ja';
   const group=element('fieldset',undefined,'tex-missing-selection');
-  group.append(element('legend',ja?'追加する項目':'Components to install'));
-  group.append(element('p',ja?'不足している項目を選択しています。使わないものはチェックを外してください。':'Missing components are selected. Clear any you do not use.'));
+  group.append(element('legend',ja?'用途に合わせて追加できる項目':'Components for your documents'));
   const choices=element('div',undefined,'tex-missing-choices');
   const button=element('button',ja?'選んだ項目をインストール':'Install selected components','button button-primary');
   button.type='button';button.dataset.testid='install-selected-tex-tools';

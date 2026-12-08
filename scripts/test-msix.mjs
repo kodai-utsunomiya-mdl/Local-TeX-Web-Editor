@@ -143,7 +143,6 @@ try {
   assert.equal(startupInitial.canDisable, true);
   startupStates.push(startupInitial.status);
   assert.equal(JSON.parse(await readFile(path.join(identity.configDir, 'settings.json'), 'utf8')).startupEnabled, true);
-  await waitFor(async () => JSON.parse(await readFile(path.join(identity.configDir, 'settings.json'), 'utf8')), config => !config.shortcutSetupPending, 'Initial shortcut registration did not finish.');
   assert.equal((await api('/api/startup', { enabled: false })).enabled, false);
   startupStates.push('disabled');
   const startupEnabled = await api('/api/startup', { enabled: true });
@@ -176,10 +175,10 @@ try {
       if ((await api('/api/state')).showInitialSetup) {
         const first=page.locator('#initial-setup-dialog');
         await expect(first).toBeVisible();
-        await expect(first.locator('#start-pin-accept')).toBeVisible();
+        await expect(first.locator('#initial-desktop')).toBeChecked();
+        await expect(first.locator('#initial-pin')).toBeChecked();
         await first.locator('#initial-setup-finish').click();
         await expect(first).toBeHidden();
-        assert.equal(Boolean((await api('/api/state')).showStartPinOffer), false);
       }
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('#home-tex-setup')).toBeInViewport({ ratio: 1 });

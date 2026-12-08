@@ -75,7 +75,6 @@ type appShared struct {
 	startupHooks         *startupHooks
 	templateMu           sync.Mutex
 	shortcutCreator      func(string) (platform.ShortcutResult, error)
-	shortcutSetupCheck   func(string) bool
 	saveFilePicker       fileSavePicker
 	options              Options
 	packageIdentity      *platform.PackageIdentity
@@ -115,7 +114,6 @@ type State struct {
 	SynctexError           string                    `json:"synctexError,omitempty"`
 	SynctexInstallCommands []string                  `json:"synctexInstallCommands"`
 	ShowInitialSetup       bool                      `json:"showInitialSetup,omitempty"`
-	ShowStartPinOffer      bool                      `json:"showStartPinOffer,omitempty"`
 	ShortcutsSupported     bool                      `json:"shortcutsSupported"`
 	Project                *Project                  `json:"project"`
 	ProjectStatus          *ProjectStatus            `json:"projectStatus"`
@@ -457,7 +455,6 @@ func (a *App) stateWithListingLocked(refresh bool, selected, known string) State
 		ExecutablePath:  executable, InstallationError: messages.ErrorText(selected, a.options.InstallationError),
 		ShortcutsSupported: runtime.GOOS == "windows",
 		ShowInitialSetup:   a.config.ShowInitialSetup,
-		ShowStartPinOffer:  runtime.GOOS == "windows" && a.config.ShowStartPinOffer,
 		TexBin:             a.config.TexBin, RecentProjects: append([]string{}, a.config.RecentProjects...),
 		TexSetup: a.texSetupSnapshotLocked(selected),
 		Build:    a.buildSnapshotLocked(selected), CompiledPDFs: a.compiledPDFSnapshotLocked(),

@@ -3,35 +3,39 @@ import { test } from './editor-fixtures.mjs';
 
 for (const packaged of [false, true]) {
   test(`${packaged ? 'Store' : 'ZIP'} shortcuts are available on first launch and later from Settings`, async ({ page, session }) => {
-    let offer = true;
+    let first = true;
     const actions = [];
     await page.route('**/api/state*', async route => {
       const response = await route.fetch();
       const meta = await response.json();
       await route.fulfill({ response, json: { ...meta, platform: 'windows', shortcutsSupported: true,
         packageIdentity: packaged ? {familyName: 'Editor_test', fullName: 'Editor_1_test'} : null,
-        showStartPinOffer: offer } });
+        showInitialSetup:first } });
     });
     await page.route('**/api/shortcuts', async route => {
       const { destination } = route.request().postDataJSON();
       actions.push(destination);
-      if (destination !== 'desktop') offer = false;
       await route.fulfill({json: destination === 'desktop'
         ? {shortcut: 'Desktop/Local TeX Web Editor.lnk', executable: packaged ? '' : 'editor.exe', message: 'Desktop shortcut created'}
         : {message: 'Pinning was requested'}});
     });
+    await page.route('**/api/initial-setup/dismiss',route=>{first=false;return route.fulfill({json:{dismissed:true}});});
     await page.goto(session.url+'#token='+encodeURIComponent(session.token));
-    await expect(page.locator('#start-pin-accept')).toBeVisible();
+    const modal=page.locator('#initial-setup-dialog');
+    await expect(modal.locator('#initial-desktop')).toBeChecked();
+    await expect(modal.locator('#initial-pin')).toBeChecked();
     expect(actions).toEqual([]);
-    await page.locator(packaged ? '#start-pin-dismiss' : '#start-pin-accept').click();
     if (!packaged) {
-      await expect(page.locator('#start-pin-description')).toHaveText('Pinning was requested');
-      await page.locator('#start-pin-dismiss').click();
+      await modal.locator('#initial-pin').uncheck();
+      await modal.locator('#initial-shortcuts-apply').click();
+      await expect(modal.getByRole('status').filter({hasText:'Desktop shortcut created'})).toBeVisible();
+    } else {
+      await modal.locator('#initial-shortcuts-apply').click();
+      await expect(modal.getByRole('status').filter({hasText:'Pinning was requested'})).toBeVisible();
     }
-    await expect(page.locator('#start-pin-offer')).toBeHidden();
+    await modal.locator('#initial-setup-finish').click();await expect(modal).toBeHidden();
     await page.reload();
     await page.getByTestId('settings-button').click();
-    await expect(page.locator('#start-pin-offer')).toBeHidden();
     await expect(page.locator('#shortcut-start-menu')).toBeVisible();
     await expect(page.locator(packaged ? '#shortcut-store-help' : '#shortcut-portable-help')).toBeVisible();
     await page.locator('#shortcut-desktop').click();
@@ -40,6 +44,6 @@ for (const packaged of [false, true]) {
     await page.locator('#shortcut-start-menu').click();
     await expect(page.locator('#shortcut-result')).toHaveText('Pinning was requested');
     await expect(page.locator('#shortcut-paths')).toBeHidden();
-    expect(actions).toEqual([...(packaged ? [] : ['pin-start']), 'dismiss-pin-offer', 'desktop', 'pin-start']);
+    expect(actions).toEqual(['desktop', ...(packaged ? ['pin-start'] : []), 'desktop', 'pin-start']);
   });
 }

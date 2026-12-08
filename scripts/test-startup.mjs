@@ -156,6 +156,9 @@ try {
   assert.equal(JSON.parse(await readFile(settingsPath, 'utf8')).startupEnabled, true);
   states.push({ phase: 'first-launch', ...initial });
   if (shortcuts.length) {
+    assert.deepEqual(await Promise.all(shortcuts.map(s=>exists(s.path))),shortcuts.map(()=>false),'Unconfirmed shortcuts appeared on first launch.');
+    await api('/api/shortcuts',{destination:'start-menu'});
+    await api('/api/shortcuts',{destination:'desktop'});
     await waitFor(() => Promise.all(shortcuts.map(shortcut => exists(shortcut.path))), values => values.every(Boolean), 'The initial Desktop and Start menu shortcuts were not created.');
     shortcutResults = await readWindowsShortcuts();
     for (const shortcut of shortcutResults) {

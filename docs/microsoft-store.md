@@ -59,7 +59,7 @@ Microsoft requires a nonzero first part and reserves the last part for Store use
 
 ## Installation and data
 
-Windows registers the Store app in the Start menu and manages updates. The first launch creates a desktop shortcut to the registered app. First launch includes Start pinning and TeX setup. Users can resume setup on Home and pin later from Settings → App shortcuts. It stores its settings, drafts, edit history, and custom templates at:
+Windows registers the Store app in the Start menu and manages updates. On first launch, the user can create a desktop shortcut to the registered app. First launch includes Start pinning and TeX setup. Users can resume setup on Home and pin later from Settings → App shortcuts. It stores its settings, drafts, edit history, and custom templates at:
 
 ```text
 %LOCALAPPDATA%\Packages\KodaiUtsunomiya.LocalTeXWebEditor_q701qfpryzpqc\LocalState\LocalTeXEditor

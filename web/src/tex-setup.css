@@ -60,16 +60,20 @@
 .home-tex-tools .tex-packages p { margin: 8px 0; }
 
 .initial-setup { width:min(760px,calc(100vw - 32px)); }
-.initial-setup .start-pin-offer { margin:4px 0 14px; padding:12px; border:1px solid var(--border); border-radius:6px; }
 .initial-setup .tex-setup-home { margin:0; padding:8px 0; border:0; display:block; }
 .initial-setup .tex-setup-home-actions { justify-content:flex-start; max-width:none; margin:12px 0; }
 .initial-setup .tex-setup-home h2 { margin-bottom:6px; }
 .initial-setup .home-tex-tools { margin-top:12px; }
 
 .home-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
-.initial-setup #start-pin-dismiss { display:none; }
 
 .initial-setup .tex-setup-home:has(.tex-missing-selection) { display:flex; flex-direction:column; align-items:stretch; }
 .initial-setup .tex-setup-home:has(.tex-missing-selection) .tex-setup-home-actions { order:1; }
 
 .initial-setup h2:focus { outline:none; }
+
+.initial-shortcuts { border:1px solid var(--border); border-radius:6px; min-width:0; margin:0 0 16px; padding:12px 16px 16px; }
+.initial-shortcuts legend { padding:0 6px; font-weight:600; }
+.initial-shortcut-choices { display:flex; flex-wrap:wrap; gap:8px 22px; margin:0 0 12px; }
+.initial-shortcut-choices .checkbox-field { margin:0; }
+.initial-shortcuts .field-help { margin:9px 0 0; }

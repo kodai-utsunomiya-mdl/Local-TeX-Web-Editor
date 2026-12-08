@@ -191,7 +191,7 @@ func run() error {
 			return err
 		}
 	}
-	installationUpdates := []func() error{application.InitializeStartupRegistration, application.InitializeShortcuts}
+	installationUpdates := []func() error{application.InitializeStartupRegistration}
 	if *readyFile == "" && !bookmark {
 		installationUpdates = append(installationUpdates, func() error { return platform.RegisterEditorProtocol(*configDir) })
 	}

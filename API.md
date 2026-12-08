@@ -177,16 +177,15 @@ CLI の形式と座標は TeX Live の [synctex_main.c](https://github.com/TeX-L
 
 ### POST /api/shortcuts
 
-Windows の起動用ショートカットを扱う．入力は `{ "destination": "desktop" }` などで，操作は次の 4 種類である．
+Windows の起動用ショートカットを扱う．入力は `{ "destination": "desktop" }` などで，操作は次の 3 種類である．
 
 - `desktop` はデスクトップにショートカットを作成する．Store 版では Windows に登録されたアプリを起動する．ZIP 版ではユーザーの LocalAppData にある `Programs\\LocalTeXEditor\\local-tex-web-editor.exe` を起動する．
 - `start-menu` は ZIP 版をスタートメニューのアプリ一覧に追加する．Store 版はインストール時に登録される．
 - `pin-start` はユーザーの操作を受けて Windows にピン留めを要求する．Shell がこの操作を提供しない場合は，対象を選択したエクスプローラーを開く．
-- `dismiss-pin-offer` は初回の案内を閉じ，その選択を設定に記録する．
 
 作成操作は `executable`，`shortcut`，`message` を返す．パッケージの起動先を表すファイルパスがない場合は `executable` が，ファイル作成を伴わない場合は `shortcut` が空になる．
 
-ZIP 版の配置先とショートカット名はアプリ側で決める．実行ファイルと専用アイコンのハッシュを照合し，同名の別ファイルがある場合はそのファイルを保護する．新規設定での初回起動時に作成した後は，ユーザーが削除したショートカットを毎回作り直すことはしない．
+ZIP 版の配置先とショートカット名はアプリ側で決める．実行ファイルと専用アイコンのハッシュを照合し，同名の別ファイルがある場合はそのファイルを保護する．初回起動時に選択した作成先は，適用ボタンで登録する．
 
 
 ### GET /api/storage?key=文字列

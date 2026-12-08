@@ -1707,7 +1707,6 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   const generation = resetProject ? ++state.projectGeneration : state.projectGeneration;
   state.statusAppliedSequence = sequence;
   state.meta = meta;
-  renderPinOffer();
   tabProject = meta.project?.root || ''; tabProjectID=meta.project?.identity || '';
   try{sessionStorage.setItem(tabWorkspaceKey+'-id',tabProjectID);}catch{}
   try { if (tabProject) sessionStorage.setItem(tabWorkspaceKey, tabProject); else sessionStorage.removeItem(tabWorkspaceKey); } catch { /* optional */ }
@@ -1869,9 +1868,7 @@ async function openInitialSetup(manual = false) {
     initialSetupView ||= loadFeature('initial-setup',()=>import('./initial-setup.js')).then(({createInitialSetup}) =>
       createInitialSetup({api, getMeta:()=>state.meta, onDismiss:()=>{
         state.meta.showInitialSetup=false;
-        state.meta.showStartPinOffer=false;
-        pinOfferFeedback=false;
-        renderPinOffer();
+
       }}));
     const dialog = await initialSetupView;
     if (!state.closed && !document.querySelector('dialog[open]')) dialog.open(manual);
@@ -1895,6 +1892,9 @@ function renderEditorToolsNotice() {
   const snapshot = texSetup?.snapshot || state.meta?.texSetup;
   const info = state.texPackages;
   if (state.homeVisible || !state.meta?.project || state.meta.showInitialSetup) renderPackageActions($('home-tex-tools'), snapshot, true);
+  const homeSetup = $('home-reopen-setup');
+  const homeLabel = state.meta?.platform === 'windows' ? 'ショートカットと TeX の設定…' : 'TeX の設定…';
+  if (homeSetup.dataset.i18n !== homeLabel) { homeSetup.dataset.i18n=homeLabel;homeSetup.textContent=t(homeLabel); }
   if (state.meta?.showInitialSetup) queueMicrotask(()=>openInitialSetup(false));
   if (texSetup && info?.manager && !snapshot?.environment && !snapshot?.managed && info.bin !== inspectedPackageBin) {
     inspectedPackageBin = info.bin;
@@ -2261,26 +2261,10 @@ async function saveSettings(event) {
   finally { setDialogBusy($('settings-dialog'), false); setOperation(''); }
 }
 
-let pinOfferFeedback = false;
-function renderPinOffer() {
-  const inSetup = $('initial-setup-dialog')?.open && state.meta?.platform === 'windows';
-  $('start-pin-offer').hidden = state.closed || !(inSetup || pinOfferFeedback || state.meta?.showStartPinOffer);
-}
-
-async function dismissPinOffer() {
-  if (state.operation) return;
-  try {
-    await api('/api/shortcuts', { method: 'POST', body: { destination: 'dismiss-pin-offer' }, projectRoot: null });
-    pinOfferFeedback = false;
-    if (state.meta) state.meta.showStartPinOffer = false;
-    renderPinOffer();
-  } catch (error) { showError(error); }
-}
-
-async function createShortcut(destination, fromOffer = false) {
+async function createShortcut(destination) {
   if (state.operation || state.closed || state.meta?.platform !== 'windows') return;
   const pin = destination === 'pin-start';
-  const resultElement = $(fromOffer ? 'start-pin-description' : 'shortcut-result');
+  const resultElement = $('shortcut-result');
   resultElement.removeAttribute('data-i18n');
   resultElement.hidden = false;
   resultElement.classList.remove('error');
@@ -2288,26 +2272,21 @@ async function createShortcut(destination, fromOffer = false) {
   resultElement.textContent = t(pin ? 'Windows のピン留め操作を開いています…' : 'デスクトップにショートカットを作成しています…');
   $('shortcut-paths').hidden = true;
   setOperation('shortcut');
-  if (!fromOffer) setDialogBusy($('settings-dialog'), true);
+  setDialogBusy($('settings-dialog'), true);
   try {
     const result = await api('/api/shortcuts', { method: 'POST', body: { destination }, timeout: 0, projectRoot: null });
     resultElement.textContent = result.message;
     $('shortcut-path').textContent = result.shortcut || '';
     $('shortcut-executable').textContent = result.executable || '';
     $('shortcut-executable').parentElement.hidden = !result.executable;
-    $('shortcut-paths').hidden = fromOffer || !result.shortcut;
-    if (pin) {
-      state.meta.showStartPinOffer = false;
-      pinOfferFeedback = fromOffer;
-      if (fromOffer) $('start-pin-accept').hidden = true;
-      renderPinOffer();
-    }
+    $('shortcut-paths').hidden = !result.shortcut;
+
   } catch (error) {
     resultElement.textContent = error.message;
     resultElement.classList.add('error');
     resultElement.setAttribute('role', 'alert');
   } finally {
-    if (!fromOffer) setDialogBusy($('settings-dialog'), false);
+    setDialogBusy($('settings-dialog'), false);
     setOperation('');
   }
 }
@@ -4315,7 +4294,6 @@ $('appearance-dialog').addEventListener('close', () => {
   applyAppearance(state.preferences.appearance);
 });
 onClick('home-reopen-setup',()=>openInitialSetup(true));
-onClick('start-pin-accept', () => createShortcut('pin-start',true)); onClick('start-pin-dismiss', dismissPinOffer);
 onClick('shortcut-start-menu', () => createShortcut('pin-start')); onClick('shortcut-desktop', () => createShortcut('desktop'));
 onClick('pick-project', pickProject); onClick('cancel-picker', cancelPicker); onClick('shutdown-button', shutdown);
 onClick('save-button', saveCurrent); onClick('compile-button', startBuild); onClick('stop-button', stopBuild);
