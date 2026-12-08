@@ -1,3 +1,4 @@
+import { htmlTableSource, markdownHTMLTables } from './markdown-html-table.js';
 import { markdownTableWidths } from './markdown-table-widths.js';
 import { markdownColor } from './markdown-color.js';
 import MarkdownIt from 'markdown-it';
@@ -60,6 +61,11 @@ let nodes = basicSchema.spec.nodes
   .append(tableNodes({
     tableGroup: 'block', cellContent: 'paragraph',
     cellAttributes: {
+      scope: {
+        default:null,
+        getFromDOM:dom => ['row','col'].includes(dom.scope) ? dom.scope : null,
+        setDOMAttr:(scope,attrs) => { if (scope) attrs.scope=scope; },
+      },
       align: {
         default: null,
         getFromDOM: dom => ['left', 'center', 'right'].includes(dom.style.textAlign) ? dom.style.textAlign : null,
@@ -67,6 +73,15 @@ let nodes = basicSchema.spec.nodes
       },
     },
   }));
+
+nodes = nodes.update('table', {
+  ...nodes.get('table'),
+  attrs:{hasHeader:{default:true},hasHeaderColumn:{default:false}},
+  parseDOM:[{tag:'table',getAttrs:dom=>({
+    hasHeader:!!dom.rows[0]?.querySelector('th:not([scope="row"])'),
+    hasHeaderColumn:dom.dataset.rowHeaders==='true' || !!dom.querySelector('th[scope="row"]'),
+  })}],
+});
 
 let marks = basicSchema.spec.marks
   .update('em', { ...basicSchema.spec.marks.get('em'), attrs: { markup: { default: '*' } } })
@@ -94,7 +109,7 @@ let marks = basicSchema.spec.marks
 
 export const markdownSchema = new Schema({ nodes, marks });
 
-const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownTableWidths).use(markdownMath, {
+const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownHTMLTables).use(markdownTableWidths).use(markdownMath, {
   engine: katex,
   katexOptions: { trust: false, throwOnError: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, macros: {} },
 });
@@ -109,7 +124,7 @@ function mathTokenAttrs(token) {
   };
 }
 
-const cellAttrs = token => ({ colwidth: token.meta?.colwidth ? [token.meta.colwidth] : null, align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
+const cellAttrs = token => ({ scope:token.type === 'th_open' ? token.attrGet('scope') || 'col' : null, colwidth: token.meta?.colwidth ? [token.meta.colwidth] : null, align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
 const parseRules = {
   ...defaultMarkdownParser.tokens,
   heading: { block: 'heading', getAttrs: token => ({ level: Number(token.tag.slice(1)), markup: token.markup }) },
@@ -135,7 +150,7 @@ const parseRules = {
   math_inline_double: { node: 'math_inline', getAttrs: mathTokenAttrs },
   math_block: { node: 'math_block', getAttrs: mathTokenAttrs },
   math_block_eqno: { node: 'math_block', getAttrs: mathTokenAttrs },
-  table: { block: 'table' }, thead: { ignore: true }, tbody: { ignore: true },
+  table: { block:'table', getAttrs:token=>({hasHeader:token.meta?.hasHeader !== false,hasHeaderColumn:!!token.meta?.hasHeaderColumn}) }, thead: { ignore: true }, tbody: { ignore: true },
   tr: { block: 'table_row' }, th: { block: 'table_header', getAttrs: cellAttrs }, td: { block: 'table_cell', getAttrs: cellAttrs },
 };
 
@@ -248,11 +263,11 @@ function writeMath(state, node, block) {
   if (block) state.closeBlock(node);
 }
 
-function serializeCell(cell) {
+function serializeCell(cell, pipeTable) {
   // Markdown-it removes one backslash before every pipe while reading a table.
   // Adding one here also works for pipes inside code and TeX expressions.
-  return serializer.serialize(markdownSchema.nodes.doc.create(null, cell.content))
-    .replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
+  const text = (pipeTable ? serializer : htmlCellSerializer).serialize(markdownSchema.nodes.doc.create(null, cell.content)).replace(/\r?\n/g, ' ');
+  return pipeTable ? text.replace(/\|/g, '\\|') : text;
 }
 
 function emphasisDelimiter(mark, parent, index, closing) {
@@ -308,19 +323,26 @@ const serializer = new MarkdownSerializer({
   math_block: (state, node) => writeMath(state, node, true),
   raw_block(state, node) { state.text(node.textContent, false); state.closeBlock(node); },
   table(state, node) {
-    const rows = [];
+    const rows = [], alignments = [], widths = [];
+    const pipeTable=node.attrs.hasHeader && !node.attrs.hasHeaderColumn;
+    node.firstChild?.forEach(cell => {
+      alignments.push(cell.attrs.align);
+      widths.push(Math.min(65535, Math.max(0, Math.round(cell.attrs.colwidth?.[0] || 0))));
+    });
     node.forEach(row => {
       const cells = [];
-      row.forEach(cell => cells.push(serializeCell(cell)));
-      rows.push(`| ${cells.join(' | ')} |`);
+      row.forEach(cell => cells.push(serializeCell(cell,pipeTable)));
+      rows.push(cells);
     });
-    const alignment = [];
-    node.firstChild?.forEach(cell => alignment.push(({ left: ':---', center: ':---:', right: '---:' })[cell.attrs.align] || '---'));
-    rows.splice(1, 0, `| ${alignment.join(' | ')} |`);
-    const widths = [];
-    node.firstChild?.forEach(cell => widths.push(Math.min(65535, Math.max(0, Math.round(cell.attrs.colwidth?.[0] || 0)))));
-    if (widths.some(Boolean)) rows.unshift('<!-- column-widths: ' + widths.join(' ') + ' -->');
-    state.text(rows.join('\n'), false);
+    let source;
+    if (pipeTable) {
+      const lines = rows.map(row => '| ' + row.join(' | ') + ' |');
+      const delimiters = alignments.map(align => ({left:':---',center:':---:',right:'---:'})[align] || '---');
+      lines.splice(1,0,'| ' + delimiters.join(' | ') + ' |');
+      source=lines.join('\n');
+    } else source=htmlTableSource(rows,alignments,node.attrs.hasHeader,node.attrs.hasHeaderColumn);
+    if (widths.some(Boolean)) source='<!-- column-widths: ' + widths.join(' ') + ' -->\n' + source;
+    state.text(source,false);
     state.closeBlock(node);
   },
 }, {
@@ -331,6 +353,8 @@ const serializer = new MarkdownSerializer({
   text_color: { open: (_state, mark) => '<span style="color:' + mark.attrs.color + '">', close: '</span>', mixable: true },
   strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
 }, { escapeExtraCharacters: /\$/g });
+
+const htmlCellSerializer = new MarkdownSerializer(serializer.nodes,serializer.marks,{escapeExtraCharacters:/[<&$]/g});
 
 export function serializeMarkdown(doc) { return serializer.serialize(doc); }
 

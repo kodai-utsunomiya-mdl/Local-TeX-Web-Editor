@@ -1,4 +1,6 @@
 export const markdownRichEnglish = {
+  '先頭の列を見出しにする':'Use the first column as row headers', '列の配置':'Column alignment','左揃え':'Left','中央揃え':'Center','右揃え':'Right','列ごとに異なる':'Mixed',
+
   '見出し 4':'Heading 4','見出し 5':'Heading 5','見出し 6':'Heading 6',
   '数式を削除':'Delete equation',
   '本文から外したファイル':'File removed from text','ファイルを残す':'Keep file','ファイルも削除…':'Delete file too…',

@@ -1,3 +1,4 @@
+import { htmlTableSource } from './markdown-html-table.js';
 // These functions create source text without reading files or changing the UI.
 export function relativeAssetPath(documentPath, assetPath) {
   const source = String(documentPath).replaceAll('\\', '/').split('/').slice(0, -1);
@@ -103,17 +104,18 @@ function texCell(text) {
   return lines.length > 1 ? `\\shortstack[l]{${lines.join('\\\\')}}` : lines[0];
 }
 
-export function tableInsertion(rows, { format = 'markdown', header = true, align = 'l' } = {}) {
+export function tableInsertion(rows, { format = 'markdown', header = true, headerColumn = false, align = 'l' } = {}) {
   if (!rows.length) return '';
   const columns = rows[0].length;
   if (format === 'markdown') {
     const line = row => `| ${row.map(markdownCell).join(' | ')} |`;
-    return [line(header ? rows[0] : Array(columns).fill('')), `| ${Array(columns).fill('---').join(' | ')} |`, ...(header ? rows.slice(1) : rows).map(line)].join('\n') + '\n';
+    if (!header || headerColumn) return htmlTableSource(rows.map(row => row.map(markdownCell)),[],header,headerColumn) + '\n';
+    return [line(rows[0]), `| ${Array(columns).fill('---').join(' | ')} |`, ...rows.slice(1).map(line)].join('\n') + '\n';
   }
   const lines = [`\\begin{tabular}{${Array(columns).fill(['l', 'c', 'r'].includes(align) ? align : 'l').join('')}}`];
   if (header) lines.push('\\hline');
   rows.forEach((row, index) => {
-    lines.push(`  ${row.map(texCell).join(' & ')} \\\\`);
+    lines.push(`  ${row.map((value,column) => headerColumn && column === 0 ? '\\textbf{' + texCell(value) + '}' : texCell(value)).join(' & ')} \\\\`);
     if (header && index === 0) lines.push('\\hline');
   });
   if (header) lines.push('\\hline');

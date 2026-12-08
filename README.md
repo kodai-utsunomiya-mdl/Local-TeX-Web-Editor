@@ -276,7 +276,7 @@ Older versions are removed when an age, capacity, or count limit is reached, inc
 
 Paste an image from the clipboard, drop a file onto the source editor, or open **Editing tools → Insert an image**. The dialog accepts one PNG, JPEG, or PDF at a time, up to **8 MiB**. Choose its destination in the project and review the source to insert. Existing filenames receive a numeric suffix for the new copy. TeX insertion supports a caption, label, and width and uses `graphicx`; Markdown insertion uses a relative image link, or a normal link for a PDF.
 
-Open **Editing tools → Insert a table** to start with an editable 3 × 3 grid. Change the row and column counts or choose **Paste a table** to use spreadsheet cells. Edit the preview cells, choose whether the first row is a header, and review the TeX or Markdown source before inserting it. Tables support up to 500 rows, 50 columns, and 10,000 cells in total. The preview displays the first 30 rows and 12 columns; the inserted source includes the whole table.
+Open **Editing tools → Insert a table** to start with an editable 3 × 3 grid. Change the row and column counts or choose **Paste a table** to use spreadsheet cells. Edit the preview cells, choose whether the first row, first column, or both contain headers, and review the TeX or Markdown source before inserting it. Tables support up to 500 rows, 50 columns, and 10,000 cells in total. The preview displays the first 30 rows and 12 columns; the inserted source includes the whole table.
 
 ### Create a project from a template
 

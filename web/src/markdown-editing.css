@@ -50,3 +50,8 @@
 .removed-reference { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; }
 .removed-reference select { min-width:0; max-width:100%; flex:1 1 120px; }
 .markdown-editing .markdown-heading-control { width:auto; min-width:5em; padding-inline:8px; white-space:nowrap; }
+
+.import-table-headers { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; }
+.import-table-headers > label { margin:0; }
+
+#insert-table-dialog .import-table-cell { width:100%; max-width:100%; box-sizing:border-box; }

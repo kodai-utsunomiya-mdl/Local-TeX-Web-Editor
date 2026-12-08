@@ -12,7 +12,7 @@ export function markdownTableWidths(parser) {
       const widths=marker[1].trim().split(/\s+/).map(Number);
       if(!widths.some(Boolean)||widths.some(w=>!Number.isSafeInteger(w)||w>65535))continue;
       let j=i+4;while(j<tokens.length && tokens[j].type!=='tr_close')j++;
-      if(tokens.slice(i+4,j).filter(t=>t.type==='th_open').length!==widths.length)continue;
+      if(tokens.slice(i+4,j).filter(t=>t.type==='th_open'||t.type==='td_open').length!==widths.length)continue;
       table.map[0]=paragraph.map[0];table.meta={...table.meta,widths};
       let col=0;
       for(j=i+4;j<tokens.length;j++){

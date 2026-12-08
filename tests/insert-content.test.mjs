@@ -46,9 +46,13 @@ test('TeX tables escape literal content and support line breaks inside a cell', 
   assert.ok(source.endsWith('\\hline\n\\end{tabular}\n'));
 });
 
-test('Markdown tables escape literal punctuation and can add an empty header', () => {
+test('Markdown tables escape literal punctuation and preserve data rows with no header', () => {
   const source = tableInsertion([['a|b', '<tag>'], ['x\ny', '*value*']], { format: 'markdown', header: false });
-  assert.equal(source, '|  |  |\n| --- | --- |\n| a\\|b | &lt;tag&gt; |\n| x y | \\*value\\* |\n');
+  assert.equal((source.match(/<tr>/g)||[]).length,2);
+  assert.doesNotMatch(source,/<th[ >]/);
+  assert.match(source,/a\\\|b/);
+  assert.match(source,/&lt;tag&gt;/);
+  assert.match(source,/\\\*value\\\*/);
   assert.equal(tableInsertion([['Literal values'], ['&copy; ~~old~~ $x$']]), '| Literal values |\n| --- |\n| &amp;copy; \\~\\~old\\~\\~ \\$x\\$ |\n');
 });
 

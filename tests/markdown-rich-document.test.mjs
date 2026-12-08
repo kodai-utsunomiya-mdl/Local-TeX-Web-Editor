@@ -1,3 +1,5 @@
+import { tableInsertion } from '../web/src/insert-content.js';
+import MarkdownIt from 'markdown-it';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EditorState } from 'prosemirror-state';
@@ -328,4 +330,43 @@ test('column widths survive Markdown round trips without changing unsized tables
   assert.deepEqual(doc.firstChild.firstChild.child(1).attrs.colwidth,[210]);
   assert.equal(serializeMarkdown(doc),original);
   assert.equal(serializeMarkdown(parseMarkdown(table)),table);
+});
+
+test('headerless tables retain cell contents, alignment and column widths when edited', () => {
+  const source = '<!-- column-widths: 120 90 -->\n<table>\n<tbody>\n<tr>\n<td align="center">\n\n**Sample**\n\n</td>\n<td>\n\nA &amp; B\n\n</td>\n</tr>\n</tbody>\n</table>';
+  const doc=parseMarkdown(source), table=doc.firstChild;
+  assert.equal(table.type.name,'table');
+  assert.equal(table.attrs.hasHeader,false);
+  assert.equal(table.childCount,1);
+  assert.equal(table.firstChild.firstChild.type.name,'table_cell');
+  assert.equal(table.firstChild.firstChild.attrs.align,'center');
+  assert.deepEqual(table.firstChild.firstChild.attrs.colwidth,[120]);
+  assert.equal(table.firstChild.lastChild.textContent,'A & B');
+  assert.ok(parseMarkdown(serializeMarkdown(doc)).eq(doc));
+});
+
+test('all four row and column header choices survive source editing', () => {
+  const rows = [['Sample','Before','After'],['Day 1','1','2'],['Day 2','3','4']];
+  const independentRenderer = new MarkdownIt({html:true});
+  for (const header of [false,true]) for (const headerColumn of [false,true]) {
+    const markdown = tableInsertion(rows,{header,headerColumn});
+    const doc = parseMarkdown(markdown), table=doc.firstChild;
+    assert.equal(table.childCount,3);
+    assert.equal(table.attrs.hasHeader,header);
+    assert.equal(table.attrs.hasHeaderColumn,headerColumn);
+    table.forEach((row,offset,r) => row.forEach((cell,pos,c) => {
+      const scope=header && r===0 ? 'col' : headerColumn && c===0 ? 'row' : null;
+      assert.equal(cell.type.name,scope ? 'table_header' : 'table_cell');
+      assert.equal(cell.attrs.scope,scope);
+      assert.equal(cell.textContent,rows[r][c]);
+    }));
+    const saved=serializeMarkdown(doc);
+    assert.ok(parseMarkdown(saved).eq(doc));
+    const html=independentRenderer.render(saved);
+    assert.equal((html.match(/<tr>/g)||[]).length,3);
+    assert.equal((html.match(/<th[ >]/g)||[]).length,(header?3:0)+(headerColumn?(header?2:3):0));
+  }
+  const onlyHeader=parseMarkdown(tableInsertion([rows[0]],{header:true,headerColumn:true}));
+  assert.equal(onlyHeader.firstChild.attrs.hasHeaderColumn,true);
+  assert.ok(parseMarkdown(serializeMarkdown(onlyHeader)).eq(onlyHeader));
 });

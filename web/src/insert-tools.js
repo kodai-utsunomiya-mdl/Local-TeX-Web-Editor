@@ -105,6 +105,11 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
   const headerLabel = element('label', { class: 'checkbox-field' });
   const header = element('input', { type: 'checkbox', checked: '', id: 'insert-table-header' });
   headerLabel.append(header, translated('span', '先頭の行を見出しにする'));
+  const columnHeaderLabel = element('label',{class:'checkbox-field'});
+  const columnHeader = element('input',{type:'checkbox',id:'insert-table-header-column'});
+  columnHeaderLabel.append(columnHeader, translated('span','先頭の列を見出しにする'));
+  const headers = element('div',{class:'import-table-headers'});
+  headers.append(headerLabel,columnHeaderLabel);
   const tablePreview = element('div', { class: 'import-table-preview', id: 'insert-table-preview' });
   const tableCount = element('p', { class: 'field-help', role: 'status' });
   const tableSource = labelledInput('insert-table-source', '挿入する内容', 'textarea', { rows: '7', readonly: '' });
@@ -112,7 +117,7 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
   const tableInsert = translated('button', '表を挿入', { type: 'button', class: 'button button-primary', id: 'insert-table-confirm' });
   const tableCancel = translated('button', 'キャンセル', { type: 'button', class: 'button' });
   const tableRow = element('div', { class: 'import-columns' }); tableRow.append(format.group, delimiter.group);
-  tableDialog.body.append(modes,gridRow, tableInput.group, tableHelp, tableRow, headerLabel, tableCount, translated('p', '見本のセルを直接編集できます．', { class: 'field-help' }), tablePreview, tableSource.group);
+  tableDialog.body.append(modes,gridRow, tableInput.group, tableHelp, tableRow, headers, tableCount, translated('p', '見本のセルを直接編集できます．', { class: 'field-help' }), tablePreview, tableSource.group);
   tableDialog.footer.append(tableCancel, tableInsert);
   tableCancel.onclick = () => tableDialog.close();
   let tableTimer = null, rows = [], gridCells = [], mode = 'new';
@@ -122,9 +127,9 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
       if (mode === 'new') {
         const h=Number(newRows.input.value), w=Number(newColumns.input.value);
         if (!Number.isInteger(h) || !Number.isInteger(w) || h<1 || h>500 || w<1 || w>50 || h*w>10000) throw new Error('table-too-large');
-        rows=Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>gridCells[r]?.[c] ?? (r===0 ? t('列 {number}',{number:c+1}) : '')));
+        rows=Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>gridCells[r]?.[c] ?? (r===0 && header.checked ? t('列 {number}',{number:c+1}) : '')));
       } else rows = parseTable(tableInput.input.value, delimiter.input.value);
-      tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked });
+      tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked, headerColumn:columnHeader.checked });
       tableInsert.disabled = !rows.length;
       tableCount.textContent = rows.length ? t('{rows} 行，{columns} 列', { rows: rows.length, columns: rows[0].length }) : '';
       if (!rows.length) return;
@@ -132,14 +137,15 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
       for (const [index, row] of rows.slice(0, 30).entries()) {
         const tr = element('tr');
         for (const [column, cell] of row.slice(0, 12).entries()) {
-          const td = element(header.checked && index === 0 ? 'th' : 'td');
+          const scope = header.checked && index === 0 ? 'col' : columnHeader.checked && column === 0 ? 'row' : '';
+          const td = element(scope ? 'th' : 'td', scope ? {scope} : {});
           const input = element('textarea', { class: 'import-table-cell', rows: '1', 'aria-label': t('{row} 行 {column} 列', { row: index + 1, column: column + 1 }) });
           input.value = cell;
           input.addEventListener('input', () => {
             rows[index][column] = input.value;
             if (mode === 'new') { (gridCells[index] ||= [])[column] = input.value; }
             else {tableInput.input.value=tableToTSV(rows);delimiter.input.value='tab';}
-            tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked });
+            tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked, headerColumn:columnHeader.checked });
           });
           td.append(input); tr.append(td);
         }
@@ -164,12 +170,16 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
   newTable.onclick=()=>setMode('new');
   pasteTable.onclick=()=>setMode('paste');
   for (const field of [newRows.input,newColumns.input]) field.addEventListener('input',updateTable);
-  for (const field of [format.input, delimiter.input, header]) field.addEventListener('change', updateTable);
+  for (const field of [format.input, delimiter.input, header, columnHeader]) field.addEventListener('change', updateTable);
   tableInsert.onclick = () => tableDialog.run(async () => {
     updateTable();
     if (!rows.length) return false;
     checkDocument(tableDocument);
-    await insertText(tableInsertion(rows, { format: format.input.value, header: header.checked }), { ...tableDocument });
+    if (selectTableInsertion) {
+      if (!selectTableInsertion()) throw new Error(t('原稿や選択範囲が変わりました．挿入先を選び直して，もう一度開いてください．'));
+      tableDocument = currentDocument();
+    }
+    await insertText(tableInsertion(rows, { format: format.input.value, header: header.checked, headerColumn:columnHeader.checked }), { ...tableDocument });
     return true;
   }).then(done => { if (done) tableDialog.dialog.close(); });
 
@@ -196,10 +206,12 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
     if (file) chooseImage(file);
     else imageFileInput.input.focus();
   }
-  function openTable(text = '') {
+  let selectTableInsertion = null;
+  function openTable(text = '', selectInsertion) {
+    selectTableInsertion = selectInsertion;
     tableDocument = currentDocument();
     if (!tableDocument) return;
-    tableDialog.open(); tableInput.input.value = text; format.input.value = isMarkdown(tableDocument.path) ? 'markdown' : 'tex'; delimiter.input.value = 'auto'; header.checked = true;
+    tableDialog.open(); tableInput.input.value = text; format.input.value = isMarkdown(tableDocument.path) ? 'markdown' : 'tex'; delimiter.input.value = 'auto'; header.checked = true; columnHeader.checked = false;
     gridCells=[];newRows.input.value='3';newColumns.input.value='3';setMode(text?'paste':'new');
   }
   function handleFiles(event, files) {

@@ -90,3 +90,8 @@
 .markdown-heading-menu button[data-heading-level="4"] { font-size:15px; font-weight:600; }
 .markdown-heading-menu button[data-heading-level="5"] { font-size:14px; font-weight:550; }
 .markdown-heading-menu button[data-heading-level="6"] { font-size:13px; font-weight:500; }
+
+.rich-column-align { display:inline-flex; flex:none; align-items:center; gap:6px; padding-inline:6px 8px; margin-inline-end:3px; border-inline-end:1px solid var(--border); font-size:11px; color:var(--secondary); }
+.rich-column-align select { width:auto; min-height:26px; max-width:10em; padding:2px 4px; font:inherit; }
+
+.markdown-rich-document th[scope="row"] { text-align:start; }

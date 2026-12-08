@@ -14,10 +14,6 @@ function blockFor(nodes, command) {
   if (/^h[1-3]$/.test(command)) return nodes.heading.create({level:Number(command[1]),markup:'#'});
   if (command === 'quote') return nodes.blockquote.create(null,paragraph());
   if (command === 'code') return nodes.code_block.create({params:'',fence:'```'});
-  if (command === 'table') {
-    const row = type => nodes.table_row.create(null,[type.create(null,paragraph()), type.create(null,paragraph())]);
-    return nodes.table.create(null,[row(nodes.table_header), row(nodes.table_cell)]);
-  }
   if (command === 'math') return nodes.math_block.create();
   const list = command === 'ordered' ? nodes.ordered_list : nodes.bullet_list;
   return list.create(null,nodes.list_item.create({checked:command === 'task' ? false : null},paragraph()));
@@ -44,7 +40,7 @@ export function moveMarkdownBlock(state, dispatch, direction) {
 }
 
 let nextList = 0;
-export function blockCommandMenu(onImage) {
+export function blockCommandMenu(onImage, onTable) {
   let menu, matches=[], selected=0, last='', dismissed='', owner;
   const id = 'markdown-block-options-'+(++nextList);
   function close() {
@@ -62,11 +58,12 @@ export function blockCommandMenu(onImage) {
     const text=query(view);
     if (text===null) { close(); return false; }
     const {$from}=view.state.selection, end=$from.pos, start=end-text.length-1;
-    if (command==='image') {
-      if (!onImage) return false;
+    if (command==='image' || command==='table') {
+      const openDialog = command === 'image' ? onImage : onTable;
+      if (!openDialog) return false;
       const original=view.state.doc;
       dismissed=last;close();
-      onImage(()=>{
+      openDialog(()=>{
         if (view.isDestroyed || !view.state.doc.eq(original) || view.state.selection.head!==end) return false;
         view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc,start,end)));
         return true;
@@ -102,7 +99,7 @@ export function blockCommandMenu(onImage) {
     last=signature;
     const cursor=view.state.selection.$cursor;
     const whole=cursor.depth===1 && cursor.parentOffset===cursor.parent.content.size && cursor.parent.textContent==='/'+text;
-    matches=choices.filter(([key,label,extra]) => (whole || key==='inlineMath' || key==='image') && (key!=='image' || onImage) && (key+' '+label+' '+t(label)+' '+extra).toLowerCase().includes(text.toLowerCase()));
+    matches=choices.filter(([key,label,extra]) => (whole || key==='inlineMath' || key==='image') && (key!=='image' || onImage) && (key!=='table' || onTable) && (key+' '+label+' '+t(label)+' '+extra).toLowerCase().includes(text.toLowerCase()));
     if(!matches.length){ close(); return; }
     const doc=view.dom.ownerDocument;
     if(!menu){

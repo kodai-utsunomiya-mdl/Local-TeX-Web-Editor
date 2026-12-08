@@ -7,7 +7,7 @@ import { baseKeymap, chainCommands, toggleMark, setBlockType, wrapIn, lift, exit
 import { keymap } from 'prosemirror-keymap';
 import { inputRules, InputRule, wrappingInputRule, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules';
 import { wrapInList, splitListItemKeepMarks, sinkListItem, liftListItem } from 'prosemirror-schema-list';
-import { tableEditing, columnResizing, isInTable, goToNextCell, addRowBefore, addRowAfter, deleteRow,
+import { tableEditing, columnResizing, isInTable, selectedRect, goToNextCell, addRowBefore, addRowAfter, deleteRow,
   addColumnBefore, addColumnAfter, deleteColumn, deleteTable } from 'prosemirror-tables';
 import { ChangeSet, Text } from '@codemirror/state';
 import katex from 'katex';
@@ -569,7 +569,7 @@ export class MarkdownRichEditor {
     };
     return [
       rulesPlugin,
-      blockCommandMenu(this.options.onInsertImage),
+      blockCommandMenu(this.options.onInsertImage,this.options.onInsertTable),
       keymap({
         'Mod-b': () => this.command('bold'), 'Mod-i': () => this.command('italic'), 'Mod-Shift-x': () => this.command('strike'),
         'Mod-`': () => this.command('inlineCode'),
@@ -593,15 +593,30 @@ export class MarkdownRichEditor {
       keymap(baseKeymap),
       columnResizing({ defaultCellMinWidth:80, cellMinWidth:32, View:null }),
       tableEditing(),
-      new Plugin({ appendTransaction(transactions, _old, state) {
+      new Plugin({ appendTransaction(transactions, old, state) {
         if (!transactions.some(transaction => transaction.docChanged)) return null;
         const transaction = state.tr;
+        const previousTable = isInTable(old) ? selectedRect(old).table : null;
         state.doc.descendants((node, position) => {
           if (node.type !== nodes.table) return;
-          node.forEach((row, rowOffset, rowIndex) => row.forEach((cell, cellOffset) => {
-            const type = rowIndex === 0 ? nodes.table_header : nodes.table_cell;
-            if (cell.type !== type) transaction.setNodeMarkup(position + 2 + rowOffset + cellOffset, type, cell.attrs);
-          }));
+          if (position < old.doc.content.size && old.doc.nodeAt(position) === node) return false;
+          // Adding a row above the first row must carry the existing column formats forward.
+          const formatRow = previousTable && node.maybeChild(1) === previousTable.firstChild
+            && node.childCount === previousTable.childCount+1 ? previousTable.firstChild : node.firstChild;
+          const aligns=[];
+          formatRow.forEach(cell => { for(let n=0;n<cell.attrs.colspan;n++) aligns.push(cell.attrs.align); });
+          node.forEach((row, rowOffset, rowIndex) => {
+            let column=0;
+            row.forEach((cell, cellOffset) => {
+              const scope = rowIndex === 0 && node.attrs.hasHeader ? 'col' : column === 0 && node.attrs.hasHeaderColumn ? 'row' : null;
+              const type = scope ? nodes.table_header : nodes.table_cell;
+              const align=aligns[column] || null;
+              if (cell.type !== type || cell.attrs.scope !== scope || cell.attrs.align !== align) {
+                transaction.setNodeMarkup(position+2+rowOffset+cellOffset, type, {...cell.attrs,scope,align});
+              }
+              column+=cell.attrs.colspan;
+            });
+          });
           return false;
         });
         return transaction.docChanged ? transaction : null;
@@ -855,6 +870,16 @@ export class MarkdownRichEditor {
   createTableTools() {
     const wrapper = element(this.document, 'div', 'rich-table-tools');
     this.tableActions = labelled(element(this.document, 'div', 'rich-table-actions'), '表の行と列'); this.tableActions.setAttribute('role', 'toolbar');
+    const alignmentLabel = element(this.document,'label','rich-column-align');
+    const label = element(this.document,'span','',t('列の配置')); label.dataset.i18n='列の配置';
+    this.columnAlignment = element(this.document,'select');
+    for (const [value,key] of [['','標準'],['left','左揃え'],['center','中央揃え'],['right','右揃え'],['mixed','列ごとに異なる']]) {
+      const option = element(this.document,'option','',t(key)); option.dataset.i18n=key; option.value=value;
+      if (value === 'mixed') option.disabled = option.hidden = true;
+      this.columnAlignment.append(option);
+    }
+    this.columnAlignment.addEventListener('change',() => this.alignColumns(this.columnAlignment.value));
+    alignmentLabel.append(label,this.columnAlignment); this.tableActions.append(alignmentLabel);
     for (const [command, caption, label] of [
       ['addRowBefore', '↑＋', '上に行を追加'], ['addRowAfter', '↓＋', '下に行を追加'], ['deleteRow', '↔−', '行を削除'],
       ['addColumnBefore', '←＋', '左に列を追加'], ['addColumnAfter', '→＋', '右に列を追加'], ['deleteColumn', '↕−', '列を削除'],
@@ -870,9 +895,28 @@ export class MarkdownRichEditor {
     }
     wrapper.append(this.tableActions); return wrapper;
   }
+  alignColumns(value) {
+    const {state} = this.view;
+    if (this.readOnly || !isInTable(state) || !['','left','center','right'].includes(value)) return;
+    const {map,table,tableStart,left,right} = selectedRect(state);
+    const tr = state.tr;
+    for (const offset of map.cellsInRect({left,right,top:0,bottom:map.height})) {
+      const cell = table.nodeAt(offset);
+      if (cell.attrs.align !== (value || null)) tr.setNodeMarkup(tableStart+offset, null, {...cell.attrs,align:value || null});
+    }
+    if (tr.docChanged) this.view.dispatch(tr.setMeta('richUserEvent','input.format'));
+    this.focus();
+  }
   updateTableTools() {
     if (!this.view) return;
-    this.tableActions.hidden = !isInTable(this.view.state);
+    const state = this.view.state;
+    this.tableActions.hidden = !isInTable(state);
+    if (this.tableActions.hidden) return;
+    const {map,table,left,right} = selectedRect(state);
+    const first = table.nodeAt(map.map[left]).attrs.align || '';
+    const mixed = map.map.slice(left,right).some(offset => (table.nodeAt(offset).attrs.align || '') !== first);
+    this.columnAlignment.value = mixed ? 'mixed' : first;
+    this.columnAlignment.disabled = this.readOnly;
     for (const button of this.tableActions.querySelectorAll('button')) button.disabled = this.readOnly || (button.dataset.richCommand && !tableCommands[button.dataset.richCommand](this.view.state));
   }
   prepareLink(link, reference) {
