@@ -10,6 +10,20 @@ import (
 	"unsafe"
 )
 
+var syncRootInfo = syscall.NewLazyDLL("cldapi.dll").NewProc("CfGetSyncRootInfoByHandle")
+
+// Newly created files inside a sync root can become placeholders between two
+// inventory passes. Both forms refer to the same logical document.
+func inSyncRoot(h syscall.Handle) bool {
+	if syncRootInfo.Find() != nil {
+		return false
+	}
+	var id int64
+	var received uint32
+	result, _, _ := syncRootInfo.Call(uintptr(h), 0, uintptr(unsafe.Pointer(&id)), unsafe.Sizeof(id), uintptr(unsafe.Pointer(&received)))
+	return result == 0 && received >= 8
+}
+
 // Request attributes on the placeholder itself. Opening the data stream of a
 // cloud file to hash it would download it merely to show a deletion preview.
 func FileChangeStamp(path string, info os.FileInfo) (string, error) {
@@ -38,22 +52,20 @@ func FileChangeStamp(path string, info os.FileInfo) (string, error) {
 	if ok == 0 {
 		return "", &os.PathError{Op: "read file change time", Path: path, Err: callErr}
 	}
+	const recallAttributes = 0x1000 | 0x40000 | 0x400000
+	cloud := basic.Attributes&(syscall.FILE_ATTRIBUTE_REPARSE_POINT|recallAttributes) != 0 || inSyncRoot(h)
 	change := basic.Change
-	// A cloud provider changes attributes when pinning or hydrating a file.
-	// For these placeholders use its logical write time and length.
-	if basic.Attributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+	if cloud {
 		change = basic.Write
 	}
 	stamp := fmt.Sprintf("%x:%x:%x:%x:%x:%x", id.VolumeSerialNumber, id.FileIndexHigh, id.FileIndexLow, change, id.FileSizeHigh, id.FileSizeLow)
-	// Cloud pin/recall events may also advance the per-file USN.
-	const recallAttributes = 0x1000 | 0x40000 | 0x400000
-	if basic.Attributes&(syscall.FILE_ATTRIBUTE_REPARSE_POINT|recallAttributes) != 0 {
+	if cloud {
 		return stamp, nil
 	}
 	const readFileUSN = 0x000900eb
 	var record [1024]byte
 	var received uint32
-	if err := syscall.DeviceIoControl(h, readFileUSN, nil, 0, &record[0], uint32(len(record)), &received, nil); err == nil && received >= 32 && binary.LittleEndian.Uint16(record[4:6]) == 2 {
+	if err := syscall.DeviceIoControl(h, readFileUSN, nil, 0, &record[0], uint32(len(record)), &received, nil); err == nil && received >= 32 && binary.LittleEndian.Uint16(record[4:6]) == 2 && binary.LittleEndian.Uint64(record[24:32]) != 0 {
 		return fmt.Sprintf("%s:%x", stamp, binary.LittleEndian.Uint64(record[24:32])), nil
 	}
 	// Volumes without a change journal can timestamp successive writes identically.
