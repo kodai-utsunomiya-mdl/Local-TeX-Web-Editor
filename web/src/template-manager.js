@@ -48,13 +48,15 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   userDetails.append(translated('summary', '選んだテンプレートを編集する'));
   const editName = labelledInput('template-edit-name', 'テンプレートの名前', 'input', { maxlength: '80' });
   const editDescription = labelledInput('template-edit-description', '説明 (省略可)', 'textarea', { rows: '2', maxlength: '1000' });
+  const manuscriptLanguage = labelledInput('template-document-language','原稿の言語','select');
+  for (const [value,key] of [['','指定なし'],['en','英語向け'],['ja','日本語向け']]) manuscriptLanguage.input.append(translated('option',key,{value}));
   const update = translated('button', '名前と説明を保存', { type: 'button', class: 'button', id: 'template-update' });
   const remove = translated('button', 'テンプレートを削除', { type: 'button', class: 'button button-stop', id: 'template-delete' });
   const deleteNote = translated('p', 'もう一度押すと，選んだテンプレートの登録を削除します．', { class: 'field-help', hidden: '' });
   const editActions = element('div', { class: 'template-actions' }); editActions.append(update, remove);
   const cover=labelledInput('template-cover','見本の PDF または画像','input',{type:'file',accept:'application/pdf,image/png,image/jpeg,image/webp'});
   const currentPDF=translated('button','表示中の PDF を見本に使う',{type:'button',class:'button'});
-  userDetails.append(editName.group, editDescription.group, cover.group, currentPDF, editActions, deleteNote);
+  userDetails.append(editName.group,editDescription.group,manuscriptLanguage.group, cover.group, currentPDF, editActions, deleteNote);
   async function storeCover(id,image) {
     await api('/api/templates/preview?id='+encodeURIComponent(id),{method:'PUT',binary:true,body:image,projectRoot:null});
     const previous=snapshots.get(id);if(previous)URL.revokeObjectURL(previous);snapshots.delete(id);
@@ -128,7 +130,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   });
   const gallerySearch=labelledInput('template-search','テンプレートを検索','input',{type:'search'});
   const category = labelledInput('template-category', '種類', 'select');
-  for (const [value, label] of [['all','すべて'],['venues','会議・ジャーナル'],['general','一般の文書'],['user','自分のテンプレート']]) {
+  for (const [value, label] of [['all','すべて'],['venues','会議・ジャーナル'],['general','一般の文書'],['en','英語向け'],['ja','日本語向け'],['user','自分のテンプレート']]) {
     category.input.append(translated('option',label,{value}));
   }
   const filters = element('div',{class:'template-search-row'});
@@ -229,10 +231,11 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   const checkedPaths=new Set();
   const selectedPaths=()=>[...checkedPaths];
   gallerySearch.input.addEventListener('input',renderList);
+  const isVenueTemplate = item => item.id.startsWith('venue-') || item.id === 'builtin-prl';
   const galleryItems = () => templates.filter(item => {
-    const isVenue = item.id.startsWith('venue-') || item.id === 'builtin-prl';
+    const isVenue = isVenueTemplate(item);
     const kind = item.builtin ? (isVenue ? 'venues' : 'general') : 'user';
-    return (category.input.value === 'all' || category.input.value === kind)
+    return (category.input.value === 'all' || category.input.value === kind || category.input.value === item.documentLanguage)
       && matchesChoice(item.name + ' ' + item.description, gallerySearch.input.value);
   });
   function countFiles() {
@@ -244,7 +247,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     const item = entry();
     description.textContent = item ? `${item.description}\n${t('{count} ファイル', { count: item.fileCount })} · ${(item.bytes / 1024).toFixed(0)} KiB` : '';
     userDetails.hidden = !item || item.builtin;currentPDF.hidden=!getPreviewPDF();
-    editName.input.value = item?.name || ''; editDescription.input.value = item?.description || '';
+    manuscriptLanguage.input.value = item?.documentLanguage || ''; editName.input.value = item?.name || ''; editDescription.input.value = item?.description || '';
     deleteReady = false; deleteNote.hidden = true;
     for (const button of list.querySelectorAll('[data-template-id]')) {
       const active = button.dataset.templateId === selected;
@@ -268,7 +271,8 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
         sample.textContent=item.sourceSample;button.append(sample);
       }
       button.append(element('strong', {}, item.name));
-      if (!item.builtin) button.append(translated('span','自分のテンプレート',{class:'field-help'}));
+      if (!isVenueTemplate(item) && item.documentLanguage) button.append(translated('span',item.documentLanguage === 'ja' ? '日本語向け' : '英語向け',{class:'field-help'}));
+      else if (!item.builtin) button.append(translated('span','自分のテンプレート',{class:'field-help'}));
       button.onclick = () => { selected = item.id; renderSelection(); };
       list.append(button);
     }
@@ -367,7 +371,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   });
   update.onclick = () => ui.run(async () => {
     if (!entry() || entry().builtin) return;
-    await api('/api/templates', { method: 'PATCH', body: { id: selected, name: editName.input.value.trim(), description: editDescription.input.value }, timeout: 30000 });
+    await api('/api/templates', { method: 'PATCH', body: { id: selected, name: editName.input.value.trim(), description: editDescription.input.value, documentLanguage:manuscriptLanguage.input.value }, timeout: 30000 });
     await load(); userDetails.open = false;
   });
   remove.onclick = () => {

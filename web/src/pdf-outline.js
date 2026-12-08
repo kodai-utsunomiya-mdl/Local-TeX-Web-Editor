@@ -8,7 +8,26 @@ export class PDFOutline {
     this.panel = document.getElementById(prefix + '-outline');
     this.body = this.panel.querySelector('.pdf-outline-body');
     this.navigate = navigate;
+    this.root = this.panel.closest('#pdf-preview, #asset-preview');
+    this.home = document.createComment('outline toggle');
+    this.button.before(this.home);
+    this.full = false;
+    document.addEventListener('fullscreenchange',() => {
+      const full = !!this.root && document.fullscreenElement === this.root;
+      if (this.full === full) return;
+      this.full = full;
+      this.autoOpen = full;
+      if (full) {
+        this.wasOpen = !this.panel.hidden;
+        this.root.querySelector('.pdf-toolbar, .asset-toolbar').prepend(this.button);
+        void this.openBookmarks();
+      } else {
+        this.home.after(this.button);
+        this.setOpen(!!this.wasOpen && !!this.pdf,false);
+      }
+    });
     this.button.addEventListener('click', () => {
+      this.autoOpen = false;
       const menu = this.button.closest(':popover-open');
       menu?.hidePopover();
       this.setOpen(this.panel.hidden);
@@ -19,6 +38,7 @@ export class PDFOutline {
     });
   }
   close() {
+    this.autoOpen = false;
     this.setOpen(false);
     const button = this.button.getClientRects().length ? this.button : document.getElementById(this.button.id.split('-')[0] + '-more');
     button?.focus();
@@ -26,14 +46,22 @@ export class PDFOutline {
   setDocument(pdf) {
     if (this.pdf !== pdf) {
       this.pdf = pdf; this.items = null; this.body.replaceChildren(); this.setOpen(false);
+      if (pdf && this.autoOpen) void this.openBookmarks();
     }
     this.button.disabled = !pdf;
   }
-  setOpen(open) {
+  async openBookmarks() {
+    const pdf = this.pdf;
+    if (!pdf) return;
+    if (!this.items) await this.load(pdf);
+    else await this.items.catch(() => null);
+    if (this.pdf === pdf && this.full && this.autoOpen && this.body.querySelector('ul')) this.setOpen(true,false);
+  }
+  setOpen(open, focus = true) {
     this.panel.hidden = !open;
     this.button.setAttribute('aria-expanded', String(open));
     if (!open) return;
-    this.panel.querySelector('button').focus();
+    if (focus) this.panel.querySelector('button').focus();
     if (!this.items && this.pdf) this.load(this.pdf);
   }
   async load(pdf) {

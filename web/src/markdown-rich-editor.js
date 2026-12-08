@@ -679,14 +679,16 @@ export class MarkdownRichEditor {
     let result = false;
     if (name === 'blockUp' || name === 'blockDown') return moveMarkdownBlock(state,dispatch,name==='blockUp' ? -1 : 1);
     if (['bold', 'italic', 'strike', 'inlineCode'].includes(name)) result = toggleMark(marks[{ bold: 'strong', italic: 'em', strike: 'strike', inlineCode: 'code' }[name]])(state, dispatch);
-    else if (name === 'color') {
-      if (options.color && !/^#[0-9a-f]{6}$/i.test(options.color)) return false;
+    else if (name === 'color' || name === 'highlight') {
+      const validColor=name==='color' ? /^#[0-9a-f]{6}$/i : /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
+      if (options.color && !validColor.test(options.color)) return false;
       const { from, to, empty } = state.selection;
       const transaction = state.tr;
-      if (empty) transaction.removeStoredMark(marks.text_color);
-      else transaction.removeMark(from, to, marks.text_color);
+      const type=name === 'color' ? marks.text_color : marks.highlight;
+      if (empty) transaction.removeStoredMark(type);
+      else transaction.removeMark(from, to, type);
       if (options.color) {
-        const mark = marks.text_color.create({ color: options.color });
+        const mark = type.create({ color: options.color });
         if (empty) transaction.addStoredMark(mark);
         else transaction.addMark(from, to, mark);
       }
@@ -804,18 +806,21 @@ export class MarkdownRichEditor {
     for (const [command, caption, label] of [
       ['addRowBefore', '↑＋', '上に行を追加'], ['addRowAfter', '↓＋', '下に行を追加'], ['deleteRow', '↔−', '行を削除'],
       ['addColumnBefore', '←＋', '左に列を追加'], ['addColumnAfter', '→＋', '右に列を追加'], ['deleteColumn', '↕−', '列を削除'],
-      ['deleteTable', '×', '表を削除'],
+      ['deleteTable', '', '表を削除'],
     ]) {
       const button = labelled(element(this.document, 'button', 'rich-table-button', caption), label);
+      if (command === 'deleteTable') {
+        const svg=this.document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','16');svg.setAttribute('height','16');svg.setAttribute('aria-hidden','true');
+        const shape=this.document.createElementNS(svg.namespaceURI,'path');
+        shape.setAttribute('d','M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 10v8m4-8v8');
+        shape.setAttribute('fill','none');shape.setAttribute('stroke','currentColor');shape.setAttribute('stroke-width','1.6');shape.setAttribute('stroke-linecap','round');shape.setAttribute('stroke-linejoin','round');svg.append(shape);button.replaceChildren(svg);
+      }
       button.type = 'button'; button.title = t(label); button.dataset.i18nTitle = label; button.dataset.richCommand = command;
       button.addEventListener('mousedown', event => event.preventDefault()); button.addEventListener('click', () => this.command(command));
       this.tableActions.append(button);
     }
-    const after = labelled(element(this.document,'button','rich-table-button','↓ ¶'),'表の後に本文を書く');
-    after.type='button'; after.title=t('表の後に本文を書く'); after.dataset.i18nTitle='表の後に本文を書く';
-    after.addEventListener('mousedown',event=>event.preventDefault());
-    after.addEventListener('click',()=>leaveTable(this.view));
-    this.tableActions.append(after); wrapper.append(this.tableActions); return wrapper;
+    wrapper.append(this.tableActions); return wrapper;
   }
   updateTableTools() {
     if (!this.view) return;

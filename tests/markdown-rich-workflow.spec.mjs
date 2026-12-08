@@ -280,13 +280,19 @@ test('ビジュアル編集の書式をコピーし，編集画面とプレビ�
     el.dispatchEvent(new ClipboardEvent('copy', {bubbles:true,cancelable:true,clipboardData:data}));
     return data.getData('text/plain');
   })).toBe('**bold**');
-  await page.getByLabel('Text color', {exact:true}).selectOption('#cc5252');
+  await page.getByRole('button',{name:'Text color & highlight'}).click();
+  const palette=page.locator('.markdown-color-palette:popover-open');
+  await palette.locator('[data-markdown-paint="color"][data-value="#cc5252"]').click();
   await expect(rich(page).locator('[data-md-color="#cc5252"]')).toHaveText('bold');
+  await page.getByRole('button',{name:'Text color & highlight'}).click();
+  await palette.locator('[data-markdown-paint="highlight"][data-value="#f4cd4e77"]').click();
+  await expect(rich(page).locator('mark[data-md-highlight="#f4cd4e77"]')).toHaveText('bold');
   await page.locator('#editor-fullscreen').click();
   await mode(page).selectOption('source');
   await page.locator('#markdown-fullscreen').click();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('markdown-preview-panel');
   await expect(page.locator('#markdown-preview-container span[style*="color"]')).toContainText('bold');
+  await expect(page.locator('#markdown-preview-container mark')).toHaveText('bold');
   await page.locator('#markdown-fullscreen').click();
 });
 

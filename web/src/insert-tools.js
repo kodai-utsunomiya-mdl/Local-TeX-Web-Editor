@@ -90,7 +90,10 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
   const newRows = labelledInput('insert-table-rows', '行数', 'input', { type: 'number', min: '1', max: '500', value: '3' });
   const newColumns = labelledInput('insert-table-columns', '列数', 'input', { type: 'number', min: '1', max: '50', value: '3' });
   const newTable = translated('button', '新しい表を作る', { type: 'button', class: 'button', id: 'insert-table-new' });
-  const gridRow = element('div', { class: 'import-new-table' }); gridRow.append(newRows.group, newColumns.group, newTable);
+  const gridRow = element('div', { class: 'import-new-table' }); gridRow.append(newRows.group,newColumns.group);
+  const pasteTable = translated('button','貼り付けから作成',{type:'button',class:'button',id:'insert-table-paste'});
+  const modes = element('div',{class:'insert-table-modes',role:'group'});
+  modes.append(newTable,pasteTable);
   const format = labelledInput('insert-table-format', '挿入する形式', 'select');
   format.input.append(element('option', { value: 'tex' }, 'TeX'), element('option', { value: 'markdown' }, 'Markdown'));
   const delimiter = labelledInput('insert-table-delimiter', '区切り文字', 'select');
@@ -105,14 +108,18 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
   const tableInsert = translated('button', '表を挿入', { type: 'button', class: 'button button-primary', id: 'insert-table-confirm' });
   const tableCancel = translated('button', 'キャンセル', { type: 'button', class: 'button' });
   const tableRow = element('div', { class: 'import-columns' }); tableRow.append(format.group, delimiter.group);
-  tableDialog.body.append(gridRow, tableInput.group, tableHelp, tableRow, headerLabel, tableCount, translated('p', '見本のセルを直接編集できます．', { class: 'field-help' }), tablePreview, tableSource.group);
+  tableDialog.body.append(modes,gridRow, tableInput.group, tableHelp, tableRow, headerLabel, tableCount, translated('p', '見本のセルを直接編集できます．', { class: 'field-help' }), tablePreview, tableSource.group);
   tableDialog.footer.append(tableCancel, tableInsert);
   tableCancel.onclick = () => tableDialog.close();
-  let tableTimer = null, rows = [];
+  let tableTimer = null, rows = [], gridCells = [], mode = 'new';
   function updateTable() {
     clearTimeout(tableTimer); tableDialog.clearError(); tablePreview.replaceChildren(); rows = [];
     try {
-      rows = parseTable(tableInput.input.value, delimiter.input.value);
+      if (mode === 'new') {
+        const h=Number(newRows.input.value), w=Number(newColumns.input.value);
+        if (!Number.isInteger(h) || !Number.isInteger(w) || h<1 || h>500 || w<1 || w>50 || h*w>10000) throw new Error('table-too-large');
+        rows=Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>gridCells[r]?.[c] ?? (r===0 ? t('列 {number}',{number:c+1}) : '')));
+      } else rows = parseTable(tableInput.input.value, delimiter.input.value);
       tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked });
       tableInsert.disabled = !rows.length;
       tableCount.textContent = rows.length ? t('{rows} 行，{columns} 列', { rows: rows.length, columns: rows[0].length }) : '';
@@ -126,7 +133,8 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
           input.value = cell;
           input.addEventListener('input', () => {
             rows[index][column] = input.value;
-            tableInput.input.value = tableToTSV(rows); delimiter.input.value = 'tab';
+            if (mode === 'new') { (gridCells[index] ||= [])[column] = input.value; }
+            else {tableInput.input.value=tableToTSV(rows);delimiter.input.value='tab';}
             tableSource.input.value = tableInsertion(rows, { format: format.input.value, header: header.checked });
           });
           td.append(input); tr.append(td);
@@ -141,16 +149,17 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
     }
   }
   tableInput.input.addEventListener('input', () => { clearTimeout(tableTimer); tableTimer = setTimeout(updateTable, 180); });
-  newTable.onclick = () => {
-    const rowCount = Number(newRows.input.value), columnCount = Number(newColumns.input.value);
-    if (!Number.isInteger(rowCount) || !Number.isInteger(columnCount) || rowCount < 1 || rowCount > 500 || columnCount < 1 || columnCount > 50 || rowCount * columnCount > 10_000) {
-      tableDialog.showError(t('表が大きすぎます．500 行・50 列・合計 10000 セル以内にしてください．'));
-      return;
-    }
-    const created = Array.from({ length: rowCount }, (_, row) => Array.from({ length: columnCount }, (_, column) => row === 0 ? t('列 {number}', { number: column + 1 }) : ''));
-    tableInput.input.value = tableToTSV(created); delimiter.input.value = 'tab'; header.checked = true; updateTable();
-    tablePreview.querySelector('textarea')?.focus();
-  };
+  function setMode(next) {
+    mode=next;
+    const creating=mode==='new';
+    newTable.setAttribute('aria-pressed',String(creating));pasteTable.setAttribute('aria-pressed',String(!creating));
+    gridRow.hidden=!creating;tableInput.group.hidden=tableHelp.hidden=delimiter.group.hidden=creating;
+    updateTable();
+    (creating ? newRows.input : tableInput.input).focus();
+  }
+  newTable.onclick=()=>setMode('new');
+  pasteTable.onclick=()=>setMode('paste');
+  for (const field of [newRows.input,newColumns.input]) field.addEventListener('input',updateTable);
   for (const field of [format.input, delimiter.input, header]) field.addEventListener('change', updateTable);
   tableInsert.onclick = () => tableDialog.run(async () => {
     updateTable();
@@ -185,7 +194,7 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
     tableDocument = currentDocument();
     if (!tableDocument) return;
     tableDialog.open(); tableInput.input.value = text; format.input.value = isMarkdown(tableDocument.path) ? 'markdown' : 'tex'; delimiter.input.value = 'auto'; header.checked = true;
-    updateTable(); tableInput.input.focus();
+    gridCells=[];newRows.input.value='3';newColumns.input.value='3';setMode(text?'paste':'new');
   }
   function handleFiles(event, files) {
     const available = [...(files || [])].filter(imageFile);

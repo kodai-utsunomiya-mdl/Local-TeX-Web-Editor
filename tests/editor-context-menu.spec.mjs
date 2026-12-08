@@ -59,7 +59,8 @@ test('TeX の選択範囲へ表を挿入し，キーボードと標準のメニ�
   await page.screenshot({ path: testInfo.outputPath('tex-insert-context-menu.png') });
   await menu(page).getByRole('menuitem', { name: 'Insert a table', exact: true }).click();
   const table = page.locator('#insert-table-dialog'); await expect(table).toBeVisible();
-  await page.locator('#insert-table-input').fill('A\tB\n1\t2');
+  await page.locator('#insert-table-paste').click();
+    await page.locator('#insert-table-input').fill('A\tB\n1\t2');
   await expect(page.locator('#insert-table-source')).toHaveValue(/\\begin\{tabular\}/);
   await page.locator('#insert-table-confirm').click(); await expect(table).not.toBeVisible();
   await expect.poll(() => sourceText(page)).toContain('\\begin{tabular}');

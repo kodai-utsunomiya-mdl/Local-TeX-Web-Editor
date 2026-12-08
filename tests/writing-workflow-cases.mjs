@@ -384,6 +384,7 @@ export function registerWritingWorkflowTests({ test, openProject, openEditor, se
     await page.locator('#insert-table-dialog').getByRole('button', { name: 'キャンセル', exact: true }).click();
     await expect(editor).toBeFocused();
     await toolbar.getByRole('button', { name: '表を挿入', exact: true }).click();
+    await page.locator('#insert-table-paste').click();
     await page.locator('#insert-table-input').fill('Name\tValue\nA&B\t2');
     await expect(page.locator('#insert-table-source')).toHaveValue(/\| Name \| Value \|/);
     await page.locator('#insert-table-confirm').click();
@@ -413,11 +414,11 @@ export function registerWritingWorkflowTests({ test, openProject, openEditor, se
     expect(notes).toContain('| A&amp;B | 2 |');
     expect(notes).toContain('[Next page](next-page.md)');
     await tool(page, 'project-templates');
-    await expect(page.locator('#template-list .template-card')).toHaveCount(20);
+    await expect(page.locator('#template-list .template-card')).toHaveCount(24);
     await page.locator('#template-capture-tab').click();
     await page.locator('#template-capture-name').fill('My writing template');
     await page.locator('#template-save-current').click();
-    await expect(page.locator('#template-list .template-card')).toHaveCount(21);
+    await expect(page.locator('#template-list .template-card')).toHaveCount(25);
     await expect(page.locator('#template-list [aria-selected="true"]')).toContainText('My writing template');
     await page.locator('#template-parent').fill(session.temp);
     await page.locator('#template-project-name').fill('created-from-template');

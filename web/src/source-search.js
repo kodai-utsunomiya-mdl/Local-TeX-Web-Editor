@@ -1,6 +1,6 @@
 import { t, onLanguageChange } from './i18n.js';
 import { Prec } from '@codemirror/state';
-import { keymap, runScopeHandlers } from '@codemirror/view';
+import { EditorView, keymap, runScopeHandlers } from '@codemirror/view';
 import { shortcutModifier } from './platform-keys.js';
 import {
   search, SearchQuery, getSearchQuery, setSearchQuery, openSearchPanel,
@@ -68,7 +68,7 @@ class SourceSearchPanel {
       field.spellcheck = false;
       field.setAttribute('autocapitalize', 'off');
       field.setAttribute('autocomplete', 'off');
-      field.addEventListener('input', () => this.commit());
+      field.addEventListener('input', () => { if (name === 'search') this.revealMatch = true; this.commit(); });
       return field;
     };
     const button = (name, label, command, title = label) => {
@@ -111,7 +111,8 @@ class SourceSearchPanel {
     this.replaceAllButton = button('replace-all', t("すべて置換"), replaceAll);
     const second = element('div', 'source-search-row source-replace-row');
     second.append(this.replaceField, this.replaceButton, this.replaceAllButton);
-    this.dom.append(first, options, second);
+    this.results = element('div','source-search-matches');
+    this.dom.append(first, options, second,this.results);
     this.setQuery(this.query);
     this.refreshMatches();
     this.unsubscribeLanguage = onLanguageChange(() => this.refreshLanguage());
@@ -172,6 +173,24 @@ class SourceSearchPanel {
         this.matches.push({ from: cursor.value.from, to: cursor.value.to });
       }
     }
+    this.results.replaceChildren();
+    const doc=this.view.state.doc, anchor=this.view.state.selection.main.from;
+    for (const match of this.matches.slice(0,12)) {
+      const line=doc.lineAt(match.from), start=Math.max(line.from,match.from-30);
+      const result=element('button','source-search-match');
+      result.type='button';
+      const hit=element('mark','',doc.sliceString(match.from,Math.min(match.to,match.from+72),' '));
+      result.append(element('span','source-search-line',String(line.number)),doc.sliceString(start,match.from),hit,
+        doc.sliceString(match.to,Math.min(doc.length,match.to+45), ' ').trimEnd());
+      result.addEventListener('mousedown',event=>event.preventDefault());
+      result.addEventListener('click',()=>{this.view.dispatch({selection:{anchor:match.from,head:match.to},scrollIntoView:true});this.searchField.focus();});
+      this.results.append(result);
+    }
+    if (this.revealMatch && this.matches.length && document.activeElement === this.searchField) {
+      const match=this.matches.find(item=>item.to>=anchor) || this.matches[0];
+      this.view.dispatch({effects:EditorView.scrollIntoView(match.from,{y:'nearest'})});
+    }
+    this.revealMatch=false;
     this.updateControls();
   }
 

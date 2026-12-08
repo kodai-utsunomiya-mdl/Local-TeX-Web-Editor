@@ -57,3 +57,4 @@
 .markdown-sized-table { max-width: 100%; overflow-x: auto; }
 .markdown-body .markdown-sized-table table { display: table; max-width: none; table-layout: fixed; }
 .markdown-sized-table :is(td, th) { overflow-wrap: anywhere; }
+.markdown-body mark[style] { color:inherit; border-radius:2px; }

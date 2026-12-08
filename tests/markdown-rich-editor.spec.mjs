@@ -92,6 +92,22 @@ async function openEditor(page, text) {
 }
 async function checkErrors(page) { expect(await page.evaluate(() => richErrors)).toEqual([]); }
 
+test('本文の末尾の表からクリックまたはキー操作で次の段落を書ける',async({page})=>{
+  const text='| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+  await openEditor(page,text);
+  const rich=page.locator('.markdown-rich-document');
+  const table=rich.locator('table').first();
+  await expect(table).toBeVisible();
+  const bounds=await table.boundingBox();
+  await page.mouse.click(bounds.x+20,bounds.y+bounds.height+14);
+  await page.keyboard.insertText('After the table');
+  await expect(rich.locator(':scope > p').last()).toHaveText('After the table');
+  await page.evaluate(value=>openRich(value),text);
+  await rich.locator('td').last().click();
+  await page.keyboard.press(process.platform==='darwin'?'Meta+Enter':'Control+Enter');await page.keyboard.insertText('Next paragraph');
+  await expect(rich.locator(':scope > p').last()).toHaveText('Next paragraph');
+});
+
 test('wheel，ピンチ，Safari のジェスチャーで文字を拡大し，本文と選択範囲と Undo を続ける', async ({ page }) => {
   const original = Array.from({ length: 70 }, (_, index) => `Paragraph ${index + 1}: text for the visual editor.\n\n`).join('');
   await openEditor(page, original);

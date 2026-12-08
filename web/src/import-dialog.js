@@ -1,4 +1,5 @@
 import { t, translateElements } from './i18n.js';
+import { startActivity } from './pending-work.js';
 
 export function element(tag, attributes = {}, text = '') {
   const node = document.createElement(tag);
@@ -56,6 +57,7 @@ export function createImportDialog(id, title) {
     open() { this.clearError(); translateElements(dialog); if (!dialog.open) dialog.showModal(); },
     async run(task) {
       if (busy) return;
+      const finish = startActivity('処理が完了するのを待っています…',-1);
       busy = true;
       this.clearError();
       dialog.setAttribute('aria-busy', 'true');
@@ -64,6 +66,7 @@ export function createImportDialog(id, title) {
       try { return await task(); }
       catch (err) { this.showError(err); return undefined; }
       finally {
+        finish();
         busy = false; dialog.removeAttribute('aria-busy');
         for (const button of buttons) if (button.isConnected) button.disabled = false;
       }

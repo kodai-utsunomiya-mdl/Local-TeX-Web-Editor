@@ -15,3 +15,8 @@
 [data-theme="dark"] .editor-host .source-search button[name="close"] { background: transparent; }
 [data-theme="dark"] .editor-host .source-search button[name="close"]:hover { color: var(--text); background: var(--hover); }
 @media (max-width: 600px) { .source-search-help { margin-left: 0; } .source-search-options { gap: 8px 9px; } }
+.source-search-matches:not(:empty) { display:grid; gap:2px; max-height:6.4rem; overflow:auto; margin-top:8px; }
+.source-search-match { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:start; border:0; border-radius:3px; background:transparent; color:var(--text); padding:4px 6px; cursor:pointer; }
+.source-search-match:hover,.source-search-match:focus-visible { background:var(--accent-soft); }
+.source-search-line { display:inline-block; min-width:3ch; margin-right:8px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.source-search-match mark { background:var(--accent-soft); color:var(--accent); }

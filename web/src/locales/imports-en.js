@@ -1,4 +1,6 @@
 export const importsEnglish = {
+  '貼り付けから作成':'Paste a table',
+  '英語向け':'English-language','日本語向け':'Japanese-language','原稿の言語':'Document language','指定なし':'Unspecified',
   'このフォルダーを開く':'Open this folder',
   'ソースの見本':'Source preview',
   '会議・ジャーナル':'Conferences and journals','一般の文書':'General documents',

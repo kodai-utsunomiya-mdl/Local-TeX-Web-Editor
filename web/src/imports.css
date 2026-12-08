@@ -58,3 +58,5 @@
 @media(max-width:520px) { .template-tabs {gap:2px 10px;} .template-tabs button {font-size:12px;} }
 .template-existing:not([hidden]) { display:flex; gap:8px 16px; align-items:center; flex-wrap:wrap; margin-block:12px; }
 .template-existing code { overflow-wrap:anywhere; }
+.insert-table-modes { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+.insert-table-modes [aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }

@@ -1,4 +1,19 @@
 import { t, onLanguageChange } from './i18n.js';
+import {fullscreenReadingPosition} from './pdf-fullscreen-position.js';
+
+export function pdfFileCaption(toolbar) {
+  const row=document.createElement('div'), label=document.createElement('span'), file=document.createElement('strong'), parent=document.createElement('span');
+  row.className='pdf-file-caption';row.hidden=true;row.append(label,file,parent);toolbar?.after(row);
+  return (path='',source=false,companion='') => {
+    row.hidden=!path;
+    if (source) label.dataset.i18n='原稿'; else delete label.dataset.i18n;
+    label.textContent=source ? t('原稿') : 'PDF';
+    const parts=path.replaceAll('\\','/').split('/');
+    file.textContent=parts.pop();
+    parent.textContent=companion ? t('同じフォルダーの同名原稿: {name}',{name:companion.split('/').at(-1)}) : parts.join('/');
+    row.title=companion ? path+'\n'+companion : path;
+  };
+}
 
 const explanation = '画面上の PDF を暗い配色で表示します．図や写真の色も変わります．保存する PDF は元の配色です．';
 
@@ -48,12 +63,13 @@ export class PDFDarkMode {
 }
 
 export class PDFFullscreen {
-  constructor(button, onError, labelKey = 'PDF を全画面で表示') {
+  constructor(button, onError, labelKey = 'PDF を全画面で表示', reading) {
     this.button = button;
     if (!button) return;
     this.root = document.getElementById(button.getAttribute('aria-controls'));
     this.supported = !!this.root?.requestFullscreen && document.fullscreenEnabled;
     if (!this.supported) return;
+    const beforeToggle=reading && fullscreenReadingPosition(this.root,button,reading.viewer,reading.outline);
 
     const update = () => {
       const active = document.fullscreenElement === this.root;
@@ -67,12 +83,14 @@ export class PDFFullscreen {
       if (event.key !== 'Escape' || event.defaultPrevented || document.fullscreenElement !== this.root) return;
       if (this.root.querySelector(':popover-open, dialog[open]')) return;
       event.preventDefault();
+      beforeToggle?.();
       document.exitFullscreen().catch(error => onError?.(error));
     });
     onLanguageChange(update);
     update();
     button.addEventListener('click', async () => {
       try {
+        beforeToggle?.();
         const menu = button.closest('[popover]');
         if (menu?.matches(':popover-open')) menu.hidePopover();
         if (document.fullscreenElement === this.root) await document.exitFullscreen();
@@ -149,6 +167,7 @@ export class PDFToolbar {
     const compact = width < this.compactWidth;
     this.toolbar.dataset.pdfCompact = String(compact);
     this.toolbar.dataset.pdfNarrow = String(width < 400);
+    this.toolbar.dataset.pdfTiny = String(width < 300);
     this.button.hidden = !compact && !this.panelMarker;
     if (this.panelMarker) {
       if (compact) {

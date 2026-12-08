@@ -68,6 +68,7 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
   const results = element('div', 'project-search-results'); results.dataset.testid = 'project-search-results';
   dialog.append(heading, form, status, results); document.body.append(dialog);
   let files = [], selected = new Set(), controller = null, sequence = 0, replacing = false, lastOptions = '';
+  let timer;
 
   function translate() {
     title.textContent = tr('プロジェクト全体を検索・置換', 'Search and replace across the project');
@@ -92,8 +93,14 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     selectAll.disabled = replacing || !files.length;
     translate();
   }
-  function invalidate() { replace.disabled = true; if (files.length) status.textContent = tr('条件が変わりました。検索し直すと置換できます。', 'The search options changed. Search again before replacing.'); }
+  function invalidate(event) {
+    clearTimeout(timer);++sequence;controller?.abort();controller=null;
+    lastOptions='';files=[];selected.clear();render();cancel.hidden=true;
+    search.disabled=replacing;status.textContent='';status.classList.remove('form-error');
+    if (dialog.open && query.value && !replacing && !event?.isComposing) timer=setTimeout(runSearch,240);
+  }
   for (const input of [query, replacement, matchCase.input, regexp.input, word.input]) input.addEventListener('input', invalidate);
+  for (const input of [query,replacement]) input.addEventListener('compositionend',invalidate);
   function render() {
     results.replaceChildren();
     for (const file of files) {
@@ -115,7 +122,9 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     updateSelection();
   }
   async function runSearch(event) {
-    event?.preventDefault(); controller?.abort(); const request = ++sequence; controller = new AbortController();
+    event?.preventDefault();clearTimeout(timer);
+    if (!query.value || replacing || !dialog.open) return;
+    controller?.abort(); const request = ++sequence; controller = new AbortController();
     files = []; selected.clear(); render(); status.classList.remove('form-error'); status.textContent = tr('検索しています…', 'Searching…'); cancel.hidden = false; search.disabled = true;
     const parameters = JSON.parse(optionsValue()); lastOptions = optionsValue();
     try {
@@ -140,22 +149,26 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     try {
       const changes = replacementChanges(files, selected);
       if (!changes.length) { status.textContent = tr('変更する内容はありません。', 'The selected replacements make no changes.'); return; }
-      replacing = true; close.disabled = true; search.disabled = true; updateSelection();
+      replacing = true; close.disabled = true; search.disabled = true;
+      for (const input of [query,replacement,matchCase.input,regexp.input,word.input]) input.disabled=true;
+      updateSelection();
       const result = await replaceDocuments(changes);
       files = []; selected.clear(); render(); status.classList.remove('form-error');
       status.textContent = tr(`${result?.documents?.length ?? changes.length} ファイルを保存しました。`, `Saved ${result?.documents?.length ?? changes.length} files.`);
     } catch (error) { files = []; selected.clear(); render(); showError(error); }
-    finally { replacing = false; close.disabled = false; search.disabled = false; updateSelection(); }
+    finally { replacing = false; close.disabled = false; search.disabled = false;
+      for (const input of [query,replacement,matchCase.input,regexp.input,word.input]) input.disabled=false;
+      updateSelection(); }
   });
-  cancel.addEventListener('click', () => { ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; status.textContent = tr('検索を中止しました。', 'Search cancelled.'); });
+  cancel.addEventListener('click', () => { clearTimeout(timer); ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; status.textContent = tr('検索を中止しました。', 'Search cancelled.'); });
   close.addEventListener('click', () => { if (!replacing) dialog.close(); });
   dialog.addEventListener('cancel', event => { if (replacing) event.preventDefault(); });
-  dialog.addEventListener('close', () => { ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; });
+  dialog.addEventListener('close', () => { clearTimeout(timer); ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; });
   const unsubscribe = onLanguageChange(() => { translate(); if (dialog.open) render(); });
   translate();
   return {
-    open(initialQuery) { if (initialQuery !== undefined) { query.value = String(initialQuery).slice(0, 4096); if (optionsValue() !== lastOptions) invalidate(); } updateSelection(); if (!dialog.open) dialog.showModal(); query.focus(); },
+    open(initialQuery) { if (initialQuery !== undefined) query.value = String(initialQuery).slice(0,4096); if (!dialog.open) dialog.showModal(); invalidate(); query.focus(); },
     close() { if (!replacing) dialog.close(); },
-    destroy() { controller?.abort(); unsubscribe(); dialog.remove(); },
+    destroy() { clearTimeout(timer); ++sequence; controller?.abort(); unsubscribe(); dialog.remove(); },
   };
 }

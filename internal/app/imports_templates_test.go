@@ -94,10 +94,10 @@ func TestBuiltinTemplateCreatesANewFolderAndLeavesTheCurrentProjectOpen(t *testi
 	var result struct {
 		Templates []projectTemplate `json:"templates"`
 	}
-	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || len(result.Templates) != 20 {
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &result) != nil || len(result.Templates) != 24 {
 		t.Fatalf("template list: %d %s", response.Code, response.Body.String())
 	}
-	if result.Templates[0].Name != "Japanese document" {
+	if result.Templates[0].ID != "builtin-article" || result.Templates[0].DocumentLanguage != "en" {
 		t.Fatalf("English template name: %q", result.Templates[0].Name)
 	}
 	response = apiRequest(a, http.MethodPost, "/api/templates/create-project", map[string]string{"id": "builtin-japanese", "parent": parent, "name": "日本語の原稿"}, nil)

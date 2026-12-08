@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { EditorState } from 'prosemirror-state';
 import { markdownSchema, MarkdownSource, parseMarkdown, serializeMarkdown } from '../web/src/markdown-rich-document.js';
 
+test('highlight and text color survive Markdown serialization independently',()=>{
+  const sample='<span style="color:#297cc3"><mark style="background-color:#f4cd4e77">both</mark></span>';
+  const doc=parseMarkdown(sample), reopened=parseMarkdown(serializeMarkdown(doc));
+  assert.ok(doc.eq(reopened));
+  assert.deepEqual(reopened.firstChild.firstChild.marks.map(mark=>mark.type.name).sort(),['highlight','text_color']);
+});
+
 function replaceText(doc, before, after, occurrence = 0) {
   let position;
   doc.descendants((node, offset) => {

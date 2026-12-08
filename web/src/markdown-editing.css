@@ -30,3 +30,13 @@
 
 #editor-pane:fullscreen .markdown-editing { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
 #editor-pane:fullscreen .markdown-edit-group { flex: 0 0 auto; flex-wrap: nowrap; }
+.markdown-editing .markdown-color-control { flex:none; width:max-content; min-width:max-content; white-space:nowrap; padding-inline:9px; }
+.markdown-color-palette { position:fixed; inset:auto; margin:0; padding:14px; box-sizing:border-box; width:min(22rem,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--text); box-shadow:0 6px 24px #0003; }
+.markdown-color-palette fieldset { border:0; padding:0; margin:0; min-width:0; }
+.markdown-color-palette fieldset + fieldset { margin-top:14px; }
+.markdown-color-palette legend { font-weight:600; font-size:12px; margin-bottom:6px; }
+.markdown-color-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.markdown-color-grid button { display:flex; align-items:center; gap:6px; min-width:0; padding:6px 8px; border:1px solid transparent; background:transparent; border-radius:4px; color:inherit; text-align:start; font-size:12px; cursor:pointer; }
+.markdown-color-grid .markdown-color-clear { grid-column:1/-1; }
+.markdown-color-grid button:hover,.markdown-color-grid button:focus-visible { background:var(--accent-soft); border-color:var(--border); }
+.markdown-swatch { height:13px; width:13px; flex:none; border:1px solid var(--border); border-radius:3px; }

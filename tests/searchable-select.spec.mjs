@@ -26,5 +26,14 @@ test('search and selection are spaced and aligned; short lists have no empty row
     expect(b.y-a.y-a.height).toBeGreaterThanOrEqual(8);
     expect(Math.abs(a.width-b.width)).toBeLessThanOrEqual(1);
   }
-  await search.fill('chapter19');await search.press('Enter');await expect(select).toHaveValue('chapter19.tex');
+  await search.fill('chapter1');
+  await expect(page.getByRole('listbox').getByRole('option',{name:'chapter19.tex'})).toBeVisible();
+  await expect(select).toHaveValue('main.tex');
+  await page.getByRole('listbox').getByRole('option',{name:'chapter19.tex'}).click();
+  await expect(select).toHaveValue('chapter19.tex');
+  await search.fill('absent');await expect(page.getByRole('listbox').getByRole('status')).toBeVisible();
+  await search.fill('chapter3');
+  await search.dispatchEvent('keydown',{key:'Enter',isComposing:true});
+  await expect(select).toHaveValue('chapter19.tex');
+  await search.press('ArrowDown');await search.press('Enter');await expect(select).toHaveValue('chapter3.tex');
 });

@@ -3,7 +3,7 @@ import { loadPDFRuntime } from './pdf-loader.js';
 import { PDFSearch } from './pdf-search.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
-import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
+import { pdfFileCaption, PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
 import { PDFOutline } from './pdf-outline.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
@@ -42,7 +42,7 @@ export class PDFViewer {
     this.highlightTimer = null;
     this.elements = Object.fromEntries(['scroll', 'stage', 'empty', 'loading', 'prev', 'next', 'page', 'pages', 'zoom', 'zoom-in', 'zoom-out', 'dark-mode'].map(name => [name, document.getElementById(`pdf-${name}`)]));
     this.outline = new PDFOutline('pdf', dest => this.linkService.goToDestination(dest));
-    this.fullscreen = new PDFFullscreen(document.getElementById('pdf-fullscreen'), onError);
+    this.fullscreen = new PDFFullscreen(document.getElementById('pdf-fullscreen'), onError, undefined, {viewer:()=>this.pageViewer,outline:()=>this.outline});
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.unsubscribeLanguage = onLanguageChange(() => {
       this.elements.empty.querySelector('h3').textContent = t(this.emptyError ? 'PDF を表示できませんでした' : 'PDF をここに表示します');
@@ -50,10 +50,10 @@ export class PDFViewer {
     });
     this.search = new PDFSearch({ pane: document.getElementById('pdf-preview') || document.getElementById('pdf-pane'), toolbar: document.querySelector('.pdf-toolbar'), scroll: this.elements.scroll });
     const toolbar = document.querySelector('.pdf-toolbar');
-    this.toolbar = new PDFToolbar({ toolbar, panel: document.getElementById('pdf-view-controls'), button: document.getElementById('pdf-more'), menu: document.getElementById('pdf-menu'), compactWidth: 640,
-      alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in'], document.getElementById('download-pdf')],
-      moveWhenNarrow: [{ element: document.getElementById('pdf-fullscreen'), below: 700, destination: document.getElementById('pdf-menu') },
-        { element: toolbar?.querySelector('.preview-choice'), below: 500 },
+    this.fileCaption = pdfFileCaption(toolbar);
+    this.toolbar = new PDFToolbar({ toolbar, panel: document.getElementById('pdf-view-controls'), button: document.getElementById('pdf-more'), menu: document.getElementById('pdf-menu'), compactWidth: 700,
+      alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in'], document.getElementById('pdf-fullscreen'), document.getElementById('download-pdf')],
+      moveWhenNarrow: [{ element: toolbar?.querySelector('.preview-choice'), below: 500 },
         { element: this.elements.prev, below: 420 }, { element: this.elements.next, below: 420 }] });
     this.elements.prev.addEventListener('click', () => this.goToPage(this.pageNumber - 1));
     this.elements.next.addEventListener('click', () => this.goToPage(this.pageNumber + 1));
@@ -272,6 +272,7 @@ export class PDFViewer {
       this.initialPosition = null;
       this.document = nextDocument;
       this.documentMain = main;
+      this.fileCaption(main,true);
       this.buildId = buildId;
       this.elements.stage.dataset.buildId = buildId;
       this.ready = false;
@@ -490,6 +491,7 @@ export class PDFViewer {
     this.loadingTask = null; this.document = null;
     this.buildId = ''; this.requestedBuildId = ''; this.lastRequest = null;
     this.documentMain = ''; this.positions.clear();
+    this.fileCaption('');
     this.ready = false; this.hasRendered = false; this.initialPosition = null; this.pendingPosition = null; this.pageInitialisation = null; this.lastLocation = null; this.currentCanvas = null;
     delete this.elements.stage.dataset.buildId;
     this.clearHighlight();

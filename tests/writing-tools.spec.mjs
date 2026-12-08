@@ -149,8 +149,9 @@ test('表の行数と列数を指定し，見本のセルを編集して Markdow
   await page.evaluate(() => window.setWritingDocument({ content: '# Notes\n\n', anchor: 9, head: 9 }));
   await page.locator('#markdown-tools').getByRole('button', { name: '表を挿入', exact: true }).click();
   await page.locator('#insert-table-rows').fill('3');
+  await expect(page.locator('#insert-table-preview textarea')).toHaveCount(9);
+  await expect(page.locator('#insert-table-input')).toBeHidden();
   await page.locator('#insert-table-columns').fill('4');
-  await page.locator('#insert-table-new').click();
   await expect(page.locator('#insert-table-preview textarea')).toHaveCount(12);
   await page.getByRole('textbox', { name: '1 行 1 列', exact: true }).fill('Name');
   await page.getByRole('textbox', { name: '2 行 1 列', exact: true }).fill('a|b');

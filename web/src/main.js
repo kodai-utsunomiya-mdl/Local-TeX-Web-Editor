@@ -1,4 +1,5 @@
 import {loadFeature} from './feature-loader.js';
+import {startActivity,withActivity,requestActivity,pendingConnection} from './pending-work.js';
 import { t, getLanguage, setLanguage } from './i18n.js';
 import { EditorState, Compartment, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import { EditorView, keymap, Decoration, scrollPastEnd } from '@codemirror/view';
@@ -268,6 +269,7 @@ class APIError extends Error {
 }
 
 function setConnected(connected) {
+  pendingConnection(connected);
   const restored = connected && !state.connected;
   state.connected = connected;
   if (restored) sessionStore.retryInterruptedWrites();
@@ -300,6 +302,8 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   const cancel = () => controller.abort(signal.reason);
   if (signal?.aborted) cancel(); else signal?.addEventListener('abort', cancel, { once: true });
   const timer = timeout ? setTimeout(() => controller.abort(), timeout) : null;
+  const activity = requestActivity(path,method);
+  const finish = activity ? startActivity(activity,1) : null;
   try {
     const response = await fetch(path, { method, headers, body: body === undefined ? undefined : binary || multipart ? body : JSON.stringify(body), cache: 'no-store', signal: controller.signal, keepalive });
     if (response.ok && responseType === 'blob') {
@@ -320,7 +324,7 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   } catch (error) {
     if (signal?.aborted || state.resetDetected) throw new DOMException(t("操作を取り消しました．"), 'AbortError');
     if (error instanceof APIError) {
-      if (error.status === 401 || error.status === 403) setConnected(false);
+      if (error.status === 401) setConnected(false);
       throw error;
     }
     if (error.name === 'AbortError') {
@@ -328,15 +332,15 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
     }
     setConnected(false);
     throw new APIError(t("PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．"));
-  } finally { if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
+  } finally { finish?.(); if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
 
 function showError(error, action = null) {
   if (state.closed || state.resetDetected || error?.name === 'AbortError') return;
-  state.connectionError = !state.connected && (Boolean(state.meta) || error instanceof APIError && error.status === 0);
+  state.connectionError = !state.connected && error instanceof APIError && (error.status === 0 || error.status === 401);
   const message = error?.message || String(error);
   $('error-text').textContent = message;
-  const disconnected = !state.connected && !state.closed && (state.meta || error instanceof APIError && (error.status === 0 || error.status === 401));
+  const disconnected = !state.closed && state.connectionError;
   // The Reconnect button dispatches this native link from the user's click.
   $('launch-editor').hidden = true;
   $('launch-editor').href = launchScheme + (token && error.status !== 401 ? '://connect' : '://open');
@@ -1037,6 +1041,9 @@ function selectDocument(doc, { pane = state.activePane, focus = true, activate =
 }
 
 async function openFile(path, { pane = state.activePane, focus = true } = {}) {
+  return withActivity('ファイルを開いています…',() => openFileInPane(path,pane,focus));
+}
+async function openFileInPane(path, pane, focus) {
   if (state.operation || state.closed) return;
   const sequence = ++state.openSequence;
   const generation = state.projectGeneration;
@@ -1921,6 +1928,18 @@ function updateTools(meta) {
 }
 
 let mainDocumentFilter;
+const savedSettingsFields = ['language-setting','autosave-setting','tex-completion-setting','completion-on-type-setting','editor-font-size','main-file','compile-mode','tex-bin'];
+let settingsInitialValues = new Map();
+function settingsValues() {
+  const controls = [...savedSettingsFields.map($), ...$('settings-form').querySelectorAll('[data-pdf-link-preview]')];
+  return new Map(controls.map(control => [control,control.type === 'checkbox' ? control.checked : control.value]));
+}
+function updateSettingsNotice() {
+  const dirty = [...settingsValues()].some(([control,value]) => settingsInitialValues.get(control) !== value);
+  const notice = $('settings-save-status');
+  notice.dataset.dirty = String(dirty);
+  notice.textContent = t(dirty ? '未保存の変更があります。' : '編集・コンパイル設定の変更は保存してください。');
+}
 async function showSettings() {
   if (state.operation || state.closed) return;
   if (isRunning()) { showError(new Error(t("コンパイルが終了してから設定を変更してください．"))); return; }
@@ -1947,7 +1966,8 @@ async function showSettings() {
   $('main-field').hidden = !project; $('mode-field').hidden = !project;
   $('shortcut-settings').hidden = state.meta?.platform !== 'windows' || state.meta?.shortcutsSupported === false;
   $('store-installation-note').hidden = !state.meta?.packageIdentity;
-  $('settings-error').hidden = true; $('settings-dialog').showModal();
+  settingsInitialValues=settingsValues(); updateSettingsNotice();
+  $('settings-error').hidden = true; $('settings-dialog').showModal(); $('settings-form').querySelector('.settings-scroll').scrollTop=0;
   void startupSettings.refresh();
   void applicationUpdates?.refresh({ reportError: true });
   try {
@@ -1955,7 +1975,11 @@ async function showSettings() {
     if (generation !== state.projectGeneration || toolsGeneration !== state.toolsGeneration) return;
     if (meta.project?.root !== state.meta?.project?.root) { handleExternalProjectChange(); return; }
     updateTools(meta);
-    if ($('settings-dialog').open && $('tex-bin').value === previousTexBin) $('tex-bin').value = state.meta.texBin;
+    if ($('settings-dialog').open && $('tex-bin').value === previousTexBin) {
+      $('tex-bin').value = state.meta.texBin;
+      settingsInitialValues.set($('tex-bin'),$('tex-bin').value);
+      updateSettingsNotice();
+    }
   } catch (error) {
     if ($('settings-dialog').open) { $('settings-error').textContent = error.message || String(error); $('settings-error').hidden = false; }
   }
@@ -3741,6 +3765,10 @@ const viewer = new PDFViewer({
   onDarkModeChange: changePDFDarkMode,
 });
 const assetPreview = new AssetPreview({ token, onNavigate: action => navigate(action), onDarkModeChange: changePDFDarkMode, previewEnabled: kind => state.preferences.pdfLinkPreviews[kind] !== false, getCitations: () => state.completionItems.citations,
+  getCompanionSource: path => {
+    const source=path.replace(/\.pdf$/i,'.tex');
+    return state.meta?.project?.files?.find(file=>file.path===source || (state.meta.platform==='windows' && file.path.toLowerCase()===source.toLowerCase()))?.path;
+  },
   onError: error => { const action = updatedApplicationAction(); if (action) showError(error, action); },
 });
 
@@ -3760,7 +3788,7 @@ function openOnDemand(create) {
   return async (...args) => {
     const generation=state.projectGeneration;
     loading ||= create().catch(error => { loading = null; throw error; });
-    const dialog = await loading;
+      const dialog = await withActivity('編集機能を読み込んでいます…',() => loading);
     if (!state.closed && !state.resetDetected && generation === state.projectGeneration) return dialog.open(...args);
   };
 }
@@ -4182,6 +4210,8 @@ onClick('log-toggle', () => setLogVisible($('log-panel').hidden)); onClick('clos
 onClick('new-file', () => showNewFile());
 $('import-files').addEventListener('click', () => fileImporter.open());
 $('project-form').addEventListener('submit', event => { runTask(() => openProject(event)); event.preventDefault(); });
+$('settings-form').addEventListener('input',updateSettingsNotice);
+$('settings-form').addEventListener('change',updateSettingsNotice);
 $('settings-form').addEventListener('submit', event => { runTask(() => saveSettings(event)); event.preventDefault(); });
 $('new-file-form').addEventListener('submit', event => { runTask(() => createFile(event)); event.preventDefault(); });
 $('file-filter').addEventListener('input', () => { renderTree(); renderOutline(); });
@@ -4277,6 +4307,7 @@ async function initialState() {
 }
 
 async function initialise() {
+  const finish = startActivity('編集画面を準備しています…');
   setOperation('initialising');
   try {
     const sequence = ++state.statusRequestSequence;
@@ -4290,7 +4321,7 @@ async function initialise() {
     registerConnectionPage();
     try { sessionStorage.removeItem('local-tex-editor-boot-retry'); } catch { /* Optional. */ }
   } catch (error) { showError(error); }
-  finally { setOperation(''); runTask(openInitialFile); applicationUpdates?.start(); }
+  finally { finish(); setOperation(''); runTask(openInitialFile); applicationUpdates?.start(); }
 }
 browserSession.start();
 initialise();

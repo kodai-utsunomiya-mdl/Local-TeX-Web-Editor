@@ -14,6 +14,13 @@ test('the catalog previews publisher templates and keeps file selections across 
   await page.locator('#writing-menu > summary').click();
   await page.locator('#project-templates').click();
   const gallery = page.locator('#template-search');
+  const category=page.locator('#template-category');
+  const cards=page.locator('#template-list .template-card');
+  await expect(cards.first()).toHaveAttribute('data-template-id','builtin-article');
+  await expect(cards.nth(1)).toHaveAttribute('data-template-id','builtin-japanese');
+  await category.selectOption('ja');await expect(cards).toHaveCount(5);
+  await category.selectOption('en');await expect(cards).toHaveCount(19);
+  await expect(page.locator('[data-template-id="builtin-thesis-en"] img')).toHaveCount(1);
   await gallery.fill('ICML');
   const card = page.locator('#template-list [data-template-id="venue-icml2027"]');
   await expect(card).toBeVisible();

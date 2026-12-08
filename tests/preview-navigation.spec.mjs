@@ -156,9 +156,10 @@ for (const kind of ['pdf', 'asset']) {
         document.body.classList.add('preview-mode');
         document.getElementById(kind === 'pdf' ? 'pdf-pane' : 'asset-preview').style.width = `${width}px`;
       }, { kind, width });
-      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 640 : 530)));
+      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 700 : 530)));
       if (kind === 'pdf') {
-        await expect(page.locator('#pdf-menu #pdf-fullscreen')).toHaveCount(width < 700 ? 1 : 0);
+        await expect(page.locator('#pdf-menu #pdf-fullscreen')).toHaveCount(0);
+        await expect(page.locator('#pdf-fullscreen')).toBeVisible();
         await expect(page.getByTestId('pdf-more')).toBeVisible();
         await expect(toolbar.locator('[data-navigation-back]')).toBeVisible();
         await expect(toolbar.locator('[data-navigation-forward]')).toBeVisible();
@@ -173,7 +174,7 @@ for (const kind of ['pdf', 'asset']) {
         return { height: area.height, overflow: element.scrollWidth > element.clientWidth + 1, outside };
       });
       expect(layout.height).toBeLessThanOrEqual(40);
-      expect(layout.overflow).toBe(false); expect(layout.outside).toEqual([]);
+      expect(layout.overflow, kind + " pane at " + width + " px: " + layout.outside.join(", ")).toBe(false); expect(layout.outside,kind + " pane at " + width + " px").toEqual([]);
       const zoomIn = page.locator(`#${kind}-zoom-in`), zoomOut = page.locator(`#${kind}-zoom-out`);
       await expect(zoomIn).toBeVisible(); await expect(zoomOut).toBeVisible();
       if (kind === 'pdf') await expect(page.locator('#download-pdf')).toBeVisible();

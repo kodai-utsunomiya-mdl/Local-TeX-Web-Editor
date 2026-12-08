@@ -89,3 +89,4 @@
 .rich-table-size-grip:is(:hover,:focus-visible) { background: var(--accent-soft); color: var(--accent); }
 
 .markdown-rich-document .tableWrapper:has(> .rich-table-size-track[data-fixed="true"]) { width: fit-content; }
+.markdown-rich-editor mark[data-md-highlight] { color:inherit; border-radius:2px; }

@@ -30,16 +30,17 @@ const (
 )
 
 type projectTemplate struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Main         string `json:"main"`
-	Mode         string `json:"mode"`
-	Preview      string `json:"preview,omitempty"`
-	SourceSample string `json:"sourceSample,omitempty"`
-	Builtin      bool   `json:"builtin"`
-	FileCount    int    `json:"fileCount"`
-	Bytes        int    `json:"bytes"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Description      string `json:"description"`
+	Main             string `json:"main"`
+	Mode             string `json:"mode"`
+	Preview          string `json:"preview,omitempty"`
+	DocumentLanguage string `json:"documentLanguage,omitempty"`
+	SourceSample     string `json:"sourceSample,omitempty"`
+	Builtin          bool   `json:"builtin"`
+	FileCount        int    `json:"fileCount"`
+	Bytes            int    `json:"bytes"`
 }
 
 type templateContents struct {
@@ -77,6 +78,11 @@ var bundledSources = sync.OnceValue(func() map[string]map[string]string {
 func builtinTemplates(language string) []templateContents {
 	entry := func(id, name, englishName, description, englishDescription, main string, files map[string]string) templateContents {
 		result := templateContents{projectTemplate: projectTemplate{ID: id, Name: name, Description: messages.Text("ja", description), Main: main, Mode: defaultCompileMode, Builtin: true}, Files: map[string][]byte{}}
+		result.DocumentLanguage = "en"
+		switch id {
+		case "builtin-japanese", "builtin-thesis", "builtin-lab", "builtin-exercise", "builtin-minutes":
+			result.DocumentLanguage = "ja"
+		}
 		if language == "en" {
 			result.Name, result.Description = englishName, englishDescription
 		}
@@ -89,28 +95,32 @@ func builtinTemplates(language string) []templateContents {
 	}
 	sets := bundledSources()
 	return []templateContents{
+		entry("builtin-article", "英語の文書", "English article", "pdfLaTeX を使う article の文書です．", "An article document compiled with pdfLaTeX.", "main.tex", map[string]string{
+			"main.tex": "\\documentclass[11pt]{article}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\title{Article title}\n\\author{Author}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\\begin{abstract}\nWrite the abstract here.\n\\end{abstract}\n\n\\section{Introduction}\nStart writing here.\n\n\\end{document}\n",
+		}),
 		entry("builtin-japanese", "日本語の文書", "Japanese document", "LuaLaTeX と ltjsarticle を使う短い文書です．TeX Live の日本語用パッケージが必要です．", "A short LuaLaTeX document using ltjsarticle. Install the Japanese language packages in TeX Live.", "main.tex", map[string]string{
 			"latexmkrc": "$pdf_mode = 4; # LuaLaTeX\n",
 			"main.tex":  "\\documentclass[a4paper,11pt]{ltjsarticle}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\title{文書の題名}\n\\author{著者}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\\section{はじめに}\nここから本文を書き始めます．\n\n\\end{document}\n",
 		}),
-		entry("builtin-article", "英語の文書", "English article", "pdfLaTeX を使う article の文書です．", "An article document compiled with pdfLaTeX.", "main.tex", map[string]string{
-			"main.tex": "\\documentclass[11pt]{article}\n\\usepackage[T1]{fontenc}\n\\usepackage{graphicx}\n\\usepackage{amsmath}\n\\title{Article title}\n\\author{Author}\n\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\\begin{abstract}\nWrite the abstract here.\n\\end{abstract}\n\n\\section{Introduction}\nStart writing here.\n\n\\end{document}\n",
-		}),
+		entry("builtin-conference", "2 段組の会議論文", "Two-column conference paper", "要旨、方法、結果、参考文献を 2 段組で配置した汎用の論文です。", "A two-column article with an abstract, methods, results and a BibTeX database.", "main.tex", sets["conference"]),
+		entry("builtin-thesis-en", "学位論文", "Thesis", "表紙、要旨、目次、章を含む report 文書です。", "A report with a title page, abstract, contents and separate chapters.", "main.tex", sets["thesis-en"]),
+		entry("builtin-thesis", "日本語の学位論文", "Japanese thesis", "表紙、要旨、目次、章別の原稿と謝辞を含む LuaLaTeX 文書です。", "A Japanese LuaLaTeX thesis with a title page, abstract, contents and separate chapter sources.", "main.tex", sets["thesis"]),
 		entry("builtin-slides", "Beamer のスライド", "Beamer slides", "pdfLaTeX で作る英語のスライドです．TeX Live の beamer が必要です．", "English slides compiled with pdfLaTeX. The beamer package is required.", "main.tex", map[string]string{
 			"main.tex": "\\documentclass{beamer}\n\\usepackage[T1]{fontenc}\n\\title{Presentation title}\n\\author{Author}\n\\date{\\today}\n\n\\begin{document}\n\\begin{frame}\n\\titlepage\n\\end{frame}\n\n\\begin{frame}{First slide}\n\\begin{itemize}\n\\item Start writing here.\n\\end{itemize}\n\\end{frame}\n\\end{document}\n",
 		}),
+		entry("builtin-poster", "研究ポスター", "Research poster", "図と研究結果を横向きの A3 用紙に 3 段で配置します。", "A landscape A3 poster with three columns for the research question, chart and findings.", "main.tex", sets["poster"]),
+		entry("builtin-lab-en", "実験レポート", "Laboratory report", "測定手順、測定値の表、考察を含みます。", "Methods, a measurement table and discussion.", "main.tex", sets["lab-en"]),
+		entry("builtin-lab", "実験レポート", "Laboratory report (Japanese)", "目的・装置・手順・結果・考察を、測定表とともにまとめます。", "A Japanese report with a measurement table and sections for methods, results and discussion.", "main.tex", sets["lab"]),
+		entry("builtin-exercise-en", "演習プリント", "Exercise sheet", "問題、記名欄、解答スペースを設けた配布資料です。", "A problem sheet with space for calculations and explanations.", "main.tex", sets["exercise-en"]),
+		entry("builtin-exercise", "演習プリント", "Exercise sheet (Japanese)", "問題、記名欄、解答スペースが付いた A4 の配布資料です。", "An A4 Japanese handout with questions, a name field and space for written answers.", "main.tex", sets["exercise"]),
+		entry("builtin-cv", "英文 CV", "Academic CV", "学歴、職歴、業績、教育活動を 1 ページからまとめられます。", "A CV with sections for education, experience, publications and teaching.", "main.tex", sets["cv"]),
+		entry("builtin-letter", "英文レター", "Formal letter", "宛先、本文、署名、同封物を記載する書簡です。", "A letter with a recipient address, signature and enclosures.", "main.tex", sets["letter"]),
 		entry("builtin-markdown", "Markdown のメモ", "Markdown notes", "見出し、チェック項目、表を含むメモです。", "Notes with headings, a checklist, and a table.", "", map[string]string{
 			"notes.md": "# Notes\n\n## Tasks\n\n- [ ] First task\n- [ ] Second task\n\n## Notes\n\nWrite here.\n\n| Item | Details |\n| --- | --- |\n| Example | Details |\n",
 		}),
-		entry("builtin-conference", "2 段組の会議論文", "Two-column conference paper", "要旨、方法、結果、参考文献を 2 段組で配置した汎用の論文です。", "A two-column article with an abstract, methods, results and a BibTeX database.", "main.tex", sets["conference"]),
-		entry("builtin-thesis", "日本語の学位論文", "Japanese thesis", "表紙、要旨、目次、章別の原稿と謝辞を含む LuaLaTeX 文書です。", "A Japanese LuaLaTeX thesis with a title page, abstract, contents and separate chapter sources.", "main.tex", sets["thesis"]),
-		entry("builtin-lab", "実験レポート", "Laboratory report (Japanese)", "目的・装置・手順・結果・考察を、測定表とともにまとめます。", "A Japanese report with a measurement table and sections for methods, results and discussion.", "main.tex", sets["lab"]),
-		entry("builtin-exercise", "演習プリント", "Exercise sheet (Japanese)", "問題、記名欄、解答スペースが付いた A4 の配布資料です。", "An A4 Japanese handout with questions, a name field and space for written answers.", "main.tex", sets["exercise"]),
-		entry("builtin-poster", "研究ポスター", "Research poster", "図と研究結果を横向きの A3 用紙に 3 段で配置します。", "A landscape A3 poster with three columns for the research question, chart and findings.", "main.tex", sets["poster"]),
-		entry("builtin-letter", "英文レター", "Formal letter", "宛先、本文、署名、同封物を記載する書簡です。", "A letter with a recipient address, signature and enclosures.", "main.tex", sets["letter"]),
-		entry("builtin-cv", "英文 CV", "Academic CV", "学歴、職歴、業績、教育活動を 1 ページからまとめられます。", "A CV with sections for education, experience, publications and teaching.", "main.tex", sets["cv"]),
-		entry("builtin-prl", "Physical Review Letters", "Physical Review Letters", "APS の REVTeX 4.2 を使うレター原稿です。", "A Physical Review Letters starter using the APS REVTeX 4.2 class.", "main.tex", sets["prl"]),
+		entry("builtin-minutes-en", "議事録", "Meeting minutes", "議題、決定事項と次の作業を Markdown でまとめます。", "A Markdown agenda, record of decisions and action items.", "", sets["minutes-en"]),
 		entry("builtin-minutes", "会議の記録", "Meeting minutes (Japanese)", "議題、決定事項、担当者、次回までの作業を Markdown で記録します。", "A Japanese Markdown note with an agenda, decision table and follow-up tasks.", "", sets["minutes"]),
+		entry("builtin-prl", "Physical Review Letters", "Physical Review Letters", "APS の REVTeX 4.2 を使うレター原稿です。", "A Physical Review Letters starter using the APS REVTeX 4.2 class.", "main.tex", sets["prl"]),
 	}
 }
 
@@ -417,10 +427,11 @@ func (a *App) templatesHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		ID          string   `json:"id"`
-		Name        string   `json:"name"`
-		Description string   `json:"description"`
-		Paths       []string `json:"paths"`
+		DocumentLanguage *string  `json:"documentLanguage"`
+		ID               string   `json:"id"`
+		Name             string   `json:"name"`
+		Description      string   `json:"description"`
+		Paths            []string `json:"paths"`
 	}
 	if r.Method != http.MethodGet {
 		if err := readJSON(w, r, &input); err != nil {
@@ -503,6 +514,15 @@ func (a *App) templatesHandler(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 	}
 	if err == nil {
+		if input.DocumentLanguage != nil {
+			switch *input.DocumentLanguage {
+			case "", "en", "ja":
+				item.DocumentLanguage = *input.DocumentLanguage
+			default:
+				writeError(w, fail(400, "原稿の言語を選んでください。"))
+				return
+			}
+		}
 		item.Name, item.Description = name, strings.TrimSpace(input.Description)
 		err = a.saveTemplateLocked(item, r.Method == http.MethodPatch)
 	}

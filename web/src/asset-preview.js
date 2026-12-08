@@ -2,7 +2,7 @@ import { t, getLanguage, onLanguageChange } from './i18n.js';
 import { loadPDFRuntime } from './pdf-loader.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
-import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
+import { pdfFileCaption, PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
 import { PDFOutline } from './pdf-outline.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
@@ -12,19 +12,22 @@ const bytes = value => value < 1024 ? `${value} B` : value < 1024 ** 2 ? `${(val
 // The selected image or PDF has its own view. Source documents stay in the
 // editor's state map, and decoded assets are released when their tab is left.
 export class AssetPreview {
-  constructor({ token, onNavigate, darkMode = false, onDarkModeChange, previewEnabled, getCitations, onError }) {
+  constructor({ token, onNavigate, darkMode = false, onDarkModeChange, previewEnabled, getCitations, getCompanionSource, onError }) {
     this.token = token;
     this.onNavigate = onNavigate;
     this.onError = onError;
     this.getCitations = getCitations;
     this.previewEnabled = previewEnabled;
     this.root = document.getElementById('asset-preview');
+    this.fileCaption = pdfFileCaption(this.root.querySelector('.asset-toolbar'));
+    this.getCompanionSource = getCompanionSource;
     this.elements = Object.fromEntries(['info', 'page-controls', 'prev', 'next', 'page', 'pages', 'zoom-out', 'zoom-in', 'zoom', 'reload', 'scroll', 'image-stage', 'image', 'pdf-stage', 'message', 'dark-mode'].map(id => [id, document.getElementById(`asset-${id}`)]));
     this.outline = new PDFOutline('asset', dest => this.linkService.goToDestination(dest));
-    this.fullscreen = new PDFFullscreen(document.getElementById('asset-fullscreen'), onError);
+    this.fullscreen = new PDFFullscreen(document.getElementById('asset-fullscreen'), onError, undefined, {viewer:()=>this.pdfViewer,outline:()=>this.outline});
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.toolbar = new PDFToolbar({ toolbar: this.root.querySelector('.asset-toolbar'), panel: document.getElementById('asset-view-controls'), button: document.getElementById('asset-more'), compactWidth: 530, label: 'プレビューの操作',
-      alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in']] });
+      alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in'], document.getElementById('asset-fullscreen')],
+      moveWhenNarrow: [{element:this.elements.prev,below:340},{element:this.elements.next,below:340}] });
     this.file = null; this.projectRoot = ''; this.generation = 0;
     this.controller = null; this.objectURL = null; this.loadingTask = null; this.document = null;
     this.loadCompletion = Promise.resolve(false); this.cancelLoadWait = null; this.pdfInitialisation = null;
@@ -154,6 +157,7 @@ export class AssetPreview {
 
   async loadFile(file, projectRoot, generation, cancelled) {
     this.file = file; this.projectRoot = projectRoot;
+    this.fileCaption(file.kind === 'pdf' ? file.path : '',false,file.kind === 'pdf' ? this.getCompanionSource?.(file.path) : '');
     this.root.hidden = false; this.root.dataset.path = file.path; this.root.dataset.kind = file.kind; this.root.dataset.state = 'loading';
     this.zoomSetting = file.preview?.zoom || 'page-fit'; this.scale = 1;
     this.elements.scroll.scrollTo(0, 0);

@@ -42,7 +42,7 @@ func (v venueTemplate) metadata(language string) projectTemplate {
 		description = v.EN + ". Downloaded from the publisher on first use."
 	}
 	return projectTemplate{ID: v.ID, Name: v.Name, Description: description, Main: v.Main,
-		Mode: defaultCompileMode, Builtin: true, FileCount: len(v.Files), Bytes: v.Bytes}
+		Mode: defaultCompileMode, Builtin: true, DocumentLanguage: "en", FileCount: len(v.Files), Bytes: v.Bytes}
 }
 
 func (a *App) loadProjectTemplate(ctx context.Context, id string) (templateContents, error) {

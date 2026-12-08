@@ -81,13 +81,44 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     formattingButton('bold', '太字', 'B', () => run('bold', { placeholder: t('文字') }), 'markdown-edit-bold'),
     formattingButton('italic', '斜体', 'I', () => run('italic', { placeholder: t('文字') }), 'markdown-edit-italic'),
     formattingButton('strike', '取消線', 'S', () => run('strike', { placeholder: t('文字') }), 'markdown-edit-strike'));
-  const colors = element('select', { class: 'markdown-heading-select', 'aria-label': t('文字の色'), 'data-i18n-aria-label': '文字の色' });
-  for (const [value, label] of [['choose','文字の色'],['','標準の文字色'],['#cc5252','赤'],['#297cc3','青'],['#398352','緑'],['#9465b8','紫']]) {
-    colors.append(translated('option', label, { value }));
+  const colors = translated('button','文字色・マーカー',{type:'button',class:'button button-small markdown-color-control'});
+  const palette = element('div',{popover:'auto',class:'markdown-color-palette',id:container.id+'-color-palette'});
+  colors.setAttribute('popovertarget',palette.id);
+  colors.setAttribute('aria-expanded','false');
+  const swatches = [
+    ['赤','#cc5252','#ec605d66'],['オレンジ','#bd692b','#f5984766'],['黄','#a4821b','#f4cd4e77'],
+    ['緑','#398352','#67b87966'],['青緑','#278b88','#54b8ae66'],['青','#297cc3','#509fe866'],
+    ['紫','#9465b8','#ad87d766'],['ピンク','#b95782','#e982af66'],['グレー','#808890','#a1a9b166'],
+  ];
+  for (const [command,label,reset,index] of [['color','文字の色','標準の文字色',1],['highlight','マーカー','マーカーなし',2]]) {
+    const group=element('fieldset',{}), grid=element('div',{class:'markdown-color-grid'});
+    group.append(translated('legend',label),grid);
+    for (const [name,value] of [[reset,''],...swatches.map(s=>[s[0],s[index]])]) {
+      const option=element('button',{type:'button','data-markdown-paint':command,'data-value':value});
+      if (value) {
+        const sample=element('span',{class:'markdown-swatch','aria-hidden':'true'});
+        sample.style.backgroundColor=value;
+        option.append(sample);
+      } else option.classList.add('markdown-color-clear');
+      option.append(translated('span',name));
+      option.addEventListener('mousedown',event=>event.preventDefault());
+      option.addEventListener('click',()=>{palette.hidePopover();run(command,{color:value});});
+      grid.append(option);
+    }
+    palette.append(group);
   }
-  colors.options[0].disabled = true;
-  colors.addEventListener('change', () => { run('color', { color: colors.value }); colors.value = 'choose'; });
-  formatting.append(colors);
+  function positionPalette() {
+    if (!palette.matches(':popover-open')) return;
+    const rect=colors.getBoundingClientRect(), width=palette.offsetWidth, height=palette.offsetHeight;
+    palette.style.left=Math.max(6,Math.min(rect.left,innerWidth-width-6))+'px';
+    const y=rect.bottom+6+height<=innerHeight ? rect.bottom+6 : rect.top-height-6;
+    palette.style.top=Math.max(6,Math.min(y,innerHeight-height-6))+'px';
+  }
+  palette.addEventListener('toggle',event=>{
+    colors.setAttribute('aria-expanded',String(event.newState==='open'));
+    if(event.newState==='open')positionPalette();
+  });
+  formatting.append(colors,palette);
   const blocks = element('div', { class: 'markdown-edit-group' });
   const moveUp = button('段落を上へ移動 (Alt + Shift + ↑)', '↑', () => run('blockUp'));
   const moveDown = button('段落を下へ移動 (Alt + Shift + ↓)', '↓', () => run('blockDown'));
@@ -236,6 +267,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     container.hidden = !document || !isMarkdown(document.path);
     const rich = getRichEditor();
     colors.hidden = moveUp.hidden = moveDown.hidden = !rich;
+    if ((!rich || container.hidden) && palette.matches(':popover-open')) palette.hidePopover();
     const currentState = rich?.view.state || null;
     if (currentState !== lastFormattingState) {
       lastFormattingState = currentState;
