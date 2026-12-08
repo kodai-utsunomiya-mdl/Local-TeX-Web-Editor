@@ -166,18 +166,30 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
     }
     if ((result.citation || result.text) && current()) return result;
   }else if(kind==='figure'||kind==='table') {
-    const caption=findCaption(await rowsOnPage(pdf,page),y,kind,height);
-    if(caption){result.heading=caption.text;maxHeight=245;
-      if(kind==='figure'){start=Math.max(0,Math.min(y-12,caption.first-80));end=caption.last+8;}
-      else {start=Math.min(y-8,caption.first-14);end=caption.last+175;}
+    const rows = await rowsOnPage(pdf,page);
+    const caption = findCaption(rows,y,kind,height);
+    const [{floatBounds}, {pdfjs}] = await Promise.all([import('./pdf-float-preview.js'),import('./pdf-runtime.js')]);
+    if (!current()) return null;
+    const cache = cacheFor(pdf);
+    cache.floatRegions ||= new Map();
+    let region = cache.floatRegions.get(name);
+    if (!region) {
+      region = await floatBounds(page,caption,kind,rows,pdfjs).catch(() => ({top:0,bottom:height}));
+      if (!current()) return null;
+      cache.floatRegions.set(name,region);
+      if (cache.floatRegions.size > 16) cache.floatRegions.delete(cache.floatRegions.keys().next().value);
     }
+    result.kind = kind;
+    start = region.top; end = region.bottom;
+    width = Math.max(120, Math.min(860, window.innerWidth-48));
+    maxHeight = Math.max(90, Math.min(720,window.innerHeight*.76-50));
   }else if(/^(?:(?:sub)*section|chapter|part|appendix)$/.test(kind)){
     result.heading=(await outlineTitles(pdf)).get(name);
   }
   if(!current())return null;
   result.canvas=await crop(page,start,end,width,current,onRender,maxHeight);
   if(!current())return null;
-  if(height-y<80 && number<pdf.numPages){
+  if(!result.kind && height-y<80 && number<pdf.numPages){
     const next=await pdf.getPage(number+1);if(!current())return null;
     result.continuation=await crop(next,0,190,width,current,onRender);
   }

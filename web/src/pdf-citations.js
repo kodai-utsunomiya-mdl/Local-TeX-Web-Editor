@@ -199,6 +199,7 @@ export class PDFCitationTitles {
     this.createTooltip();
     this.activeLink = link;
     this.displayMode = 'citation';
+    this.tooltip.classList.remove('float-preview');
     // The custom tooltip is also available on keyboard focus. Temporarily
     // remove the native title to avoid displaying two popups on pointer hover.
     link.removeAttribute('title');
@@ -241,6 +242,7 @@ export class PDFCitationTitles {
         const result = await destinationPreview(pdf,citationDestinationFromHref(link.getAttribute('href')),Math.max(120,Math.min(540,this.window.innerWidth-54)),current,task=>{this.renderTask=task;});
         if (!result || !current()) return;
         this.createTooltip(); this.tooltip.replaceChildren();
+        this.tooltip.classList.toggle('float-preview', Boolean(result.kind));
         const label=this.document.createElement('strong'); label.textContent=(getLanguage()==='ja'?'参照先':'Reference')+' · PDF p. '+result.number;
         if (result.citation) this.appendCitation(result.citation);
         else this.tooltip.append(label);

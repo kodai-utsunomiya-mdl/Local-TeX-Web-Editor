@@ -259,7 +259,7 @@ test('削除の完了処理を待ってからダイアログを閉じ，操作�
     endpoint: `/api/project/delete?path=${encodeURIComponent(currentPath)}`, method: 'DELETE', projectRoot: null, timeout: 120000,
     body: { path: currentPath, revision: 'first', confirmation: 'current project' },
   }]);
-  expect(await page.evaluate(() => notices)).toEqual(['プロジェクト「current project」を削除しました．']);
+  expect(await page.evaluate(() => notices)).toEqual(['プロジェクト「current project」を削除しました。']);
 });
 
 test('確認後に内容が変わると一覧を更新し，名前とチェックをもう一度求める', async ({ page }) => {

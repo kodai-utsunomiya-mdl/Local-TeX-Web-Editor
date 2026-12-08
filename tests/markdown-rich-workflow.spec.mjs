@@ -343,3 +343,22 @@ test('起動直後に一度切断しても手動の再読み込みなしで原�
   await expect(page.locator('#editor .cm-content')).toBeVisible();
   expect(attempts).toBeGreaterThan(1);
 });
+
+test('空の段落から見出しを挿入し，段落の移動を元に戻せる', async ({page,session}) => {
+  const file=await openMarkdown(page,session,'# Notes\n\nFirst paragraph.\n\nSecond paragraph.\n');
+  const editor=rich(page);
+  await editor.getByText('Second paragraph.',{exact:true}).click();
+  await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await page.keyboard.insertText('/h2');
+  await expect(page.getByRole('listbox',{name:'Insert a block'})).toBeVisible();
+  await page.keyboard.press('Enter'); await page.keyboard.insertText('Results');
+  await expect(editor.locator('h2')).toHaveText('Results');
+  await page.keyboard.press('Alt+Shift+ArrowUp');
+  await expect(editor.locator('h2 + p')).toHaveText('Second paragraph.');
+  await page.keyboard.press(modifier+'+z'); await expect(editor.locator('p + h2')).toHaveText('Results');
+  await page.keyboard.press(modifier+'+s'); await expect.poll(()=>readFile(file,'utf8')).toContain('Second paragraph.\n\n## Results');
+  await editor.locator('h2').click(); await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await page.keyboard.insertText('/table');
+  await page.getByRole('option',{name:'Table',exact:true}).click();
+  await expect(editor.locator('table tr')).toHaveCount(2);
+});

@@ -76,3 +76,7 @@
   .rich-table-actions { gap: 1px; }
   .rich-table-button { min-width: 27px; padding-inline: 5px; }
 }
+
+.markdown-block-menu { position: fixed; z-index: 1100; width: min(15rem, calc(100vw - 16px)); max-height: min(17rem, 42vh); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--popup-border); border-radius: 6px; background: var(--popup-surface); color: var(--popup-text); box-shadow: 0 4px 16px #0003; }
+.markdown-block-menu button { display: block; width: 100%; border: 0; border-radius: 3px; background: transparent; color: inherit; text-align: start; padding: .35rem .6rem; font: inherit; cursor: pointer; }
+.markdown-block-menu button:is(:hover,[aria-selected="true"]) { background: var(--popup-accent-soft); }

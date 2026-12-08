@@ -1,4 +1,7 @@
 export const markdownRichEnglish = {
+  '段落を上へ移動 (Alt + Shift + ↑)': 'Move block up (Alt + Shift + ↑)',
+  '段落を下へ移動 (Alt + Shift + ↓)': 'Move block down (Alt + Shift + ↓)',
+  '挿入するブロック': 'Insert a block', '見出し 1':'Heading 1', '見出し 2':'Heading 2', '見出し 3':'Heading 3',
   '文字の色': 'Text color', '標準の文字色': 'Default color',
   '赤': 'Red', '青': 'Blue', '緑': 'Green', '紫': 'Purple',
   'Markdown のビジュアル編集': 'Markdown rich text editor',

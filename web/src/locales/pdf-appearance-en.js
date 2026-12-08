@@ -4,7 +4,7 @@ export const pdfAppearanceEnglish = {
   "数式": "Equations",
   "定理・仮定・定義": "Theorems, assumptions and definitions",
   "図": "Figures",
-  "表": "Tables",
+  "表": "Table",
   "章・節": "Chapters and sections",
   "その他の参照": "Other references",
   "PDF 内のリンクに表示するプレビュー": "Link previews in PDFs",

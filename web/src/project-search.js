@@ -27,7 +27,7 @@ export async function replaceProjectDocuments(api, changes, openDocuments, onRep
   const opened = new Map(openDocuments.map(doc => [doc.path, doc]));
   const payload = changes.map(change => {
     const current = opened.get(change.path);
-    if (current && current.content !== change.expectedContent) throw new Error(tr(`${change.path} は検索した後に編集されました．検索し直してください．`, `${change.path} was edited after the search. Search again before replacing.`));
+    if (current && current.content !== change.expectedContent) throw new Error(tr(`${change.path} は検索した後に編集されました。検索し直してください。`, `${change.path} was edited after the search. Search again before replacing.`));
     return { path: change.path, content: change.content, revision: current?.revision ?? change.revision };
   });
   let result;
@@ -74,7 +74,7 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     close.setAttribute('aria-label', tr('閉じる', 'Close'));
     queryLabel.textContent = tr('検索する文字列', 'Find'); replacementLabel.textContent = tr('置換後の文字列', 'Replace with');
     matchCase.text.textContent = tr('大文字と小文字を区別', 'Match case'); regexp.text.textContent = tr('正規表現', 'Regular expression'); word.text.textContent = tr('単語単位', 'Whole word');
-    help.textContent = tr('開いている原稿は編集中の内容を検索します．正規表現は RE2 を使用し，置換には $1 や ${name} を使えます．検索結果は最大 1000 件です．', 'Open documents use their current editor text. Regular expressions use RE2; replacements accept $1 or ${name}. Results are limited to 1000 matches.');
+    help.textContent = tr('開いている原稿は編集中の内容を検索します。正規表現は RE2 を使用し、置換には $1 や ${name} を使えます。検索結果は最大 1000 件です。', 'Open documents use their current editor text. Regular expressions use RE2; replacements accept $1 or ${name}. Results are limited to 1000 matches.');
     search.textContent = tr('検索する', 'Search'); cancel.textContent = tr('検索を中止', 'Cancel search');
     selectAll.textContent = tr('すべて選択 / 解除', 'Select / clear all');
     replace.textContent = tr(`選択した ${selected.size} 箇所を置換`, `Replace ${selected.size} selected matches`);
@@ -92,7 +92,7 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     selectAll.disabled = replacing || !files.length;
     translate();
   }
-  function invalidate() { replace.disabled = true; if (files.length) status.textContent = tr('条件が変わりました．検索し直すと置換できます．', 'The search options changed. Search again before replacing.'); }
+  function invalidate() { replace.disabled = true; if (files.length) status.textContent = tr('条件が変わりました。検索し直すと置換できます。', 'The search options changed. Search again before replacing.'); }
   for (const input of [query, replacement, matchCase.input, regexp.input, word.input]) input.addEventListener('input', invalidate);
   function render() {
     results.replaceChildren();
@@ -122,9 +122,9 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
       const result = await api('/api/project/search', { method: 'POST', body: { ...parameters, documents: getOpenDocuments().filter(doc => doc.dirty !== false) }, signal: controller.signal, timeout: 30000 });
       if (request !== sequence || !dialog.open) return;
       files = result.files || []; render();
-      status.textContent = tr(`${result.count} 件が ${files.length} ファイルで見つかりました．${result.scanned} ファイルを検索しました．`, `${result.count} matches in ${files.length} files; ${result.scanned} files searched.`);
-      if (result.skipped) status.textContent += tr(` ${result.skipped} ファイルはサイズや文字コードなどのため対象外でした．`, ` ${result.skipped} files were skipped because of size, encoding, or access.`);
-      if (result.limited) status.textContent += tr(' 上限に達しました．検索する文字列を詳しく指定してください．', ' A limit was reached. Use a more specific search.');
+      status.textContent = tr(`${result.count} 件が ${files.length} ファイルで見つかりました。${result.scanned} ファイルを検索しました。`, `${result.count} matches in ${files.length} files; ${result.scanned} files searched.`);
+      if (result.skipped) status.textContent += tr(` ${result.skipped} ファイルはサイズや文字コードなどのため対象外でした。`, ` ${result.skipped} files were skipped because of size, encoding, or access.`);
+      if (result.limited) status.textContent += tr(' 上限に達しました。検索する文字列を詳しく指定してください。', ' A limit was reached. Use a more specific search.');
     } catch (error) { if (request === sequence && error.name !== 'AbortError') showError(error); }
     finally { if (request === sequence) { controller = null; cancel.hidden = true; search.disabled = false; } }
   }
@@ -139,15 +139,15 @@ export function createProjectSearch({ api, getOpenDocuments, openSource, replace
     if (replacing || optionsValue() !== lastOptions) return;
     try {
       const changes = replacementChanges(files, selected);
-      if (!changes.length) { status.textContent = tr('変更する内容はありません．', 'The selected replacements make no changes.'); return; }
+      if (!changes.length) { status.textContent = tr('変更する内容はありません。', 'The selected replacements make no changes.'); return; }
       replacing = true; close.disabled = true; search.disabled = true; updateSelection();
       const result = await replaceDocuments(changes);
       files = []; selected.clear(); render(); status.classList.remove('form-error');
-      status.textContent = tr(`${result?.documents?.length ?? changes.length} ファイルを保存しました．`, `Saved ${result?.documents?.length ?? changes.length} files.`);
+      status.textContent = tr(`${result?.documents?.length ?? changes.length} ファイルを保存しました。`, `Saved ${result?.documents?.length ?? changes.length} files.`);
     } catch (error) { files = []; selected.clear(); render(); showError(error); }
     finally { replacing = false; close.disabled = false; search.disabled = false; updateSelection(); }
   });
-  cancel.addEventListener('click', () => { ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; status.textContent = tr('検索を中止しました．', 'Search cancelled.'); });
+  cancel.addEventListener('click', () => { ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; status.textContent = tr('検索を中止しました。', 'Search cancelled.'); });
   close.addEventListener('click', () => { if (!replacing) dialog.close(); });
   dialog.addEventListener('cancel', event => { if (replacing) event.preventDefault(); });
   dialog.addEventListener('close', () => { ++sequence; controller?.abort(); controller = null; cancel.hidden = true; search.disabled = false; });

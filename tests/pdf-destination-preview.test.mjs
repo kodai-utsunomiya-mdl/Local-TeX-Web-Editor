@@ -20,3 +20,20 @@ test('a citation ends at the next named destination returned by PDF.js', async (
   assert.equal(result.citation.year,'2020');
   assert.equal(result.citation.key,'author');
 });
+
+test('a tall figure includes all embedded panels and a table includes its bottom rule', async () => {
+  const {floatBounds} = await import('../web/src/pdf-float-preview.js');
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const {OPS} = pdfjs;
+  const viewport = {height:800,width:600,transform:[1,0,0,1,0,0]};
+  const frame = (top,bottom) => [null,[40,top,560,bottom]];
+  const rule = y => [20,[],[40,y,560,y]];
+  const currentPage = ops => ({getViewport:()=>viewport, getOperatorList:async()=>({fnArray:ops.map(x=>x[0]),argsArray:ops.map(x=>x[1])})});
+  const figure=currentPage([[OPS.paintFormXObjectBegin,frame(55,360)],[OPS.paintFormXObjectEnd,[]],[OPS.paintFormXObjectBegin,frame(380,640)],[OPS.paintFormXObjectEnd,[]]]);
+  const a=await floatBounds(figure,{first:660,last:676},'figure',[],pdfjs);
+  assert.ok(a.top<=55 && a.bottom>=676);
+  const table=currentPage([100,140,595].map(y=>[OPS.constructPath,rule(y)]));
+  const b=await floatBounds(table,{first:75,last:90},'table',[],pdfjs);
+  assert.ok(b.top<=75 && b.bottom>=595);
+  assert.deepEqual(await floatBounds(currentPage([]),null,'table',[],pdfjs),{top:0,bottom:800});
+});

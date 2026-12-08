@@ -57,7 +57,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
   }
   function renderDeletion() {
     deleteTitle.textContent = tr('選択した版を削除', 'Delete selected versions');
-    deleteDescription.textContent = tr(`${documentSnapshot?.path || ''} の次の ${pendingDeletion.length} 版を編集履歴から削除します．削除した履歴は元に戻せません．`, `Delete these ${pendingDeletion.length} versions of ${documentSnapshot?.path || ''} from edit history. Deleted versions cannot be recovered.`);
+    deleteDescription.textContent = tr(`${documentSnapshot?.path || ''} の次の ${pendingDeletion.length} 版を編集履歴から削除します。削除した履歴は元に戻せません。`, `Delete these ${pendingDeletion.length} versions of ${documentSnapshot?.path || ''} from edit history. Deleted versions cannot be recovered.`);
     deleteEntries.replaceChildren();
     for (const entry of pendingDeletion) {
       const item = element('li'); item.append(element('strong', '', entry.label || versionDate(entry)));
@@ -71,9 +71,9 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
 
   function translate() {
     title.textContent = tr('編集履歴', 'Edit history'); close.setAttribute('aria-label', tr('閉じる', 'Close'));
-    description.textContent = documentSnapshot ? tr(`${documentSnapshot.path} の以前の内容を，現在の原稿と見比べて戻せます．`, `Compare earlier versions of ${documentSnapshot.path} with the current document and restore selected changes.`) : '';
+    description.textContent = documentSnapshot ? tr(`${documentSnapshot.path} の以前の内容を、現在の原稿と見比べて戻せます。`, `Compare earlier versions of ${documentSnapshot.path} with the current document and restore selected changes.`) : '';
     settingsTitle.textContent = tr('履歴の設定', 'History settings'); enabledText.textContent = tr('編集履歴を記録する', 'Record edit history'); daysText.textContent = tr('保存する日数', 'Days to keep'); capacityText.textContent = tr('合計容量 (MiB)', 'Total storage (MiB)'); saveSettings.textContent = tr('設定を保存して反映', 'Save and apply settings');
-    limits.textContent = tr('保存前の原稿を，1 分以上の間隔で圧縮して記録します．1 ファイルにつき最大 50 版，全体で最大 2000 版です．2 MiB を超える原稿は対象外です．期間や容量を超えた古い版は削除されます．オフにすると新しい版の記録を停止します．', 'The previous saved text is compressed at intervals of at least one minute. Limits: 50 versions per file, 2000 versions overall, and 2 MiB per document. Older versions are removed when age or storage limits are reached. Turning this off stops new records.');
+    limits.textContent = tr('保存前の原稿を、1 分以上の間隔で圧縮して記録します。1 ファイルにつき最大 50 版、全体で最大 2000 版です。2 MiB を超える原稿は対象外です。期間や容量を超えた古い版は削除されます。オフにすると新しい版の記録を停止します。', 'The previous saved text is compressed at intervals of at least one minute. Limits: 50 versions per file, 2000 versions overall, and 2 MiB per document. Older versions are removed when age or storage limits are reached. Turning this off stops new records.');
     label.placeholder = tr('版の名前 (任意)', 'Version name (optional)'); label.setAttribute('aria-label', label.placeholder);
     record.textContent = tr('現在の内容を記録', 'Record current text');
     selectAll.textContent = selected.size && selected.size === hunks.length ? tr('変更箇所の選択を解除', 'Clear change selection') : tr('変更箇所をすべて選択', 'Select all changes');
@@ -98,11 +98,11 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       const empty = element('div', 'history-empty');
       const explanation = element('p', 'field-help');
       explanation.append(
-        element('span', 'history-empty-clause', tr('原稿を保存すると，', 'Saving an edited document')),
+        element('span', 'history-empty-clause', tr('原稿を保存すると、', 'Saving an edited document')),
         document.createTextNode(tr('', ' ')),
-        element('span', 'history-empty-clause', tr('変更前の内容を記録します．', 'records the previous text.')),
+        element('span', 'history-empty-clause', tr('変更前の内容を記録します。', 'records the previous text.')),
       );
-      empty.append(element('p', 'field-help', tr('記録した版はまだありません．', 'No versions yet.')), explanation);
+      empty.append(element('p', 'field-help', tr('記録した版はまだありません。', 'No versions yet.')), explanation);
       entries.append(empty);
     }
     for (const [index, entry] of versions.entries()) {
@@ -127,7 +127,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
   function renderChanges() {
     changes.replaceChildren();
     if (chosenID && loadingID === chosenID) changes.append(element('p', 'field-help', tr('履歴を読み込んでいます…', 'Loading the version…')));
-    else if (chosenID && loadedID === chosenID && !hunks.length) changes.append(element('p', 'field-help', tr('現在の原稿と同じ内容です．', 'This version matches the current document.')));
+    else if (chosenID && loadedID === chosenID && !hunks.length) changes.append(element('p', 'field-help', tr('現在の原稿と同じ内容です。', 'This version matches the current document.')));
     hunks.forEach((hunk, index) => {
       const group = element('section', 'history-change'); const header = element('label', 'history-change-heading'); const checkbox = element('input'); checkbox.type = 'checkbox'; checkbox.dataset.hunk = String(index); checkbox.checked = selected.has(index);
       checkbox.addEventListener('click', event => {
@@ -138,7 +138,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       const columns = element('div', 'history-diff-columns');
       for (const [name, text, className] of [[tr('以前の内容', 'Earlier text'), hunk.before, 'history-earlier'], [tr('現在の原稿', 'Current text'), hunk.current, 'history-current']]) {
         const column = element('div', className); column.append(element('h4', '', name));
-        column.append(element('pre', '', text.length > 20000 ? `${text.slice(0, 20000)}\n…${tr('(表示を省略しています．選択するとこの変更全体を戻します)', '(Display shortened; selecting restores this entire change)')}` : text || tr('(空)', '(empty)'))); columns.append(column);
+        column.append(element('pre', '', text.length > 20000 ? `${text.slice(0, 20000)}\n…${tr('(表示を省略しています。選択するとこの変更全体を戻します)', '(Display shortened; selecting restores this entire change)')}` : text || tr('(空)', '(empty)'))); columns.append(column);
       }
       group.append(header, columns); changes.append(group);
     });
@@ -164,14 +164,14 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       const result = await api(`/api/history?path=${encodeURIComponent(snapshot.path)}&id=${encodeURIComponent(id)}`, { projectRoot: snapshot.projectRoot });
       if (request !== entrySequence || generation !== sequence || !dialog.open || chosenID !== id) return;
       loadingID = ''; loadedID = id;
-      hunks = historyHunks(result.content, snapshot.content); renderChanges(); status.textContent = tr('戻したい箇所を選んでください．原稿へ反映した後も Undo で取り消せます．', 'Select the changes to restore. You can undo them after applying them to the editor.');
+      hunks = historyHunks(result.content, snapshot.content); renderChanges(); status.textContent = tr('戻したい箇所を選んでください。原稿へ反映した後も Undo で取り消せます。', 'Select the changes to restore. You can undo them after applying them to the editor.');
     } catch (error) { if (request === entrySequence && generation === sequence && dialog.open && chosenID === id) { loadingID = ''; renderChanges(); showError(error); } }
   }
   settingsForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
     busy = true; updateSelection();
-    try { await api('/api/history/settings', { method: 'PUT', projectRoot: documentSnapshot.projectRoot, body: { enabled: enabled.checked, days: Number(days.value), maxBytes: Number(capacity.value) * 1048576 } }); await refresh(); status.classList.remove('form-error'); status.textContent = tr('履歴の設定を保存して反映しました．', 'History settings saved and applied.'); }
+    try { await api('/api/history/settings', { method: 'PUT', projectRoot: documentSnapshot.projectRoot, body: { enabled: enabled.checked, days: Number(days.value), maxBytes: Number(capacity.value) * 1048576 } }); await refresh(); status.classList.remove('form-error'); status.textContent = tr('履歴の設定を保存して反映しました。', 'History settings saved and applied.'); }
     catch (error) { showError(error); }
     finally { busy = false; updateSelection(); }
   });
@@ -181,9 +181,9 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
     busy = true; updateSelection();
     try {
       const current = getActiveDocument();
-      if (!current || current.path !== documentSnapshot.path || current.projectRoot !== documentSnapshot.projectRoot) throw new Error(tr('原稿を開き直してから履歴を記録してください．', 'Reopen the document before recording its history.'));
+      if (!current || current.path !== documentSnapshot.path || current.projectRoot !== documentSnapshot.projectRoot) throw new Error(tr('原稿を開き直してから履歴を記録してください。', 'Reopen the document before recording its history.'));
       await api('/api/history', { method: 'POST', projectRoot: current.projectRoot, body: { path: current.path, content: current.content, revision: current.revision, label: label.value } });
-      documentSnapshot = { ...current }; label.value = ''; chosenID = loadedID = loadingID = ''; hunks = []; selected.clear(); renderChanges(); await refresh(); status.classList.remove('form-error'); status.textContent = tr('現在の内容を記録しました．', 'The current text was recorded.');
+      documentSnapshot = { ...current }; label.value = ''; chosenID = loadedID = loadingID = ''; hunks = []; selected.clear(); renderChanges(); await refresh(); status.classList.remove('form-error'); status.textContent = tr('現在の内容を記録しました。', 'The current text was recorded.');
     } catch (error) { showError(error); }
     finally { busy = false; updateSelection(); }
   });
@@ -209,7 +209,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       const result = await api('/api/history', { method: 'DELETE', projectRoot: documentSnapshot.projectRoot, body: { path: documentSnapshot.path, ids: pendingDeletion.map(entry => entry.id) } });
       applyHistoryResponse(result);
       const count = result.deleted?.length || 0;
-      status.classList.remove('form-error'); status.textContent = count ? tr(`${count} 版を編集履歴から削除しました．`, `Deleted ${count} versions from edit history.`) : tr('選択した版はすでに一覧にありません．', 'The selected versions are no longer in the history.');
+      status.classList.remove('form-error'); status.textContent = count ? tr(`${count} 版を編集履歴から削除しました。`, `Deleted ${count} versions from edit history.`) : tr('選択した版はすでに一覧にありません。', 'The selected versions are no longer in the history.');
       deleteDialog.close('deleted');
     } catch (error) {
       deleteError.textContent = error.message || String(error); deleteError.hidden = false;
@@ -221,7 +221,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
     busy = true; close.disabled = true; updateSelection();
     try {
       const current = getActiveDocument();
-      if (!current || current.path !== documentSnapshot.path || current.projectRoot !== documentSnapshot.projectRoot || current.content !== documentSnapshot.content) throw new Error(tr('履歴を開いた後に原稿が変更されました．履歴を開き直してください．', 'The document changed after history was opened. Open history again.'));
+      if (!current || current.path !== documentSnapshot.path || current.projectRoot !== documentSnapshot.projectRoot || current.content !== documentSnapshot.content) throw new Error(tr('履歴を開いた後に原稿が変更されました。履歴を開き直してください。', 'The document changed after history was opened. Open history again.'));
       const content = restoreHistoryHunks(current.content, hunks, selected);
       const edits = hunks.filter((_, index) => selected.has(index)).map(hunk => ({ from: hunk.from, to: hunk.to, insert: hunk.before }));
       await replaceEditorText(current.path, content, documentSnapshot.content, edits); dialog.close();
@@ -236,7 +236,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
   return {
     async open() {
       const current = getActiveDocument();
-      if (!current) throw new Error(tr('履歴を確認する原稿を開いてください．', 'Open a text document to view its history.'));
+      if (!current) throw new Error(tr('履歴を確認する原稿を開いてください。', 'Open a text document to view its history.'));
       const generation = ++sequence;
       documentSnapshot = { ...current }; chosenID = loadedID = loadingID = ''; versions = []; hunks = []; selected.clear(); selectedVersions.clear(); lastSelectedVersion = ''; lastSelectedHunk = -1; pendingDeletion = []; status.textContent = ''; status.classList.remove('form-error'); renderEntries(); renderChanges(); translate();
       if (!dialog.open) dialog.showModal();

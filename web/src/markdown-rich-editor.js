@@ -1,3 +1,4 @@
+import { blockCommandMenu, moveMarkdownBlock } from './markdown-blocks.js';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { Fragment, Slice, Mark } from 'prosemirror-model';
@@ -512,6 +513,7 @@ export class MarkdownRichEditor {
       return true;
     };
     return [
+      blockCommandMenu(),
       rulesPlugin,
       keymap({
         'Mod-b': () => this.command('bold'), 'Mod-i': () => this.command('italic'), 'Mod-Shift-x': () => this.command('strike'),
@@ -528,6 +530,8 @@ export class MarkdownRichEditor {
         Backspace: chainCommands(undoInputRule, baseKeymap.Backspace),
         Tab: (state, dispatch) => this.tab(state, dispatch, 1),
         'Shift-Tab': (state, dispatch) => this.tab(state, dispatch, -1),
+        'Alt-Shift-ArrowUp': (state,dispatch) => moveMarkdownBlock(state,dispatch,-1),
+        'Alt-Shift-ArrowDown': (state,dispatch) => moveMarkdownBlock(state,dispatch,1),
         'Mod-Enter': exitCode,
       }),
       keymap(baseKeymap),
@@ -668,6 +672,7 @@ export class MarkdownRichEditor {
     const { nodes, marks } = markdownSchema, state = this.view.state;
     const dispatch = transaction => this.view.dispatch(transaction.scrollIntoView().setMeta('richUserEvent', 'input.format'));
     let result = false;
+    if (name === 'blockUp' || name === 'blockDown') return moveMarkdownBlock(state,dispatch,name==='blockUp' ? -1 : 1);
     if (['bold', 'italic', 'strike', 'inlineCode'].includes(name)) result = toggleMark(marks[{ bold: 'strong', italic: 'em', strike: 'strike', inlineCode: 'code' }[name]])(state, dispatch);
     else if (name === 'color') {
       if (options.color && !/^#[0-9a-f]{6}$/i.test(options.color)) return false;

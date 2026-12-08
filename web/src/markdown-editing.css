@@ -27,3 +27,6 @@
   .markdown-edit-group + .markdown-edit-group { padding-left: 5px; }
   .markdown-math-options { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+#editor-pane:fullscreen .markdown-editing { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+#editor-pane:fullscreen .markdown-edit-group { flex: 0 0 auto; flex-wrap: nowrap; }

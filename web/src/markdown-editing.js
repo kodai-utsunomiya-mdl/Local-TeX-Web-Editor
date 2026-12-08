@@ -89,6 +89,9 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   colors.addEventListener('change', () => { run('color', { color: colors.value }); colors.value = 'choose'; });
   formatting.append(colors);
   const blocks = element('div', { class: 'markdown-edit-group' });
+  const moveUp = button('段落を上へ移動 (Alt + Shift + ↑)', '↑', () => run('blockUp'));
+  const moveDown = button('段落を下へ移動 (Alt + Shift + ↓)', '↓', () => run('blockDown'));
+  blocks.append(moveUp, moveDown);
   blocks.append(formattingButton('bullet', '箇条書き', '•', () => run('bullet')), formattingButton('ordered', '番号付きリスト', '1.', () => run('ordered')), formattingButton('task', 'チェックリスト', '☑', () => run('task')), formattingButton('quote', '引用', '❝', () => run('quote')));
   const insertions = element('div', { class: 'markdown-edit-group' });
   const mathButton = button('数式を挿入', '∑', () => openMath());
@@ -232,7 +235,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     const document = getDocument();
     container.hidden = !document || !isMarkdown(document.path);
     const rich = getRichEditor();
-    colors.hidden = !rich;
+    colors.hidden = moveUp.hidden = moveDown.hidden = !rich;
     const currentState = rich?.view.state || null;
     if (currentState !== lastFormattingState) {
       lastFormattingState = currentState;
