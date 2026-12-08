@@ -432,7 +432,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-v0.1.26 の配布サイズは Windows x64 が 10.36 MB、macOS Universal が 19.73 MB、Linux x64 が 8.38 MB です。展開後の実行ファイルは Windows が 19.39 MB、Linux が 18.81 MB、Mac のアプリ本体は 41.36 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
+v0.1.27 の配布サイズは Windows x64 が 10.42 MB、macOS Universal が 19.85 MB、Linux x64 が 8.44 MB です。展開後の実行ファイルは Windows が 19.54 MB、Linux が 18.96 MB、Mac のアプリ本体は 41.66 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
 
 設定、草稿、編集履歴、自分のテンプレート、前回の表示位置、表示用の PDF と SyncTeX のコピーは、次のフォルダーに保存します。
 
