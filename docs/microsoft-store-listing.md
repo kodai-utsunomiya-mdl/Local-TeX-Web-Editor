@@ -178,8 +178,8 @@ Use the 1600 × 1000 PNGs captured from the installed MSIX. The Store gallery sh
 | `editor-markdown-dark.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し、数式、表の仕上がりを見ながら Markdown のノートを編集。 |
 | `source-editors-en.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き、組版した PDF を確認。 |
 | `source-editors-ja.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き、組版した PDF を確認。 |
-| `pdf-reference-en.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて、ページを移動せずに論文の題名と著者を確認。 |
-| `pdf-reference-ja.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて、ページを移動せずに論文の題名と著者を確認。 |
+| `pdf-reference-en.png` | Hover over a citation to read the title and authors. Open the publication link in a new tab. | PDF の引用にカーソルを合わせて題名と著者を確認。文献のリンクから論文を別のタブで開けます。 |
+| `pdf-reference-ja.png` | Hover over a citation to read the title and authors. Open the publication link in a new tab. | PDF の引用にカーソルを合わせて題名と著者を確認。文献のリンクから論文を別のタブで開けます。 |
 | `project-search-en.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し、複数のファイルの変更前後を見て置換箇所を選択。 |
 | `project-search-ja.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し、複数のファイルの変更前後を見て置換箇所を選択。 |
 | `compile-guidance-en.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き、対処の案内と元のメッセージを確認。 |

@@ -30,7 +30,7 @@ async function createExample(folder) {
     'main.tex': manuscript,
     'appendix.tex': '\\section{Checking the estimator}\n' + meanBlock + '\n',
     'references.bib':
-      '@book{isl, author={James, Gareth and Witten, Daniela and Hastie, Trevor and Tibshirani, Robert}, title={An Introduction to Statistical Learning}, publisher={Springer}, year={2013}}\n',
+      '@book{isl, author={James, Gareth and Witten, Daniela and Hastie, Trevor and Tibshirani, Robert}, title={An Introduction to Statistical Learning}, publisher={Springer}, year={2013}, doi={10.1007/978-1-4614-7138-7}}\n',
     'summarize.py':
       'from statistics import mean, stdev\n\nreadings = [2.4, 2.7, 2.5]\ncenter = mean(readings)\nspread = stdev(readings)\n\nprint(f"Mean: {center:.2f}")\nprint(f"Sample standard deviation: {spread:.2f}")\n',
     'observations.txt':
@@ -115,6 +115,7 @@ export async function captureWritingScreens({ page, temporary, output, setLangua
       'An Introduction to Statistical Learning',
       { timeout: 20000 },
     );
+    await expect(page.locator('.pdf-citation-tooltip:visible a')).toHaveAttribute('href', 'https://doi.org/10.1007/978-1-4614-7138-7');
     await capture('pdf-reference', language);
     await page.keyboard.press('Escape');
     await page.mouse.move(5, 5);

@@ -121,7 +121,19 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
   if(!current())return null;
   const y=point(page,dest),height=page.getViewport({scale:1}).height;
   const kind=name.split('.')[0].toLowerCase(), result={number};
-  let start=y-(/^(equation|align|gather|multline)$/.test(kind) ? 42 : 14), end=y+150, maxHeight=185;
+  let start=y-14, end=y+150, maxHeight=185;
+  if (/^(equation|align|gather|multline)$/.test(kind)) {
+    start = y - 62;
+    const rows = await rowsOnPage(pdf,page);
+    // Include the whole line when a glyph crosses the upper crop edge.
+    for (const row of rows) {
+      if (row.y+3 >= start && row.y-row.height-4 < start) {
+        start = row.y-row.height-4;
+        break;
+      }
+    }
+    maxHeight = 210;
+  }
   if(kind==='cite') {
     const names = await namedEntries(pdf);
     const lines = [];
