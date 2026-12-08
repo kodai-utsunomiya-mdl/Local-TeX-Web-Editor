@@ -18,3 +18,6 @@
 .file-action-unsaved { padding: 12px; border: 1px solid var(--border-strong); border-radius: 6px; line-height: 1.6; }
 .file-action-unsaved ul { max-height: 140px; overflow: auto; margin: 7px 0 0; padding-left: 22px; overflow-wrap: anywhere; }
 .file-action-dialog .dialog-heading .icon-button { width: 36px; height: 36px; }
+
+.file-menu-target { margin:0 4px 4px; padding:5px 6px 8px; border-bottom:1px solid var(--border); color:var(--secondary); font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+#file-tree .file-context-target { outline:1px solid var(--accent); outline-offset:-1px; background:var(--accent-soft); }

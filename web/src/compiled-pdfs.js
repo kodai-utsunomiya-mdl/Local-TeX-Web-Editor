@@ -1,3 +1,4 @@
+import { contextMenuTarget } from './context-menu-target.js';
 import { getLanguage, onLanguageChange, t } from './i18n.js';
 import { fileModificationTime, normalizeFileSort } from './file-sorting.js';
 
@@ -146,8 +147,9 @@ export function createCompiledPDFList({ onOpen, onDownload, onSaveAs, onCopy, on
   });
   listen(element, 'contextmenu', event => {
     event.preventDefault(); event.stopPropagation();
-    const button = rowAt(event.target);
-    if (button) openMenu(button, event, event.button !== 2 && !event.ctrlKey);
+    const {node,keyboard} = contextMenuTarget(element,event);
+    const button = rowAt(node);
+    if (button) openMenu(button, event, keyboard);
   });
   listen(element, 'keydown', event => {
     if (event.isComposing || !(event.key === 'ContextMenu' || event.key === 'F10' && event.shiftKey) || event.ctrlKey || event.metaKey || event.altKey) return;

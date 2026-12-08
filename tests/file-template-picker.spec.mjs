@@ -114,7 +114,7 @@ test('自分のテンプレートから 1 ファイルを選び，入力済み�
   await expect(page.locator('#new-file-template-preview')).toContainText('# 登録したメモ');
   await expect(page.locator('#new-file-template-preview img')).toHaveCount(0);
   await expect(page.locator('#new-file-path')).toHaveValue('notes/my-research.md');
-  await expect(page.locator('#new-file-template-note')).toContainText('テキストファイル 1 個');
+  await expect(page.locator('#new-file-template-note')).toContainText('新しいファイルにコピー');
   await page.locator('#create-file').click();
   const created = await page.evaluate(() => createdFiles);
   expect(created).toHaveLength(1); expect(created[0].path).toBe('notes/my-research.md');

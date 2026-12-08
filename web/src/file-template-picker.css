@@ -22,3 +22,9 @@
   #new-file-dialog { padding: 20px 18px; }
   .file-template-preview pre { padding: 8px; font-size: 10px; }
 }
+
+.new-file-name-field { display:grid; gap:8px; margin-bottom:22px; }
+.new-file-name-field .field-label, .new-file-name-field .field-help { margin:0; }
+#new-file-path::placeholder { color:color-mix(in srgb,var(--text) 47%,var(--input-surface)); opacity:1; }
+#new-file-location { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:3px 0 0; color:var(--muted); font-size:12px; }
+#new-file-destination { color:var(--secondary); overflow-wrap:anywhere; }

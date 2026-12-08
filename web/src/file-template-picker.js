@@ -64,7 +64,7 @@ export function createFileTemplatePicker({ host, pathInput, api, onChange = () =
   const filesSearch=choiceFilter(fileSelect);
   function renderCatalog() {
     templateSelect.replaceChildren();
-    const blank = make('option'); blank.value = ''; blank.textContent = t('空のファイル'); templateSelect.append(blank);
+    const blank = make('option'); blank.value = ''; blank.textContent = t('使わない (空のファイル)'); templateSelect.append(blank);
     for (const builtin of [true, false]) {
       const group = make('optgroup'); group.label = t(builtin ? '標準のテンプレート' : '自分のテンプレート');
       for (const item of templates.filter(item => Boolean(item.builtin) === builtin)) {
@@ -88,8 +88,8 @@ export function createFileTemplatePicker({ host, pathInput, api, onChange = () =
   }
 
   function render() {
-    templateLabel.textContent = t('最初の内容'); fileLabel.textContent = t('テンプレート内のファイル');
-    note.textContent = t('テンプレートから選んだテキストファイル 1 個を，入力したパスに作成します．');
+    templateLabel.textContent = t('使用するテンプレート'); fileLabel.textContent = t('テンプレート内のファイル');
+    note.textContent = t('選んだファイルの内容を、新しいファイルにコピーします。');
     previewTitle.textContent = t('作成する原稿の内容'); retry.textContent = t('もう一度読み込む');
     templateSelect.disabled = busy || catalogLoading && templates.length === 0;
     fileGroup.hidden = !templateId; fileSelect.disabled = busy || filesLoading || files.length === 0;
@@ -99,7 +99,6 @@ export function createFileTemplatePicker({ host, pathInput, api, onChange = () =
     if (filesLoading) status.textContent = t('テンプレート内のファイルを読み込み中…');
     else if (contentLoading) status.textContent = t('原稿の内容を読み込み中…');
     else if (templateId && !files.length && !selectionError) status.textContent = t('このテンプレートには編集できるテキストファイルがありません．');
-    else if (!templateId) status.textContent = t('空のファイルを作成します．');
     else status.textContent = '';
     status.hidden = !status.textContent;
     const failure = selectionError || catalogError;

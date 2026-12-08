@@ -1,4 +1,12 @@
 export const fileTemplateEnglish = {
+  '新しいファイルを作成': 'Create a new file',
+  '作成するファイル名': 'New file name',
+  '例: notes.md': 'e.g. notes.md',
+  '作成先': 'Destination',
+  '拡張子を含めて入力します。別のフォルダーに作成するには、プロジェクト直下からのパスを入力します。': 'Include the file extension. To create it in another folder, enter a path from the project root.',
+  '使用するテンプレート': 'Template',
+  '使わない (空のファイル)': 'None (empty file)',
+  '選んだファイルの内容を、新しいファイルにコピーします。': 'The contents of the selected file will be copied into the new file.',
   '最初の内容': 'Starting content',
   '空のファイル': 'Empty file',
   'テンプレート内のファイル': 'File in the template',

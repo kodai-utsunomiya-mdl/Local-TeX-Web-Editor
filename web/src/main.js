@@ -44,7 +44,7 @@ import { sourceFolding, revealSourceRange } from './source-folding.js';
 import { createOutlineTree } from './outline-tree.js';
 import { wholeDocumentOutline } from './document-outline.js';
 import { programLanguageName } from './program-language-name.js';
-import { createFileActions, fileActionText, fileDestinationConflict, entryContains, mapEntryPath, suggestEntryCopyPath } from './file-actions.js';
+import { createFileActions, creationPath, fileActionText, fileDestinationConflict, entryContains, mapEntryPath, suggestEntryCopyPath } from './file-actions.js';
 import { tags } from '@lezer/highlight';
 import { SessionStore } from './session-store.js';
 import { BrowserSession } from './browser-session.js';
@@ -2299,10 +2299,22 @@ async function refreshFiles() {
   await refreshOpenDocuments({ force: true }); await indexProject(true); syncBibliographies(true); toast(t("ファイル一覧を更新しました．"));
 }
 
+let newFileFolder = '';
+function newFileDestination() {
+  return creationPath(newFileFolder,$('new-file-path').value);
+}
+function updateNewFileDestination() {
+  const root = state.meta?.project?.root;
+  const path = newFileDestination();
+  $('new-file-destination').textContent = root ? basename(root) + '/' + path : '';
+  const named = !!$('new-file-path').value.trim() && !path.endsWith('/');
+  $('create-file').disabled = !named || !fileTemplatePicker?.getState().ready || !!state.operation || state.closed || !projectIsAvailable();
+}
 function showNewFile(folder = '') {
   if (!projectIsAvailable() || state.operation || state.closed) return;
-  $('new-file-path').value = folder ? `${folder}/` : '';
-  fileTemplatePicker.reset({ folder });
+  newFileFolder = folder;
+  $('new-file-path').value = '';
+  fileTemplatePicker.reset();
   $('new-file-error').hidden = true; $('new-file-dialog').showModal(); $('new-file-path').focus();
   $('new-file-path').setSelectionRange($('new-file-path').value.length, $('new-file-path').value.length);
 }
@@ -2498,7 +2510,7 @@ async function applyEntryChange(result) {
 
 async function createFile(event) {
   event.preventDefault(); if (state.operation || !projectIsAvailable()) return;
-  const path = $('new-file-path').value.trim().replace(/\\/g, '/'); if (!path) return;
+  const path = newFileDestination(); if (!path || path.endsWith('/')) return;
   setOperation('creating'); setDialogBusy($('new-file-dialog'), true); fileTemplatePicker.setBusy(true); $('new-file-error').hidden = true;
   let created = null;
   try {
@@ -2814,7 +2826,7 @@ function renderControls() {
   updateNavigationControls();
   renderCompiledPDFList();
   showProjectStatusNotice();
-  if (fileTemplatePicker) $('create-file').disabled = busy || !available || !fileTemplatePicker.getState().ready;
+  if (fileTemplatePicker && $('new-file-dialog').open) updateNewFileDestination();
   for (const button of state.treeButtons.values()) button.disabled = busy;
   for (const tab of state.tabElements.values()) { tab.button.disabled = busy; tab.close.disabled = busy; }
 }
@@ -4090,9 +4102,11 @@ const openTeXManagement = openOnDemand(async () => {
 });
 fileTemplatePicker = createFileTemplatePicker({
   host: $('new-file-template-picker'), pathInput: $('new-file-path'), api,
-  onChange: ({ ready }) => { $('create-file').disabled = !ready || !!state.operation || state.closed || !projectIsAvailable(); },
+  onChange: updateNewFileDestination,
 });
 
+
+$('new-file-path').addEventListener('input', updateNewFileDestination);
 
 editorContextMenu = createEditorContextMenu({
   root: $('editor-pane'),

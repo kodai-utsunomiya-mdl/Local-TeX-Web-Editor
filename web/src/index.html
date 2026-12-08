@@ -122,7 +122,7 @@
         <div class="sidebar-heading">
           <div class="sidebar-tabs" role="tablist" aria-label="Files and outline" data-i18n-aria-label="ファイルとアウトライン"><button type="button" id="files-tab" data-testid="files-tab" role="tab" aria-selected="true" class="selected"><span data-i18n="ファイル">Files</span> <span id="file-count" class="count-badge">0</span></button><button type="button" id="outline-tab" data-testid="outline-tab" role="tab" aria-selected="false"><span data-i18n="アウトライン">Outline</span></button></div>
           <div class="title-actions">
-            <button type="button" id="new-file" class="icon-button" aria-label="Add a file" title="Add a file" data-i18n-aria-label="ファイルを追加" data-i18n-title="ファイルを追加">＋</button>
+            <button type="button" id="new-file" class="icon-button" aria-label="Create a new file" title="Create a new file" data-i18n-aria-label="新しいファイルを作成" data-i18n-title="新しいファイルを作成">＋</button>
             <button type="button" id="import-files" class="icon-button" aria-label="Add files from your computer…" title="Add files from your computer…" data-i18n-aria-label="コンピューターからファイルを追加…" data-i18n-title="コンピューターからファイルを追加…"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 14v7h16v-7"/></svg></button>
             <button type="button" id="refresh-files" class="icon-button" aria-label="Refresh the file list" title="Refresh the file list" data-i18n-aria-label="ファイル一覧を更新" data-i18n-title="ファイル一覧を更新">↻</button>
           </div>
@@ -431,12 +431,14 @@ E = mc^2
 
   <dialog id="new-file-dialog" class="dialog" aria-labelledby="new-file-title">
     <form id="new-file-form">
-      <div class="dialog-heading"><h2 id="new-file-title"><span data-i18n="ファイルを追加">Add a file</span></h2><button type="button" class="icon-button" data-close-dialog="new-file-dialog" aria-label="Close" data-i18n-aria-label="閉じる">×</button></div>
+      <div class="dialog-heading"><h2 id="new-file-title" data-i18n="新しいファイルを作成">Create a new file</h2><button type="button" class="icon-button" data-close-dialog="new-file-dialog" aria-label="Close" data-i18n-aria-label="閉じる">×</button></div>
+      <div class="new-file-name-field">
+        <label class="field-label" for="new-file-path" data-i18n="作成するファイル名">New file name</label>
+        <input id="new-file-path" type="text" placeholder="e.g. notes.md" data-i18n-placeholder="例: notes.md" autocomplete="off" spellcheck="false" aria-describedby="new-file-help new-file-location" required>
+        <p id="new-file-help" class="field-help" data-i18n="拡張子を含めて入力します。別のフォルダーに作成するには、プロジェクト直下からのパスを入力します。">Include the file extension. To create it in another folder, enter a path from the project root.</p>
+        <p id="new-file-location"><span data-i18n="作成先">Destination</span> <bdi id="new-file-destination"></bdi></p>
+      </div>
       <section id="new-file-template-picker"></section>
-      <label class="field-label" for="new-file-path"><span data-i18n="プロジェクト内のパス">Path within the project</span></label>
-      <input id="new-file-path" type="text" placeholder="sections/introduction.tex" autocomplete="off" spellcheck="false" aria-describedby="new-file-help new-file-location-help" required>
-      <p id="new-file-help" class="field-help"><span data-i18n=".tex，.bib などのテキストファイルを作成できます．">Create a text file such as .tex or .bib.</span></p>
-      <p id="new-file-location-help" class="field-help"><span data-i18n="ファイル一覧で追加先のフォルダーを右クリックすると，その場所での新規作成や，コンピューター上のファイルをコピーして追加する操作も選べます．">You can also right-click the destination folder in the file list to create a new file there or copy files from your computer.</span></p>
       <p id="new-file-error" class="form-error" role="alert" hidden></p>
       <div class="dialog-actions"><button type="button" class="button" data-close-dialog="new-file-dialog"><span data-i18n="キャンセル">Cancel</span></button><button type="submit" id="create-file" class="button button-primary"><span data-i18n="作成">Create</span></button></div>
     </form>

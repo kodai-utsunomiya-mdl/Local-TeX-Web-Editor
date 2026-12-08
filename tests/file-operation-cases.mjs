@@ -77,8 +77,9 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await submitPath(page, 'drafts');
     const summary = () => page.locator('.tree-directory[data-path="drafts"] > summary');
     await action(page, summary(), 'newFile');
-    await expect(page.locator('#new-file-path')).toHaveValue('drafts/');
-    await page.locator('#new-file-path').fill('drafts/readme.md'); await page.locator('#new-file-form button[type="submit"]').click();
+    await expect(page.locator('#new-file-path')).toHaveValue('');
+    await expect(page.locator('#new-file-destination')).toContainText('drafts/');
+    await page.locator('#new-file-path').fill('readme.md'); await page.locator('#new-file-form button[type="submit"]').click();
     await expect(page.locator('#new-file-dialog')).not.toBeVisible();
     await expect(page.getByTestId('editor')).toHaveAttribute('data-path', 'drafts/readme.md');
     await page.locator('#markdown-editor-mode').selectOption('source');

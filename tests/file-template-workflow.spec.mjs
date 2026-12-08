@@ -10,7 +10,8 @@ async function newFileIn(page, folder) {
   await page.locator(`.tree-directory[data-path="${folder}"] > summary`).click({ button: 'right' });
   await page.locator('#file-context-menu [data-action="newFile"]').click();
   await expect(dialog(page)).toBeVisible();
-  await expect(page.locator('#new-file-path')).toHaveValue(`${folder}/`);
+  await expect(page.locator('#new-file-path')).toHaveValue('');
+  await expect(page.locator('#new-file-destination')).toContainText(folder + '/');
   await expect(page.locator('#new-file-template')).toBeEnabled();
   await expect(page.locator('#new-file-template')).toHaveValue('');
 }
@@ -36,7 +37,8 @@ test('フォルダー内のファイル作成で標準と自分のテンプレ�
   await newFileIn(page, 'destination');
   await page.locator('#new-file-template').selectOption('builtin-markdown');
   await expect(page.locator('#new-file-template-preview')).toContainText('# Notes');
-  await expect(page.locator('#new-file-path')).toHaveValue('destination/notes.md');
+  await expect(page.locator('#new-file-path')).toHaveValue('notes.md');
+  await expect(page.locator('#new-file-destination')).toContainText('destination/notes.md');
   await page.locator('#create-file').click();
   await expect(dialog(page)).toBeHidden();
   await expect(page.getByTestId('editor')).toHaveAttribute('data-path', 'destination/notes.md');
@@ -49,7 +51,7 @@ test('フォルダー内のファイル作成で標準と自分のテンプレ�
   await page.locator('#new-file-template-file').selectOption('template-parts/second.tex');
   await expect(page.locator('#new-file-template-preview')).toContainText('テンプレートに登録した本文');
   await expect(page.locator('#new-file-path')).toHaveValue('destination/renamed.tex');
-  await expect(page.locator('#new-file-template-note')).toContainText('テキストファイル 1 個');
+  await expect(page.locator('#new-file-template-note')).toContainText('新しいファイルにコピー');
   await page.screenshot({ path: testInfo.outputPath('create-file-from-template.png') });
   await page.locator('#create-file').click();
   await expect(dialog(page)).toBeHidden();
@@ -82,4 +84,41 @@ test('フォルダー内のファイル作成で標準と自分のテンプレ�
   await dialog(page).getByRole('button', { name: 'キャンセル', exact: true }).click();
   expect((await readdir(destination)).sort()).toEqual(['empty.md', 'notes.md', 'occupied.tex', 'renamed.tex']);
   expect(errors).toEqual([]);
+});
+
+test('one right-click on an unopened item opens working actions for that item', async ({page,session},testInfo) => {
+  const folder=path.join(session.project,'drafts');
+  await mkdir(folder);
+  await writeFile(path.join(folder,'keep.md'),'# Keep');
+  await writeFile(path.join(session.project,'unopened.txt'),'Unopened');
+  await openProject(session);await openEditor(page,session);
+  const active=page.getByTestId('editor');
+  const summary=page.locator('.tree-directory[data-path="drafts"] > summary');
+  await expect(summary.locator('..')).not.toHaveAttribute('open','');
+  await summary.click({button:'right'});
+  const menu=page.locator('#file-context-menu');
+  await expect(active).toHaveAttribute('data-path','main.tex');
+  await expect(menu.locator('.file-menu-target')).toHaveText('drafts');
+  await menu.locator('[data-action=newFile]').click();
+  await expect(page.locator('#new-file-path')).toBeFocused();
+  await expect(page.locator('#new-file-path')).toHaveValue('');
+  await expect(page.locator('#create-file')).toBeDisabled();
+  await page.locator('#new-file-dialog').screenshot({path:testInfo.outputPath('new-file-from-folder.png')});
+  await page.locator('#new-file-path').fill('plan.md');
+  await expect(page.locator('#new-file-destination')).toContainText('drafts/plan.md');
+  await page.locator('#new-file-path').press('Enter');
+  await expect(active).toHaveAttribute('data-path','drafts/plan.md');
+  expect(await readFile(path.join(folder,'plan.md'),'utf8')).toBe('');
+  const file=page.getByTestId('file-unopened.txt');
+  await file.scrollIntoViewIfNeeded();
+  const bounds=await file.boundingBox(), tree=await page.locator('#file-tree').boundingBox();
+  await page.mouse.click(tree.x+2,bounds.y+bounds.height/2,{button:'right'});
+  await expect(menu.locator('.file-menu-target')).toHaveText('unopened.txt');
+  await menu.locator('[data-action=rename]').click();
+  await expect(page.locator('#file-action-path')).toHaveValue('unopened.txt');
+  await page.locator('#file-action-path').fill('renamed.txt');
+  await page.locator('#file-action-submit').click();
+  await expect(page.locator('#file-action-dialog')).toBeHidden();
+  expect(await readFile(path.join(session.project,'renamed.txt'),'utf8')).toBe('Unopened');
+  await expect(active).toHaveAttribute('data-path','drafts/plan.md');
 });

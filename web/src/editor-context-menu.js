@@ -1,3 +1,4 @@
+import { contextMenuTarget } from './context-menu-target.js';
 import { Transaction as SourceTransaction } from '@codemirror/state';
 import { t, onLanguageChange } from './i18n.js';
 import { isMac } from './platform-keys.js';
@@ -112,8 +113,9 @@ export function createEditorContextMenu({ root, getEditor, actions, isBlocked = 
   }, true);
   listen(root, 'contextmenu', event => {
     if (event.shiftKey) { close(); return; }
-    const editor = available(event.target);
-    if (editor && open(editor, event, event.button !== 2 && !event.ctrlKey)) {
+    const {node,keyboard} = contextMenuTarget(root,event);
+    const editor = available(node);
+    if (editor && open(editor, event, keyboard)) {
       event.preventDefault(); event.stopPropagation();
     }
   }, true);

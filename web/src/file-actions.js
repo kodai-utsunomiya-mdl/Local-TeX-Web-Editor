@@ -1,3 +1,4 @@
+import { contextMenuTarget } from './context-menu-target.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 
 const labels = {
@@ -11,7 +12,7 @@ const labels = {
   importProject: ['ZIP を読み込む…', 'Import ZIP…'], downloadProject: ['プロジェクトを ZIP でダウンロード', 'Download project as ZIP'], saveProjectAs: ['ZIP にして名前を付けて保存…', 'Save project ZIP as…'],
   relative: ['相対パスをコピー', 'Copy relative path'], absolute: ['絶対パスをコピー', 'Copy full path'],
   cancel: ['キャンセル', 'Cancel'], close: ['閉じる', 'Close'], create: ['作成', 'Create'], delete: ['削除', 'Delete'],
-  path: ['プロジェクト内のパス', 'Path in the project'],
+  path: ['プロジェクト内のパス', 'Path in the project'], folderName: ['作成するフォルダー名', 'New folder name'],
   copyPath: ['コピー先のプロジェクト内のパス', 'Destination path in the project'],
   copyTitle: ['ファイルやフォルダーのコピーを作成', 'Create a copy of a file or folder'],
   copyHelp: ['保存済みの内容をコピーします。名前や保存先を変更できます。元のファイルはそのまま残ります。', 'Copy the saved contents. You can change the name or destination folder. The original stays in place.'],
@@ -34,6 +35,11 @@ const labels = {
 };
 export const fileActionText = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
 const make = (tag, className, value) => { const node = document.createElement(tag); if (className) node.className = className; if (value != null) node.textContent = value; return node; };
+export function creationPath(folder, input) {
+  const name = input.trim().replaceAll('\\','/');
+  return folder && !name.includes('/') ? folder + '/' + name : name;
+}
+
 const parentPath = path => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
 
 export function mapEntryPath(path, from, to, directory) {
@@ -100,10 +106,11 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
 
   function closeMenu(restore = false) {
     menu.hidden = true;
+    returnFocus?.classList.remove('file-context-target');
     if (returnFocus?.isConnected) { returnFocus.setAttribute('aria-expanded', 'false'); if (restore) returnFocus.focus(); }
   }
   function language() {
-    menu.ariaLabel = text('menu'); close.ariaLabel = text('close'); cancel.textContent = text('cancel'); label.textContent = text(action === 'copy' ? 'copyPath' : 'path');
+    menu.ariaLabel = text('menu'); close.ariaLabel = text('close'); cancel.textContent = text('cancel'); label.textContent = text(action === 'folder' ? 'folderName' : action === 'copy' ? 'copyPath' : 'path');
     if (!dialog.open && !action) return;
     title.textContent = text(action === 'copy' ? 'copyTitle' : action === 'rename' ? 'renameTitle' : action === 'delete' ? 'deleteTitle' : 'folderTitle');
     help.textContent = text(action === 'copy' ? 'copyHelp' : action === 'rename' ? 'renameHelp' : action === 'delete' ? entry.directory ? 'deleteFolderHelp' : 'deleteHelp' : 'folderHelp');
@@ -148,7 +155,7 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
       if (kind !== 'folder') await inspectOpenDocuments(entry, kind);
       error.hidden = true; current.textContent = target.path || projectRoot;
       input.hidden = label.hidden = kind === 'delete'; input.required = kind !== 'delete';
-      input.value = kind === 'copy' ? getCopyPath(entry) : kind === 'rename' ? target.path : (target.path ? `${target.path}/` : '');
+      input.value = kind === 'copy' ? getCopyPath(entry) : kind === 'rename' ? target.path : '';
       submit.classList.toggle('button-stop', kind === 'delete'); submit.classList.toggle('button-primary', kind !== 'delete');
       language(); if (options?.note) help.textContent=options.note; dialog.showModal();
       if (kind === 'delete') cancel.focus();
@@ -170,7 +177,7 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
       let reviewRequired = false;
       try {
         const method = action === 'rename' ? 'PATCH' : action === 'delete' ? 'DELETE' : 'POST';
-        const body = action === 'folder' ? { path: input.value.trim() } : { path: entry.path, revision: entry.revision, ...(['rename', 'copy'].includes(action) ? { newPath: input.value.trim() } : {}), ...(action === 'copy' ? { action: 'copy' } : {}) };
+        const body = action === 'folder' ? { path: creationPath(entry.path, input.value) } : { path: entry.path, revision: entry.revision, ...(['rename', 'copy'].includes(action) ? { newPath: input.value.trim() } : {}), ...(action === 'copy' ? { action: 'copy' } : {}) };
         if (action !== 'delete') checkDestination(body.newPath || body.path, action === 'rename' ? entry : null);
         if (action==='delete') await removalOptions?.beforeDelete?.();
         const result = await api('/api/entry', { method, body, projectRoot, timeout: action === 'copy' ? 120000 : 60000 });
@@ -194,22 +201,35 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
     });
   });
 
-  function targetAt(node) {
-    const file = node.closest('.file-button');
-    if (file && tree.contains(file)) return { path: file.dataset.path, directory: false, anchor: file };
-    const directory = node.closest('.tree-directory');
-    if (directory && tree.contains(directory)) return { path: directory.dataset.path, directory: true, anchor: directory.querySelector('summary') };
-    return { path: '', directory: true, anchor: tree };
+  function targetAt(node, pointerY) {
+    const treeRoot = { path:'', directory:true, anchor:tree };
+    if (!node || !tree.contains(node)) return treeRoot;
+    let row = node.closest('.file-button, .tree-directory > summary');
+    if (!row && Number.isFinite(pointerY)) {
+      // The indentation and padding belong to a list container in the DOM.
+      // Hit-test the body of the visible row at the same height.
+      const rect = tree.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + tree.clientLeft + tree.clientWidth - 12, pointerY);
+      if (hit && tree.contains(hit)) row = hit.closest('.file-button, .tree-directory > summary');
+    }
+    if (row?.classList.contains('file-button')) return { path:row.dataset.path, directory:false, anchor:row };
+    const directory = row?.closest('.tree-directory') || node.closest('.tree-directory');
+    if (directory) return { path:directory.dataset.path, directory:true, anchor:directory.querySelector(':scope > summary') };
+    return treeRoot;
   }
   function openMenu(target, x, y) {
     if (busy || isBlocked() || !getProject()) return;
     closeMenu(); returnFocus = target.anchor;
+    const menuProject = getProject().root;
+    if (target.path) returnFocus.classList.add('file-context-target');
     returnFocus.setAttribute('aria-haspopup', 'menu'); returnFocus.setAttribute('aria-expanded', 'true');
-    menu.replaceChildren();
+    const caption = make('div','file-menu-target',target.path || getProject().name || getProject().root);
+    caption.dir = 'auto';
+    menu.replaceChildren(caption);
     const folder = target.directory ? target.path : parentPath(target.path);
     const item = (key, handler, danger = false) => {
       const button = make('button', danger ? 'danger' : '', text(key)); button.type = 'button'; button.role = 'menuitem'; button.tabIndex = -1; button.dataset.action = key;
-      button.addEventListener('click', () => { closeMenu(); perform(handler); }); menu.append(button);
+      button.addEventListener('click', () => { closeMenu(); if (getProject()?.root === menuProject) perform(handler); }); menu.append(button);
     };
     const separator = () => { const rule = make('div', 'file-menu-separator'); rule.role = 'separator'; menu.append(rule); };
     if (target.path) {
@@ -242,9 +262,29 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
     const rect = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(6, Math.min(x, innerWidth - rect.width - 6))}px`;
     menu.style.top = `${Math.max(6, Math.min(y, innerHeight - rect.height - 6))}px`;
-    menu.querySelector('button')?.focus();
+    menu.querySelector('button')?.focus({preventScroll:true});
   }
-  tree.addEventListener('contextmenu', event => { if (isBlocked() || !getProject()) return; event.preventDefault(); openMenu(targetAt(event.target), event.clientX, event.clientY); });
+  let pressedItem = null;
+  tree.addEventListener('pointerdown', event => {
+    pressedItem = null;
+    if (event.button !== 2 || isBlocked() || !getProject() || event.target.closest('.compiled-pdf-button')) return;
+    const row = targetAt(event.target,event.clientY);
+    pressedItem = {row, root:getProject().root, x:event.clientX, y:event.clientY};
+    // Give the row keyboard focus without opening the document or toggling a folder.
+    row.anchor.focus({preventScroll:true});
+  },true);
+  tree.addEventListener('pointercancel', () => { pressedItem = null; });
+  tree.addEventListener('contextmenu', event => {
+    if (isBlocked() || !getProject()) return;
+    event.preventDefault();
+    const {node,keyboard} = contextMenuTarget(tree,event);
+    const press = pressedItem;
+    pressedItem = null;
+    const samePress = !keyboard && press?.root === getProject().root &&
+      Math.abs(press.x-event.clientX) < 5 && Math.abs(press.y-event.clientY) < 5;
+    const target = samePress && press.row.anchor.isConnected ? press.row : targetAt(node,keyboard ? undefined : event.clientY);
+    openMenu(target,event.clientX,event.clientY);
+  });
   tree.addEventListener('keydown', event => {
     if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
       event.preventDefault(); const target = targetAt(event.target), rect = target.anchor.getBoundingClientRect(); openMenu(target, rect.left + 12, rect.bottom);
