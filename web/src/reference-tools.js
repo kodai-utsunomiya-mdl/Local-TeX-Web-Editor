@@ -1,3 +1,4 @@
+import {dismissOnBackdropClick} from './dialog-backdrop.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { extractReferenceTokens, referenceAt, planReferenceRename, validReferenceKey } from './references-data.js';
 
@@ -204,7 +205,7 @@ export function createReferenceTools({ getFiles, readFile, getCurrent, onOpen, o
 
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { generation++; busy = false; refresh.disabled = false; });
-  dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+  dismissOnBackdropClick(dialog,()=>dialog.close());
   search.addEventListener('input', renderKeys);
   refresh.addEventListener('click', () => perform(() => load()));
   const unsubscribe = onLanguageChange(language); language();

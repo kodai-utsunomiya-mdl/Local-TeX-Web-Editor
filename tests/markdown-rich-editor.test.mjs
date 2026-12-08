@@ -410,7 +410,7 @@ test('数字に接するドル記号の式も，入力した区切りと TeX の
   assert.equal(editor.text, '3$x$4'); assert.equal(parseMarkdown(editor.text).eq(editor.view.state.doc), true);
 });
 
-test('表のセルに独立した数式を入れず，コードの書式からも行内数式を挿入できる', () => {
+test('表のセルに独立した数式を入れず，コードの書式からもインライン数式を挿入できる', () => {
   const original = '| A | B |\n| --- | --- |\n| one | two |';
   const table = editorFor(original); selectText(table, 'one');
   const before = table.view.state;

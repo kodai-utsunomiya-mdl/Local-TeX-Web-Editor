@@ -237,7 +237,7 @@ test('直接編集で選んだ TeX を数式にし，既存の式を各記法と
   await expect.poll(() => readFile(file, 'utf8')).toBe(savedText);
 });
 
-test('表のセルでは行内数式を選び，行と列を変えずに挿入できる', async ({ page, session }) => {
+test('表のセルではインライン数式を選び，行と列を変えずに挿入できる', async ({ page, session }) => {
   await openMarkdown(page, session, 'Paragraph.\n\n| Name | Value |\n| --- | --- |\n| Result | x + y |\n');
   await rich(page).locator('p').first().click();
   await page.keyboard.press('End');

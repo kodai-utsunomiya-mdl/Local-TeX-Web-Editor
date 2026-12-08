@@ -11,8 +11,9 @@ export function enableInsertionKeys({available,invoke,notify}) {
   function cancel(){clearTimeout(pending);pending=0;}
   function label(event){
     const el=event.target.closest?.('[data-insert-key]');if (!el)return;
-    const spec=insertKeys.find(([k])=>k===el.dataset.insertKey);if(!spec)return;
-    const text=t(spec[1])+' ('+insertionKeyText(spec[0])+')';
+    const keys = el.dataset.insertKey.split(' ');
+    const text = insertKeys.filter(([k])=>keys.includes(k)).map(([k,name])=>t(name)+' ('+insertionKeyText(k)+')').join('\n');
+    if (!text) return;
     el.title=text;el.setAttribute('aria-description',text);
   }
   document.addEventListener('pointerover',label);

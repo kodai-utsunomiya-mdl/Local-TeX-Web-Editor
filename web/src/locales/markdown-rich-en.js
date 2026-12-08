@@ -6,7 +6,6 @@ export const markdownRichEnglish = {
   '参照が変わりました。原稿を確認してください。':'The reference has changed. Check the document.',
   '原稿を保存できませんでした。':'Could not save the manuscript.',
 
-  'インライン数式':'Inline equation',
   '本文から画像を削除':'Remove image from document',
   '表全体の幅を調整 (左右の矢印キーでも変更)': 'Resize table (or use the left and right arrow keys)',
   '段落を上へ移動 (Alt + Shift + ↑)': 'Move block up (Alt + Shift + ↑)',

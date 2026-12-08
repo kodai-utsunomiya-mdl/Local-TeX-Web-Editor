@@ -40,7 +40,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     if (error.message === 'link-url') return new Error(t('リンク先には http・https・mailto の URL，またはプロジェクト内の相対パスを入力してください．'));
     if (error.message === 'code-language') return new Error(t('言語の名前は空白や backtick を含めずに入力してください．'));
     if (error.message === 'math-empty') return new Error(t('数式の TeX を入力してください．'));
-    if (error.message === 'math-line') return new Error(t('行内数式は 1 行で入力してください．複数行では「独立した数式」を選んでください．'));
+    if (error.message === 'math-line') return new Error(t('インライン数式は 1 行で入力してください．複数行では「独立した数式」を選んでください．'));
     if (error.message === 'math-delimiter') return new Error(t('数式の記法を選び直してください．'));
     return error;
   }
@@ -61,7 +61,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   }
   function button(key, caption, action, className = '') {
     const button = element('button', { type: 'button', class: `markdown-edit-button ${className}`.trim(), title: t(key), 'aria-label': t(key), 'data-i18n-title': key, 'data-i18n-aria-label': key });
-    const mnemonic={'画像を挿入':'I','表を挿入':'T','新しい Markdown ページ':'P','リンクを挿入':'L','数式を挿入':'M','コードブロック':'C'}[key];
+    const mnemonic={'画像を挿入':'I','表を挿入':'T','新しい Markdown ページ':'P','リンクを挿入':'L','数式を挿入':'M D','コードブロック':'C'}[key];
     if (mnemonic) button.dataset.insertKey=mnemonic;
     button.append(typeof caption === 'string' ? element('span', { 'aria-hidden': 'true' }, caption) : caption);
     button.addEventListener('mousedown', event => event.preventDefault());
@@ -207,8 +207,8 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const mathDialog = createImportDialog('markdown-math-dialog', '数式を挿入');
   const mathPlacement = labelledInput('markdown-math-placement', '数式の配置', 'select');
   const mathDisplayOption = translated('option', '独立した数式', { value: 'display' });
-  mathPlacement.input.append(translated('option', '行内数式', { value: 'inline' }), mathDisplayOption);
-  const mathDelimiter = labelledInput('markdown-math-delimiter', '行内数式の記法', 'select');
+  mathPlacement.input.append(translated('option', 'インライン数式', { value: 'inline' }), mathDisplayOption);
+  const mathDelimiter = labelledInput('markdown-math-delimiter', 'インライン数式の記法', 'select');
   mathDelimiter.input.append(translated('option', 'GitHub の形式 ($`...`$)', { value: '$`' }), element('option', { value: '$' }, '$...$'), element('option', { value: '\\(' }, '\\(...\\)'));
   const mathOptions = element('div', { class: 'markdown-math-options' });
   mathOptions.append(mathPlacement.group, mathDelimiter.group);

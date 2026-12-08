@@ -1,3 +1,4 @@
+import {dismissOnBackdropClick} from './dialog-backdrop.js';
 import {insertKeys,insertionKeyText} from './insertion-keys.js';
 import { t, getLanguage, onLanguageChange } from './i18n.js';
 import { shortcutModifier } from './platform-keys.js';
@@ -107,11 +108,7 @@ export function createHelp({ button, dialog, getMeta, getActions, onOpenSettings
   button.addEventListener('click', show);
   byId('help-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => button.setAttribute('aria-expanded', 'false'));
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
-  });
+  dismissOnBackdropClick(dialog,()=>dialog.close());
   document.addEventListener('keydown', event => {
     if (event.key !== 'F1' || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     event.preventDefault(); show();

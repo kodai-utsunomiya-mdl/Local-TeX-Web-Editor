@@ -86,6 +86,7 @@ export function createEditorContextMenu({ root, getEditor, actions, isBlocked = 
     for (const { action, label } of editorInsertionItems(editor.path)) {
       const button = document.createElement('button');
       button.type = 'button'; button.role = 'menuitem'; button.tabIndex = -1; button.dataset.action = action; button.textContent = t(label);
+      const key={image:'I',table:'T',page:'P',link:'L',math:'M D',code:'C'}[action];if(key) button.dataset.insertKey=key;
       button.addEventListener('click', () => {
         const target = context;
         if (isBlocked() || !editorContextIsCurrent(target)) { close(true); return; }
