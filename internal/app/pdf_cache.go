@@ -269,6 +269,7 @@ func cachedSourcesChanged(root string, sources map[string]string, stamps map[str
 		return false
 	}
 	values := make([]cachedSourceRevision, len(pending))
+	checkedAt := time.Now()
 	var next atomic.Int64
 	var changed atomic.Bool
 	var workers sync.WaitGroup
@@ -283,7 +284,7 @@ func cachedSourcesChanged(root string, sources map[string]string, stamps map[str
 					return
 				}
 				path := pending[index]
-				if expected, ok := stamps[path]; ok && expected.Size == sizes[path] {
+				if expected, ok := stamps[path]; ok && expected.Size == sizes[path] && expected.Settled(checkedAt) {
 					if actual, reliable := platform.PathSourceStamp(absoluteFrom(root, path)); reliable && actual == expected {
 						values[index] = cachedSourceRevision{sources[path], actual, true}
 						continue
