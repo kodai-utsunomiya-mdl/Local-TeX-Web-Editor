@@ -2,6 +2,7 @@
 // preserves pixel widths without changing its cells in other Markdown readers.
 export function markdownTableWidths(parser) {
   parser.core.ruler.after('block','table_widths',state=>{
+    if (!state.src.includes('column-widths:')) return;
     const tokens=state.tokens;
     for(let i=0;i+3<tokens.length;i++){
       const [paragraph,inline,close,table]=tokens.slice(i,i+4);

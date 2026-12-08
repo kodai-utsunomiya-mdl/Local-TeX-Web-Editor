@@ -87,3 +87,5 @@
 .rich-table-size-track { min-height: 12px; text-align: right; line-height: 1; }
 .rich-table-size-grip { padding: 0 5px; min-width: 26px; height: 18px; border: 0; color: var(--muted); background: transparent; cursor: ew-resize; touch-action: none; vertical-align: top; }
 .rich-table-size-grip:is(:hover,:focus-visible) { background: var(--accent-soft); color: var(--accent); }
+
+.markdown-rich-document .tableWrapper.rich-table-fixed { width: fit-content; }

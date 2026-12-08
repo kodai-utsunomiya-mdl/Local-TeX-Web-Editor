@@ -88,7 +88,7 @@ local editor
 ### Additional requirements
 
 ```text
-Current Microsoft Edge or Google Chrome
+Tested with current releases of Google Chrome and Microsoft Edge
 TeX installed through the app, or an existing TeX Live with latexmk and SyncTeX
 Internet access for TeX setup and additional package downloads
 About 2 GB free for initial TeX setup; extra packages may need more space
@@ -152,7 +152,7 @@ PDF プレビュー
 ### 追加の動作条件
 
 ```text
-現在の Microsoft Edge または Google Chrome
+ブラウザでは、Google Chrome と Microsoft Edge の現行版で動作を確認しています。
 アプリから導入する TeX、または latexmk と SyncTeX を含む既存の TeX Live
 TeX の導入と追加パッケージの取得にはインターネット接続
 初期導入時の空き容量は約 2 GB が目安。追加パッケージによって増加
@@ -205,7 +205,7 @@ Use these notes with the Store package after checking its launch, save and compi
 ```text
 Local TeX Web Editor is a Windows desktop application with a browser interface. Launching it from the Start menu starts a server on the local loopback address and opens the editor in the default browser. The page is served by the installed app on this computer. No app login or subscription is required.
 
-For review, use a current Microsoft Edge or Google Chrome. Download the sample ZIP below and extract it to a writable project folder. It contains main.tex and notes.md.
+We tested the steps below in current versions of Google Chrome and Microsoft Edge. Download the sample ZIP below and extract it to a writable project folder. It contains main.tex and notes.md.
 
 Sample project: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/downloads/store-review-sample.zip
 
@@ -250,7 +250,7 @@ Privacy: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/
 ```text
 Local TeX Web Editor は、ブラウザを画面として使う Windows のデスクトップアプリです。スタートメニューから起動すると、PC の loopback アドレスでサーバーを起動し、既定のブラウザに編集画面を開きます。このページは、同じ PC にインストールされたアプリから読み込みます。アプリのログインやサブスクリプションは不要です。
 
-確認には現在の Microsoft Edge または Google Chrome を使います。下記のサンプル ZIP をダウンロードし、書き込み可能なプロジェクトフォルダーへ展開します。main.tex と notes.md が入っています。
+以下の手順は Google Chrome と Microsoft Edge の現行版で確認しています。下記のサンプル ZIP をダウンロードし、書き込み可能なプロジェクトフォルダーへ展開します。main.tex と notes.md が入っています。
 
 サンプルのプロジェクト: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/downloads/store-review-sample.zip
 

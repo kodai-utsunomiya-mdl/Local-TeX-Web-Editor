@@ -15,7 +15,7 @@ export function leaveTable(view, endOnly=false) {
 function paragraphAfter(view,pos){
   if(!view.editable)return false;
   const {state}=view, tr=state.tr, resolved=tr.doc.resolve(pos);
-  if(!resolved.nodeAfter?.isTextblock){
+  if(resolved.nodeAfter?.type!==state.schema.nodes.paragraph){
     if(!resolved.parent.canReplaceWith(resolved.index(),resolved.index(),state.schema.nodes.paragraph))return false;
     tr.insert(pos,state.schema.nodes.paragraph.create());
   }
@@ -62,7 +62,7 @@ export class ResizableMarkdownTable extends TableView {
   }
   measured(){return [...this.table.rows[0].cells].map(c=>Math.max(32,c.getBoundingClientRect().width));}
   widths(base,delta){const total=base.reduce((a,b)=>a+b,0);return base.map(w=>Math.max(32,Math.min(65535,Math.round(w*(total+delta)/total))));}
-  syncTrack(){this.track.style.width=this.table.style.width;this.track.style.minWidth=this.table.style.minWidth;}
+  syncTrack(){this.dom.classList.toggle('rich-table-fixed',!!this.table.style.width);this.track.style.width=this.table.style.width;this.track.style.minWidth=this.table.style.minWidth;}
   start(e){
     if(e.button!==0 || !this.view.editable || this.drag)return;
     e.preventDefault();this.grip.setPointerCapture(e.pointerId);

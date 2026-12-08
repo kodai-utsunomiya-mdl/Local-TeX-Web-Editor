@@ -36,7 +36,7 @@ Local TeX Web Editor は，PC 上の文書やコードを普段のブラウザ�
 | --- | --- |
 | Windows | Windows 10 / 11，x64．Store 版は Windows 10 build 19041 以降 |
 | Mac | macOS 12 Monterey 以降，Apple Silicon / Intel |
-| ブラウザ | 現行の Chrome または Edge |
+| 動作を確認しているブラウザ | Google Chrome と Microsoft Edge の現行版 |
 | TeX の新規導入 | インターネット接続と作業用の空き容量 約 2 GB |
 
 TeX を含む必要なソフトウェアが導入済みなら，原稿の編集と組版は PC 内で行える．配布ファイルとユーザーデータの容量は [保存先の説明](#アプリとデータの保存先) を参照．

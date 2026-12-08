@@ -20,12 +20,10 @@ import { createHelp } from './help.js';
 import { stateForOtherView, restoredTabPaths } from './shared-editor.js';
 import { NavigationHistory, afterNavigationFrame } from './navigation-history.js';
 import { createProjectSearch, replaceProjectDocuments } from './project-search.js';
-import { createEditHistory } from './edit-history.js';
 import { createReferenceTools } from './reference-tools.js';
 import { createInsertTools } from './insert-tools.js';
 import { createEditorContextMenu } from './editor-context-menu.js';
 import { createDocumentTools } from './document-tools.js';
-import { createTemplateManager } from './template-manager.js';
 import { createFileTemplatePicker } from './file-template-picker.js';
 import { createProjectHome } from './project-home.js';
 import { createProjectZIP, exportProjectZIP } from './project-zip.js';
@@ -50,7 +48,6 @@ import { browserTokenKey, editorLaunchScheme, restoreBrowserToken, rememberBrows
 import { isMac, shortcutModifier } from './platform-keys.js';
 import { renderTeXPackagesHelp } from './tex-packages.js';
 import { createTeXSetup, isTeXSetupRunning, missingTeXPrograms, teXEnvironment } from './tex-setup.js';
-import { createTeXManagement } from './tex-management.js';
 import { createSettingsReset } from './settings-reset.js';
 import { extractTexMetadata, extractCitations, compileTarget } from './tex-tools.js';
 
@@ -147,7 +144,6 @@ let documentTools = null;
 let referenceTools = null;
 let projectSearch = null;
 let documentHistory = null;
-let templateManager = null;
 let texSetup = null;
 let texManagement = null;
 let settingsReset = null;
@@ -1785,8 +1781,8 @@ function renderToolStatus() {
     busy: state.texSetupBusy || !!state.operation || isRunning(),
     onInstall: values => texSetup?.open({ reason: 'packages', operation: 'packages', ...values }),
     onSetup: () => texSetup?.open({ reason: 'settings' }),
-    onOpenManager: () => texManagement?.open({ openManager: true }),
-    onManage: () => texManagement?.open(),
+    onOpenManager: () => openTeXManagement({ openManager: true }),
+    onManage: () => openTeXManagement(),
   });
 }
 function updateApplicationDetails(meta) {
@@ -3221,7 +3217,7 @@ async function loadProjectSession(root, generation) {
   state.persistenceReady = true;
   viewer.restorePosition(state.session?.pdf, state.session?.pdfPositions);
   state.outlineScope = state.session?.outlineScope === 'document' ? 'document' : 'file';
-  setSidebar(state.session?.sidebar === 'outline' ? 'outline' : 'files');
+  setSidebar(state.session?.sidebar === 'outline' ? 'outline' : 'files', false);
   renderRecovery();
   $('draft-status').textContent = availableDrafts().length ? t("前回の草稿があります") : '';
 }
@@ -3535,7 +3531,7 @@ async function indexProject(force = false) {
   }));
   if (generation === state.projectGeneration) { state.indexing = false; rebuildIndex(); }
 }
-function setSidebar(mode) {
+function setSidebar(mode, render = true) {
   state.sidebar = mode;
   const outline = mode === 'outline';
   $('file-tree').hidden = outline; $('outline-tree').hidden = !outline;
@@ -3544,7 +3540,8 @@ function setSidebar(mode) {
   $('files-tab').setAttribute('aria-selected', String(!outline)); $('outline-tab').setAttribute('aria-selected', String(outline));
   $('file-filter').placeholder = outline ? t("見出しを検索") : t("ファイルを検索");
   $('file-filter').setAttribute('aria-label', outline ? t("見出しを検索") : t("ファイルを検索"));
-  renderTree(); renderOutline(); scheduleSession();
+  if (render) renderOutline();
+  scheduleSession();
 }
 function renderOutline() {
   if (!outlineTree) return;
@@ -3590,7 +3587,7 @@ function initializeLogIssues(createLogIssues) {
     }),
     onAction: action => runTask(async () => {
       if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
-      else if (action.kind === 'package') await texManagement.open({query:action.query});
+      else if (action.kind === 'package') await openTeXManagement({query:action.query});
       else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
     }),
   });
@@ -3724,7 +3721,21 @@ projectSearch = createProjectSearch({
   openSource: (path, line, column, from, to) => navigate(() => goToSource(path, line, column, { from, to })),
   replaceDocuments: applyProjectReplacements,
 });
-documentHistory = createEditHistory({ api, getActiveDocument: currentDocumentSnapshot, replaceEditorText });
+// These dialogs have no visible controls until they are opened. Share an
+// in-flight import between clicks, while keeping failed downloads retryable.
+function openOnDemand(create) {
+  let loading;
+  return async (...args) => {
+    const generation=state.projectGeneration;
+    loading ||= create().catch(error => { loading = null; throw error; });
+    const dialog = await loading;
+    if (!state.closed && !state.resetDetected && generation === state.projectGeneration) return dialog.open(...args);
+  };
+}
+const openDocumentHistory = openOnDemand(async () => {
+  const {createEditHistory} = await import('./edit-history.js');
+  return documentHistory = createEditHistory({ api, getActiveDocument: currentDocumentSnapshot, replaceEditorText });
+});
 referenceTools = createReferenceTools({
   getFiles: () => state.meta?.project?.files || [],
   readFile: async path => {
@@ -3749,7 +3760,10 @@ documentTools = createDocumentTools({
   },
   insertText: insertSourceText, refreshProject: refreshFiles, openFile, focusDocument: focusSourceDocument, onError: showError,
 });
-templateManager = createTemplateManager({ api, getProject: () => state.meta?.project, saveAll, openProject: openCreatedProject, onError: showError });
+const openTemplates = openOnDemand(async () => {
+  const {createTemplateManager} = await import('./template-manager.js');
+  return createTemplateManager({ api, getProject: () => state.meta?.project, saveAll, openProject: openCreatedProject, onError: showError });
+});
 texSetup = createTeXSetup({
   api, getMeta: () => state.meta, home: $('tex-setup-home'), indicator: $('tex-setup-status'),
   isBlocked: () => !!state.operation || state.closed || isRunning(),
@@ -3786,16 +3800,19 @@ texSetup = createTeXSetup({
     }
     await startBuild();
   },
-  onCreateSample: () => templateManager.open(), onManage: () => texManagement?.open(), onClose: scheduleAutoSave,
+  onCreateSample: () => openTemplates(), onManage: () => openTeXManagement(), onClose: scheduleAutoSave,
 });
-texManagement = createTeXManagement({
-  api, getMeta: () => state.meta, getSetup: () => texSetup.snapshot,
-  isBusy: () => state.texSetupBusy, isBlocked: () => !!state.operation || state.closed || isRunning(),
-  onInstall: () => texSetup.open({ reason: 'settings' }),
-  onAdd: values => texSetup.open({ reason: 'packages', operation: 'packages', ...values }),
-  onRemove: plan => texSetup.removePackages(plan), onUninstall: (inspection, confirmation) => texSetup.uninstall(inspection, confirmation),
-  onEnvironment: environment => texSetup.setEnvironment(environment),
-  onProgress: operation => texSetup.open({ reason: 'packages', operation, progress: true }), onClose: scheduleAutoSave,
+const openTeXManagement = openOnDemand(async () => {
+  const {createTeXManagement} = await import('./tex-management.js');
+  return texManagement = createTeXManagement({
+    api, getMeta: () => state.meta, getSetup: () => texSetup.snapshot,
+    isBusy: () => state.texSetupBusy, isBlocked: () => !!state.operation || state.closed || isRunning(),
+    onInstall: () => texSetup.open({ reason: 'settings' }),
+    onAdd: values => texSetup.open({ reason: 'packages', operation: 'packages', ...values }),
+    onRemove: plan => texSetup.removePackages(plan), onUninstall: (inspection, confirmation) => texSetup.uninstall(inspection, confirmation),
+    onEnvironment: environment => texSetup.setEnvironment(environment),
+    onProgress: operation => texSetup.open({ reason: 'packages', operation, progress: true }), onClose: scheduleAutoSave,
+  });
 });
 fileTemplatePicker = createFileTemplatePicker({
   host: $('new-file-template-picker'), pathInput: $('new-file-path'), api,
@@ -3962,7 +3979,7 @@ onClick('settings-reset-data', () => {
 onClick('settings-button', showSettings); onClick('main-document', showSettings);
 onClick('application-reload', () => { $('settings-dialog').close(); return reloadUpdatedApplication(); });
 onClick('settings-tex-setup', () => texSetup.open({ reason: 'settings', progress: state.texSetupBusy }));
-onClick('settings-tex-management', () => texManagement.open());
+onClick('settings-tex-management', () => openTeXManagement());
 onClick('install-synctex', () => {
   const current = teXEnvironment(texSetup.snapshot);
   const program = state.texPackages?.programs?.find(value => value.name === 'synctex');
@@ -3970,8 +3987,8 @@ onClick('install-synctex', () => {
   if (current.canInstallPackages) {
     return texSetup.open({ reason: 'packages', operation: 'packages', packages, reinstall: true });
   }
-  if (current.managerApplication) return texManagement.open({ openManager: true });
-  if (current.directory || state.meta?.latexmk || state.texPackages?.manager) return texManagement.open({ packages, reinstall: true });
+  if (current.managerApplication) return openTeXManagement({ openManager: true });
+  if (current.directory || state.meta?.latexmk || state.texPackages?.manager) return openTeXManagement({ packages, reinstall: true });
   return texSetup.open({ reason: 'settings' });
 });
 $('language-setting').addEventListener('change', event => {
@@ -4025,14 +4042,14 @@ onClick('split-editors', () => toggleSplitEditors());
 onClick('close-second-editor', () => toggleSplitEditors(false));
 function openWritingTool(action) { $('writing-menu').open = false; return action(); }
 onClick('reference-tools', () => openWritingTool(() => referenceTools.open()));
-onClick('document-history', () => openWritingTool(() => documentHistory.open()));
+onClick('document-history', () => openWritingTool(() => openDocumentHistory()));
 onClick('insert-image', () => openWritingTool(() => insertTools.openImage()));
 onClick('insert-table', () => openWritingTool(() => insertTools.openTable()));
 onClick('markdown-new-page', () => openWritingTool(() => documentTools.openMarkdownPage()));
 onClick('markdown-export-pdf', () => openWritingTool(() => documentTools.openMarkdownPDF()));
 onClick('pdf-export-text', () => openWritingTool(() => documentTools.openPDFText()));
-onClick('project-templates', () => openWritingTool(() => templateManager.open()));
-onClick('welcome-template', () => templateManager.open());
+onClick('project-templates', () => openWritingTool(() => openTemplates()));
+onClick('welcome-template', () => openTemplates());
 for (const slot of Object.values(editorSlots)) {
   slot.select.addEventListener('focus', () => renderPaneSelectors(slot.select));
   slot.select.addEventListener('pointerdown', () => renderPaneSelectors(slot.select));

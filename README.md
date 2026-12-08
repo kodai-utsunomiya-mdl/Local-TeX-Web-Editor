@@ -36,7 +36,7 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 | --- | --- |
 | Windows | Windows 10 or 11, x64. The Store edition requires Windows 10 build 19041 or later. |
 | Mac | macOS 12 Monterey or later on Apple Silicon or Intel |
-| Browser | A current version of Chrome or Edge |
+| Browsers tested | Current releases of Google Chrome and Microsoft Edge |
 | Installing TeX | Internet access and about 2 GB of free space during setup |
 
 With the necessary software and packages installed, editing and typesetting run locally. See [App files and storage](#app-files-and-storage) for download sizes and data locations.
