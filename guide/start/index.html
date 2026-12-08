@@ -102,7 +102,7 @@
               <li>
                 Choose a version on the <a href="/Local-TeX-Web-Editor/#download">download page</a>. On Windows,
                 install from Microsoft Store or extract the ZIP and open <code>local-tex-web-editor.exe</code>. On
-                Mac, extract the ZIP, move the app to Applications and open it.
+                Mac, extract the ZIP, move the app to Applications and open it. On x64 Linux, extract the tar.gz archive and run <code>./local-tex-web-editor</code>. Run <code>./install-user.sh</code> from the same directory to add a desktop launcher.
               </li>
               <li>
                 Home opens in your browser. To change the interface language, choose
@@ -121,9 +121,9 @@
           <section id="tex-install">
             <h2>Set up TeX</h2>
             <p>
-              If TeX is not installed, choose <strong>Set up TeX…</strong> on Home, review the destination and
+              On Windows and Mac, choose <strong>Set up TeX…</strong> on Home, review the destination and
               choose Download and install. The initial download is about 250 MB on Windows or 300 MB on Mac. The
-              editor selects the new installation when setup finishes.
+              editor selects the new installation when setup finishes. On Linux, install TeX Live and latexmk with your distribution’s package manager.
             </p>
             <details class="screen">
               <summary>View the TeX setup screen</summary>
@@ -154,39 +154,52 @@
               </li>
               <li>
                 Open the main <code>.tex</code> file and choose Compile. The shortcut is <kbd>Ctrl</kbd> +
-                <kbd>Enter</kbd> on Windows or <kbd>⌘</kbd> + <kbd>Enter</kbd> on Mac.
+                <kbd>Enter</kbd> on Windows or Linux, or <kbd>⌘</kbd> + <kbd>Enter</kbd> on Mac.
               </li>
               <li>Double-click a passage in the PDF to return to its source line.</li>
             </ol>
+            <details class="screen"><summary>Start with a publisher template</summary>
+              <p>In Create from a template, choose Conferences and journals. Select a venue and choose Create and open to start with its source and style files in a new folder. Publisher kits are downloaded on first use.</p>
+              <a href="/Local-TeX-Web-Editor/assets/venue-templates-en.png"><img loading="lazy" decoding="async" width="760" height="920" src="/Local-TeX-Web-Editor/assets/venue-templates-en.png" alt="Start with a publisher template"></a>
+            </details>
+            <details class="screen"><summary>Save your own project as a template</summary>
+              <p>Open the project and go to Editing tools → Manage templates → Add from current project. Enter a template name, select the sources and figures to reuse, and save the template.</p>
+              <a href="/Local-TeX-Web-Editor/assets/project-template-en.png"><img loading="lazy" decoding="async" width="760" height="816" src="/Local-TeX-Web-Editor/assets/project-template-en.png" alt="Save your own project as a template"></a>
+            </details>
           </section>
 
           <section id="requirements">
             <h2>System requirements</h2>
             <p>
-              Use a Windows 10 (build 19041 or later) or Windows 11 x64 PC, or a Mac running macOS 12 or later on
-              Apple Silicon or Intel. We test the editor in current releases of Google Chrome and Microsoft Edge.
+              Use a Windows 10 (build 19041 or later) or Windows 11 x64 PC, a Mac running macOS 12 or later on
+              Apple Silicon or Intel, or an x64 Linux desktop. We test the editor in current releases of Google Chrome and Microsoft Edge.
             </p>
             <table>
               <caption>
-                v0.1.25 download and application sizes
+                v0.1.26 download and application sizes
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Edition</th>
-                  <th scope="col">ZIP</th>
+                  <th scope="col">Download</th>
                   <th scope="col">Extracted app</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
                   <th scope="row">Windows x64</th>
-                  <td>10.08 MB</td>
-                  <td>19.02 MB</td>
+                  <td>10.36 MB</td>
+                  <td>19.39 MB</td>
                 </tr>
                 <tr>
                   <th scope="row">macOS Universal</th>
-                  <td>19.19 MB</td>
-                  <td>40.64 MB</td>
+                  <td>19.73 MB</td>
+                  <td>41.36 MB</td>
+                </tr>
+                <tr>
+                  <th scope="row">Linux x64</th>
+                  <td>8.38 MB</td>
+                  <td>18.81 MB</td>
                 </tr>
               </tbody>
             </table>

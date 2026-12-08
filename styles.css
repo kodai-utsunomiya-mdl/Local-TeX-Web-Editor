@@ -46,8 +46,8 @@ img { display: block; max-width: 100%; height: auto; }
 .platform-downloads .store { background: var(--primary); border-color: var(--primary); color: white; }
 .platform-downloads .store:hover { background: var(--primary-hover); color: white; }
 .download small { display: block; font-size: .78rem; font-weight: 450; margin-top: .2rem; }
+.secondary-download { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem 1.4rem; }
 .secondary-download .download { font-size: .91rem; }
-.secondary-download small { display: inline; font-size: .8rem; margin-left: .55rem; color: var(--muted); }
 .hero-text p.release-note { margin-top: .8rem; color: var(--muted); font-size: .85rem; }
 .demo { min-width: 0; }
 .demo-controls { display: flex; flex-wrap: wrap; gap: .4rem .65rem; align-items: center; margin-bottom: .55rem; font-size: .9rem; }
@@ -161,7 +161,7 @@ summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 }
 @media (max-width: 720px) {
   .product-section { padding-block: 1.6rem; }
-  .platform-downloads { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .platform-downloads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   .platform-downloads .download { padding: .65rem .75rem; }
 }
 
@@ -269,3 +269,9 @@ details.download-choices { margin: 0; padding: 0; background: none; }
 .screenshot-frame { overflow: auto; overscroll-behavior: contain; min-height: 0; }
 .screenshot-frame img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 5.5rem); margin: auto; object-fit: contain; }
 .screenshot-dialog.actual-size .screenshot-frame img { max-width: none; max-height: none; }
+
+@media (max-width: 520px) {
+  .home-page .download-choices .platform-downloads { grid-template-columns: 1fr; gap: .4rem; }
+  .home-page .platform-downloads .download { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+  .home-page .platform-downloads small { margin:0; }
+}

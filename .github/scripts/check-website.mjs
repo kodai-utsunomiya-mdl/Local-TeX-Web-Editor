@@ -101,13 +101,15 @@ try {
         const releaseLink = await page.locator('.release-note a[href*="/releases/tag/"]').getAttribute('href');
         if (releaseLink !== `${releases}/tag/${tag}`) errors.push(`Unexpected release link: ${releaseLink}`);
         const buttons = page.locator('a.download[href*="/releases/download/"]');
-        const actual = await buttons.evaluateAll(links => links.map(link => [link.href, link.querySelector('small')?.textContent]));
-        for (const platform of ['windows-x64', 'macos-universal']) {
-          const url = `${releases}/download/${tag}/local-tex-web-editor-${tag.slice(1)}-${platform}.zip`;
+        const actual = await buttons.evaluateAll(links => links.map(link => [link.href, link.textContent]));
+        for (const platform of ['windows-x64', 'macos-universal', 'linux-x64']) {
+          const url = `${releases}/download/${tag}/local-tex-web-editor-${tag.slice(1)}-${platform}.${platform === 'linux-x64' ? 'tar.gz' : 'zip'}`;
           if (!actual.some(([href, label]) => href === url && Boolean(label?.trim()))) errors.push(`Missing download for ${tag}: ${platform}`);
         }
         if (mobile) await page.locator('details.download-choices summary').click();
         const select = page.locator('#example-select');
+        const zipLink = page.locator('.secondary-download a');
+        if (await zipLink.count() !== 1 || await zipLink.locator('*').count() || !/x64/i.test(await zipLink.textContent())) errors.push('Expected one plain-text ZIP link including its architecture.');
         const options = await select.locator('option').evaluateAll(items => items.map(item => ({url: item.value, caption: item.dataset.caption})));
         const expectedViews = ['editor-tex-dark.png', 'editor-markdown-dark.png',
           ...['source-editors', 'pdf-reference', 'project-search', 'compile-guidance', 'edit-history'].map(name => name + '-' + language + '.png'),

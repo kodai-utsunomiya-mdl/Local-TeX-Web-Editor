@@ -48,7 +48,7 @@ const html = `<!doctype html>
     <section class="brand" aria-label="Application">
       <img class="icon" src="data:image/svg+xml;base64,${icon}" alt="" width="82" height="82">
       <h1><span>Local TeX</span><span>Web Editor</span></h1>
-      <p class="details">Windows · macOS<br>TeX · Markdown</p>
+      <p class="details">Windows · macOS · Linux<br>TeX · Markdown</p>
     </section>
     <figure>
       <img class="editor" src="data:image/png;base64,${screenshot.toString('base64')}" alt="TeX source and its compiled PDF in Local TeX Web Editor" width="${screenshotWidth}" height="${screenshotHeight}">
