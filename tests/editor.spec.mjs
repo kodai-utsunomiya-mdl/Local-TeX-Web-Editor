@@ -135,6 +135,19 @@ async function readPDFZoomPosition(page, point = { x: 0.5, y: 0.5 }) {
   }, point);
 }
 
+async function pdfToolbarControl(page, id) {
+  const control=page.getByTestId(id);
+  if (!await control.isVisible()) await page.getByTestId('pdf-more').click();
+  await expect(control).toBeVisible();
+  return control;
+}
+
+async function selectPreviewScale(page,scale) {
+  await (await pdfToolbarControl(page,'pdf-zoom')).selectOption(scale);
+  const menu=page.locator('#pdf-menu:popover-open');
+  if (await menu.isVisible()) await page.getByTestId('pdf-more').click();
+}
+
 async function openPDFForZoom(page) {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await openPDFViewer(page, pdfWithTallPage());
@@ -1142,7 +1155,7 @@ test('Markdown を編集し，表示するプレビューを選んで文書を�
   const first = await compileFromUI(page, session);
   expect(first.finished.status, first.finished.log + '\n' + first.finished.error).toBe('success');
   await expect(page.getByTestId('pdf-canvas')).toHaveAttribute('data-ready', 'true');
-  await page.getByTestId('pdf-zoom').selectOption('1');
+  await selectPreviewScale(page,'1');
   await page.getByTestId('pdf-next').click();
   await expect(page.getByTestId('pdf-page')).toHaveValue('2');
 
@@ -1998,7 +2011,7 @@ test('日本語の原稿を編集し，参考文献と PDF を更新する', asy
   await expect(firstPage).toBeAttached();
   await expect(secondPage).toBeAttached();
 
-  await page.getByTestId('pdf-search-toggle').click();
+  await (await pdfToolbarControl(page,'pdf-search-toggle')).click();
   await page.getByTestId('pdf-search-input').fill('二ページ目');
   await page.getByTestId('pdf-search-input').press('Enter');
   await expect(page.getByTestId('pdf-search-count')).toContainText('1');
@@ -2021,7 +2034,7 @@ test('日本語の原稿を編集し，参考文献と PDF を更新する', asy
   const expandedWidth = await firstPage.evaluate(element => element.getBoundingClientRect().width);
   await page.getByTestId('pdf-zoom-out').click();
   await expect.poll(() => firstPage.evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(expandedWidth);
-  await page.getByTestId('pdf-zoom').selectOption('page-width');
+  await selectPreviewScale(page,'page-width');
   await expect(canvas).toHaveAttribute('data-ready', 'true');
 
   const themeButton = page.getByTestId('theme-toggle');

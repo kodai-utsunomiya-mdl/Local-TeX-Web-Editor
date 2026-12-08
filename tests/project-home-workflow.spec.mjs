@@ -83,7 +83,7 @@ test('ロゴでホームへ移り，削除をキャンセルして同じエデ�
 
   await openHome(page);
   await expect(card(page, root).locator('[data-action="resume"]')).toBeVisible();
-  await expect(card(page, root)).toContainText('Current project');
+  await expect(card(page, root)).toContainText('Last opened in this tab');
   expect(await editorElement.evaluate(element => element.isConnected)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('project-home.png') });
   await inspectDeletion(page, root);

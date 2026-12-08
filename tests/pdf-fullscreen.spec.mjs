@@ -48,8 +48,10 @@ test('全画面の PDF で倍率とページを変更し，元のペインでも
     expect(Math.abs(returned[0]-initial[0])).toBeLessThanOrEqual(2);
     expect(Math.abs(returned[1]-initial[1])).toBeLessThanOrEqual(2);
     await enterFullscreen(page,prefix);await expect(pane.locator('.pdf-outline ul').first()).toBeVisible();await settle();
-    await viewport.hover();await page.mouse.wheel(0,180);
-    await expect.poll(()=>viewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(initial[1]+70);
+    const fullTop=await viewport.evaluate(el=>el.scrollTop);
+    await viewport.click({position:{x:60,y:80}});
+    await viewport.press('PageDown');
+    await expect.poll(()=>viewport.evaluate(el=>el.scrollTop)).toBeGreaterThan(fullTop+70);
     await settle();await page.locator('#'+prefix+'-fullscreen').click();await settle();
     const scrolled=await viewport.evaluate(el=>[el.scrollLeft,el.scrollTop]);
     expect(Math.abs(scrolled[0]-initial[0])).toBeLessThanOrEqual(2);
