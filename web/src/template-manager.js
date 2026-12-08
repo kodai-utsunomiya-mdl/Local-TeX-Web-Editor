@@ -71,7 +71,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   const distribution = labelledInput('template-distribution', '配布された ZIP または tar.gz', 'input', {
     type: 'file', accept: '.zip,.tar.gz,.tgz',
   });
-  const importFields = element('div', {class:'template-section', hidden:''});
+  const importFields = element('div', {class:'template-import-fields', hidden:''});
   const archiveName = labelledInput('template-import-name', 'テンプレートの名前', 'input', {maxlength:'80'});
   const main = labelledInput('template-import-main', 'メインにする原稿', 'select');
   const mainSelect = main.input;
@@ -131,7 +131,9 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     if(model.builtin)largeImage.src='/template-previews/'+encodeURIComponent(model.id)+'.webp';
     else {largeImage.dataset.templatePreview=model.id;void displayPreview(largeImage);}
   };
-  ui.body.append(filters, list, description, larger, parent.group, name.group, importSection, userDetails, captureDetails);
+  const details = element('div', {class:'template-selection-details'});
+  details.append(description, larger);
+  ui.body.append(filters, list, details, parent.group, name.group, importSection, userDetails, captureDetails);
   const snapshots=new Map();
   const pendingImages=new Map();
   const imageObserver=new IntersectionObserver(items=>{
@@ -211,7 +213,8 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
         const sample=element('pre',{class:'template-source-sample','aria-label':t('ソースの見本')});
         sample.textContent=item.sourceSample;button.append(sample);
       }
-      button.append(element('strong', {}, item.name), translated('span', item.builtin ? '標準のテンプレート' : '自分のテンプレート', { class: 'field-help' }));
+      button.append(element('strong', {}, item.name));
+      if (!item.builtin) button.append(translated('span','自分のテンプレート',{class:'field-help'}));
       button.onclick = () => { selected = item.id; renderSelection(); };
       list.append(button);
     }

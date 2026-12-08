@@ -49,6 +49,8 @@ Package additions use the app's review and progress dialogs. You review the pack
 
 Changes to a shared TeX installation can require operating system authorization. Windows and macOS present their own approval screens; the app does not ask for or receive your administrator password. In the Store edition, operations requiring administrator rights open the existing official TeX management tool or Windows app settings.
 
+Choosing a conference or journal kit for the first time downloads the author files from the publisher or its GitHub repository. The host receives your IP address and the requested archive path. The app caches the verified files on your PC for use offline.
+
 ## External links and other software
 
 When you choose an external link in a document or in the app's help, your browser opens the linked website. That website handles the resulting request under its own privacy policy. External images in Markdown are shown as links; the preview does not download them automatically. Images inside your project are read locally.
