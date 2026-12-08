@@ -2313,6 +2313,7 @@ function updateNewFileDestination() {
 function showNewFile(folder = '') {
   if (!projectIsAvailable() || state.operation || state.closed) return;
   newFileFolder = folder;
+  $('new-file-form').querySelector('.new-file-example').open = false;
   $('new-file-path').value = '';
   fileTemplatePicker.reset();
   $('new-file-error').hidden = true; $('new-file-dialog').showModal(); $('new-file-path').focus();

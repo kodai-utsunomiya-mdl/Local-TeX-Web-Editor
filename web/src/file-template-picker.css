@@ -28,3 +28,6 @@
 #new-file-path::placeholder { color:color-mix(in srgb,var(--text) 47%,var(--input-surface)); opacity:1; }
 #new-file-location { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:3px 0 0; color:var(--muted); font-size:12px; }
 #new-file-destination { color:var(--secondary); overflow-wrap:anywhere; }
+.new-file-example { margin-top:2px; font-size:12px; color:var(--secondary); }
+.new-file-example summary { width:fit-content; cursor:pointer; }
+.new-file-example[open] > p { margin-top:8px; }

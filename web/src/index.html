@@ -435,8 +435,11 @@ E = mc^2
       <div class="new-file-name-field">
         <label class="field-label" for="new-file-path" data-i18n="作成するファイル名">New file name</label>
         <input id="new-file-path" type="text" placeholder="e.g. notes.md" data-i18n-placeholder="例: notes.md" autocomplete="off" spellcheck="false" aria-describedby="new-file-help new-file-location" required>
-        <p id="new-file-help" class="field-help" data-i18n="拡張子を含めて入力します。別のフォルダーに作成するには、プロジェクト直下からのパスを入力します。">Include the file extension. To create it in another folder, enter a path from the project root.</p>
+        <p id="new-file-help" class="field-help" data-i18n="名前だけを入力すると、下に表示された場所にファイルを作成します。">Enter a file name to create it at the location shown below.</p>
         <p id="new-file-location"><span data-i18n="作成先">Destination</span> <bdi id="new-file-destination"></bdi></p>
+        <details class="new-file-example"><summary data-i18n="別のフォルダーに作る例">Example for another folder</summary>
+          <p class="field-help" data-i18n="例えば、プロジェクトの「資料」フォルダーに「メモ.md」を作るには、ファイル名に「資料/メモ.md」と入力します。">To create notes.md in the project's documents folder, enter documents/notes.md as the file name.</p>
+        </details>
       </div>
       <section id="new-file-template-picker"></section>
       <p id="new-file-error" class="form-error" role="alert" hidden></p>
