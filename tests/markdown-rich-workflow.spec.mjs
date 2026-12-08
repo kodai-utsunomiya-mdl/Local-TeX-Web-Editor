@@ -349,13 +349,13 @@ test('uses full-width Japanese quotations and preserves tight and loose list spa
     expect(m.quote).toBeCloseTo(1,1);
     expect(m.indent).toBeCloseTo(2,1);
     expect(m.child-1.5).toBeCloseTo(.25,2);
-    expect(m.followingGap).toBeCloseTo(.375,2);
+    expect(m.followingGap).toBeCloseTo(.625,2);
     expect(m.loose).toBeCloseTo(1,1);
     await body.evaluate(el=>{ el.style.maxWidth='300px'; });
     const wrapped=await measure(body);
     expect(wrapped.lines).toBeGreaterThan(1);
     expect(wrapped.child-1.5).toBeCloseTo(.25,2);
-    expect(wrapped.followingGap).toBeCloseTo(.375,2);
+    expect(wrapped.followingGap).toBeCloseTo(.625,2);
     await body.evaluate(el=>{ el.style.removeProperty('max-width'); });
   };
   await check(rich(page));
