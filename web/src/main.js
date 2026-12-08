@@ -541,7 +541,7 @@ function markPDFSourceChanged(path) {
 function currentCompileTarget() {
   const doc = activeDocument();
   const fallback = state.meta?.project?.main || '';
-  if (!doc) return fallback;
+  if (!doc || state.homeVisible) return '';
   if (doc.compileDoc !== doc.state.doc || doc.compileFallback !== fallback) {
     doc.compileDoc = doc.state.doc; doc.compileFallback = fallback;
     doc.compileMain = compileTarget(doc.path, doc.state.doc.toString(), fallback);
@@ -777,8 +777,19 @@ function focusEditorSlot(name = state.activePane) {
   if (editorMode(name) === 'rich' && slot.rich) slot.rich.focus(); else slot?.view?.focus();
 }
 function previewContext() { return isMarkdown(state.activePath) ? editorMode() === 'rich' ? 'rich' : 'markdown' : 'source'; }
+function markdownPreviewOnScreen() {
+  return state.previewMode === 'markdown' && state.preferences.panelLayout.previewVisible &&
+    (!matchMedia('(max-width: 900px)').matches || $('app-shell').classList.contains('preview-mode'));
+}
+function updateMarkdownPreviewButton() {
+  const visible = markdownPreviewOnScreen();
+  $('compile-label').textContent = t(visible ? 'プレビューを閉じる' : 'プレビューを表示');
+  $('compile-button').title = $('compile-label').textContent;
+  $('compile-button').setAttribute('aria-pressed',String(visible));
+}
 function updatePreviewVisibilityControls() {
   const visible = state.preferences.panelLayout.previewVisible;
+  if (isMarkdown(activeDocument()?.path)) updateMarkdownPreviewButton();
   const button = $('toggle-preview');
   button.setAttribute('aria-pressed', String(visible));
   button.setAttribute('aria-label', t(visible ? 'プレビューを閉じる' : 'プレビューを表示'));
@@ -2676,25 +2687,46 @@ async function pollBuild() {
   finally { state.polling = false; }
 }
 
+function activateDocumentAction() {
+  if (!isMarkdown(activeDocument()?.path)) return startBuild();
+  if (markdownPreviewOnScreen()) {
+    setPreviewVisible(false);
+    focusEditorSlot();
+  } else {
+    if (state.previewChoice === 'pdf') setPreviewChoice('auto');
+    setPreviewVisible(true);
+    updateDocumentPreview({immediate:true});
+  }
+}
 async function startBuild() {
   if (state.operation || isRunning() || !projectIsAvailable() || state.closed) return;
   if (state.editor?.composing) return;
   const doc = activeDocument();
   const useMarkdown = !!doc && isMarkdown(doc.path);
   const main = currentCompileTarget();
-  if (!useMarkdown && !main) { await showSettings('tex'); return; }
-  if (!useMarkdown && (state.texSetupBusy || missingTeXPrograms(state.meta).length)) {
+  if (state.homeVisible || !doc) return;
+  if (useMarkdown) {
+    // The keyboard shortcut saves the document while reading either preview.
+    setOperation('previewing');
+    try {
+      await saveAll();
+      updateDocumentPreview({immediate:true});
+      markdownPreview?.refresh();
+    } finally { setOperation(''); }
+    return;
+  }
+  if (!main) return;
+  if (state.texSetupBusy || missingTeXPrograms(state.meta).length) {
     await texSetup?.open({ reason: 'compile', progress: state.texSetupBusy, target: { root: state.meta.project.root, main } });
     return;
   }
-  setOperation(useMarkdown ? 'previewing' : 'compiling'); $('build-status').textContent = t("ファイルを保存しています…"); clearError();
+  setOperation('compiling'); $('build-status').textContent = t("ファイルを保存しています…"); clearError();
   try {
     await saveAll();
-    if (useMarkdown) { updateDocumentPreview({ immediate: true }); markdownPreview?.refresh(); return; }
     const build = await api('/api/build', { method: 'POST', body: { main } });
     applyBuild(build);
   } catch (error) {
-    if (!error?.shown) showError(error, !useMarkdown && error.status === 503
+    if (!error?.shown) showError(error, error.status === 503
       ? { label: t('TeX をセットアップ…'), run: () => texSetup?.open({ reason: 'compile', target: { root: state.meta?.project?.root, main } }) } : undefined);
   }
   finally { setOperation(''); if (!isRunning()) { const current = state.build; $('build-status').textContent = current ? ({ success: t("コンパイル完了"), failed: t("コンパイル失敗"), cancelled: t("停止しました") }[current.status] || t("コンパイル前")) : t("コンパイル前"); } }
@@ -2718,9 +2750,17 @@ function renderControls() {
   const useMarkdown = !!doc && isMarkdown(doc.path);
   const main = currentCompileTarget();
   const pdf = currentCompiledPDF();
+  const showAction = useMarkdown || !!main;
+  $('compile-bar').hidden = state.homeVisible || (!running && !showAction);
+  $('compile-button').hidden = !showAction;
+  $('main-document').hidden = !main;
   $('compile-button').disabled = busy || running || !available || (!useMarkdown && (!main || state.texSetupBusy)) || state.externalProjectChanged;
-  $('compile-label').textContent = ['compiling', 'previewing'].includes(state.operation) ? t("保存しています…") : running ? t("コンパイル中") : useMarkdown ? t("プレビュー") : t("コンパイル");
-  $('compile-button').title = useMarkdown ? t("保存して Markdown のプレビューを更新 ({value0}+Enter)", { value0: shortcutModifier }) : t("保存して {value0} をコンパイル ({value1}+Enter)", { value0: main || t("原稿"), value1: shortcutModifier });
+  if (useMarkdown) updateMarkdownPreviewButton();
+  else {
+    $('compile-button').removeAttribute('aria-pressed');
+    $('compile-label').textContent = state.operation === 'compiling' ? t("保存しています…") : running ? t("コンパイル中") : t("コンパイル");
+    $('compile-button').title = t("保存して {value0} をコンパイル ({value1}+Enter)", { value0:main || t("原稿"), value1:shortcutModifier });
+  }
   $('main-document-label').textContent = useMarkdown ? `${doc.path} · Markdown` : project ? `${main || t("原稿を選択")} · ${t(modeLabels[project.mode] || project.mode)}` : t("原稿を選択");
   $('main-document').title = useMarkdown ? t("編集とコンパイルの設定を開く") : t("コンパイル対象: {value0}\n既定のメイン文書とコンパイラーの設定を開く", { value0: main || t("未選択") });
   $('compile-icon').classList.toggle('spinning', running || state.operation === 'compiling');
@@ -4287,7 +4327,7 @@ $('appearance-dialog').addEventListener('close', () => {
 onClick('shortcut-remove-desktop',()=>createShortcut('remove-desktop')); onClick('shortcut-unpin',()=>createShortcut('unpin-start'));
 onClick('shortcut-start-menu', () => createShortcut('pin-start')); onClick('shortcut-desktop', () => createShortcut('desktop'));
 onClick('pick-project', pickProject); onClick('cancel-picker', cancelPicker); onClick('shutdown-button', shutdown);
-onClick('save-button', saveCurrent); onClick('compile-button', startBuild); onClick('stop-button', stopBuild);
+onClick('save-button', saveCurrent); onClick('compile-button', activateDocumentAction); onClick('stop-button', stopBuild);
 onClick('project-search-button', () => projectSearch.open());
 onClick('split-editors', () => toggleSplitEditors());
 onClick('close-second-editor', () => toggleSplitEditors(false));

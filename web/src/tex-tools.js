@@ -52,7 +52,7 @@ function escaped(text, offset) {
 // Use a complete document from the active tab. Included chapters and files
 // such as a bibliography still compile through the project's default document.
 export function compileTarget(path, content, fallback = '') {
-  if (!/\.tex$/i.test(path || '')) return fallback;
+  if (!/\.tex$/i.test(path || '')) return /\.(?:bib|bst|sty|cls|ltx|clo|bbx|cbx|lbx|dbx|def)$/i.test(path || '') ? fallback : '';
   const directive = /^[\t ]*%[\t ]*![\t ]*tex[\t ]+root[\t ]*=[\t ]*(.+?)[\t ]*$/im.exec(content || '');
   if (directive) {
     let root = directive[1].trim().replace(/^(?:"([^"]+)"|'([^']+)')$/, (_, double, single) => double || single).replaceAll('\\', '/');

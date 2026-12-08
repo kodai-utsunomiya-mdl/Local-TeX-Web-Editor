@@ -1193,7 +1193,7 @@ test('Markdown を編集し，表示するプレビューを選んで文書を�
   await expect(article.locator('.katex')).toHaveCount(1);
   await expect.poll(() => article.locator('img').evaluate(image => image.complete && image.naturalWidth)).toBe(1);
   await expect(page.locator('#pdf-preview')).not.toBeVisible();
-  await expect(page.locator('#compile-label')).toHaveText('プレビュー');
+  await expect(page.locator('#compile-label')).toHaveText('プレビューを閉じる');
   await setAutoSave(page, false);
   const editor = page.getByTestId('editor').locator('.cm-content');
   await editor.click(); await page.keyboard.press('Control+Home'); await page.keyboard.press('End');
@@ -1201,6 +1201,10 @@ test('Markdown を編集し，表示するプレビューを選んで文書を�
   await expect(article.getByRole('heading', { name: '研究ノートを更新', exact: true })).toBeVisible();
   await expect(editor).toBeFocused();
   await page.getByTestId('compile-button').click();
+  await expect(preview).toBeHidden();
+  await page.getByTestId('compile-button').click();
+  await expect(article.getByRole('heading', {name:'研究ノートを更新',exact:true})).toBeVisible();
+  await page.getByTestId('save-button').click();
   await expect.poll(() => readFile(path.join(session.project, 'notes.md'), 'utf8')).toContain('# 研究ノートを更新');
   expect((await json(session, '/api/build')).id).toBe(updated.finished.id);
   await page.screenshot({ path: testInfo.outputPath('markdown-preview.png') });

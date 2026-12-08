@@ -11,8 +11,8 @@ test('compiles the active complete document, including unsaved text', () => {
 test('uses the default document for included content and other file types', () => {
   assert.equal(compileTarget('sections/introduction.tex', '\\section{Introduction}\nText', 'main.tex'), 'main.tex');
   assert.equal(compileTarget('references.bib', '@article{example}', 'main.tex'), 'main.tex');
-  assert.equal(compileTarget('README.md', '# Title\n\\begin{document}', 'main.tex'), 'main.tex');
-  assert.equal(compileTarget('', '', 'main.tex'), 'main.tex');
+  assert.equal(compileTarget('README.md', '# Title\n\\begin{document}', 'main.tex'), '');
+  assert.equal(compileTarget('', '', 'main.tex'), '');
 });
 
 test('ignores commented and literal examples of document declarations', () => {
@@ -31,4 +31,9 @@ test('resolves an explicit TeX root relative to the active file', () => {
   assert.equal(compileTarget('chapters/body.tex', '%!TEX root = "../日本語の 原稿.tex"\r\n\\documentclass{article}', 'main.tex'), '日本語の 原稿.tex');
   assert.equal(compileTarget('draft/notes.tex', '% !tex root = ..\\paper.tex', 'main.tex'), 'paper.tex');
   assert.equal(compileTarget('body.tex', '% !TeX root = ../outside.tex', 'main.tex'), '../outside.tex');
+});
+
+test('plain text and code in a TeX project have no compilation target', () => {
+  for (const path of ['memo.txt','plot.py','readme','notes.markdown','results.csv']) assert.equal(compileTarget(path,'','main.tex'),'');
+  for (const path of ['references.bib','paper.cls','format.sty']) assert.equal(compileTarget(path,'','main.tex'),'main.tex');
 });

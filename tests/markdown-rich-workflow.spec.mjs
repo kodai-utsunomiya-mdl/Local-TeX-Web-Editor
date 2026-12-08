@@ -365,6 +365,41 @@ test('uses full-width Japanese quotations and preserves tight and loose list spa
   await check(page.locator('#markdown-preview-container .markdown-body'));
 });
 
+test('a folder containing only plain text opens without a compile action', async ({page,session}) => {
+  const folder=await mkdtemp(path.join(session.temp,'text-notes-'));
+  await writeFile(path.join(folder,'note.txt'),'Plain text.');
+  await json(session,'/api/project/open',{method:'POST',data:{path:folder}});
+  await openEditor(page,session);await page.getByTestId('file-note.txt').click();
+  const builds=[];page.on('request',r=>{if(new URL(r.url()).pathname==='/api/build' && r.method()==='POST') builds.push(r);});
+  await expect(page.locator('#compile-bar')).toBeHidden();
+  await source(page).press(modifier+'+Enter');await page.keyboard.insertText('x');
+  await expect(source(page)).toContainText('x');await expect(page.locator('dialog[open]')).toHaveCount(0);
+  expect(builds).toHaveLength(0);
+});
+
+test('a text tab cannot compile an unrelated TeX document and Markdown opens its own preview', async ({page,session}) => {
+  await writeFile(path.join(session.project,'memo.txt'),'A plain text note.');
+  await openMarkdown(page,session,'# Work log\n\nWorking notes.\n');
+  const builds=[];
+  page.on('request',r=>{if(r.method()==='POST' && new URL(r.url()).pathname==='/api/build') builds.push(r);});
+  const action=page.getByTestId('compile-button'), preview=page.getByTestId('markdown-preview');
+  await expect(preview).toBeHidden();
+  await action.click(); await expect(preview.getByRole('heading',{name:'Work log'})).toBeVisible();
+  await action.click(); await expect(preview).toBeHidden();
+  await page.getByTestId('file-memo.txt').click();
+  await expect(action).toBeHidden(); await expect(page.locator('#main-document')).toBeHidden();
+  await source(page).press(modifier+'+Enter');
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('#app-error')).toBeHidden();
+  await page.getByTestId('file-main.tex').click(); await expect(action).toHaveText(/Compile/);
+  await page.getByTestId('file-notes.md').click();
+  await mode(page).selectOption('source');
+  const picker=page.locator('[data-preview-choice]:visible').first();
+  await picker.selectOption('pdf');
+  await action.click();await expect(preview.getByRole('heading',{name:'Work log'})).toBeVisible();
+  expect(builds).toHaveLength(0);
+});
+
 test('最近使ったフォルダーを開いた応答が途切れても，開いた原稿に戻る', async ({page,session}) => {
   const sibling = await mkdtemp(path.join(session.temp, 'resume-open-'));
   await writeFile(path.join(sibling, 'target.txt'), 'Target document');
