@@ -792,7 +792,7 @@ export class MarkdownRichEditor {
       transaction.setSelection(NodeSelection.create(transaction.doc, position));
       this.view.dispatch(transaction); this.focus();
       const created = [...this.embeddedViews].find(view => view instanceof MathView && view.getPos() === position);
-      if (created) { if (options.tex == null) created.open(true); else created.close(); }
+      if (created) { if (options.tex == null) created.open(true); else created.close(!!options.continueWriting); }
       return true;
     } else if (tableCommands[name]) result = tableCommands[name](state, dispatch);
     if (result) this.focus();

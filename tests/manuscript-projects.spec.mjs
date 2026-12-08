@@ -24,7 +24,10 @@ test('別タブのプロジェクトを開き，左上から名前を変えて�
     await second.locator('#save-button').click();await expect.poll(()=>readFile(path.join(renamed,'main.tex'),'utf8')).toContain('unsaved-rename-text');
     await second.reload();await expect(second.getByTestId('editor').locator('.cm-content')).toContainText('unsaved-rename-text');
     await expect(page.locator('#project-name')).toContainText(path.basename(session.project));
-    await second.locator('#go-home').click();await expect(second.locator('[data-project-path]').filter({hasText:path.basename(renamed)}).getByRole('button',{name:/名前を変更|Rename/}).first()).toBeVisible();
+    await second.locator('#go-home').click();
+    const renamedCard=second.locator('[data-project-path]').filter({has:second.getByRole('heading',{name:path.basename(renamed),exact:true})});
+    await renamedCard.locator('[data-action="more"]').click();
+    await expect(second.locator('#project-home-actions-menu').getByRole('menuitem',{name:/名前を変更|Rename/})).toBeVisible();
   }finally{await second.close();}
 });
 

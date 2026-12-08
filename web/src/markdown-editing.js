@@ -185,7 +185,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const linkInsert = translated('button', 'リンクを挿入', { class: 'button button-primary', type: 'button', id: 'markdown-link-confirm' });
   const linkCancel = translated('button', 'キャンセル', { class: 'button', type: 'button' });
   link.body.append(linkLabel.group, linkURL.group, linkHelp, linkPreview.group); link.footer.append(linkCancel, linkInsert);
-  confirmOnEnter(linkInsert, linkURL.input, linkLabel.input);
+  confirmOnEnter(linkInsert, [linkURL.input, linkLabel.input]);
   linkCancel.onclick = () => link.close();
   link.dialog.addEventListener('close', () => { if (linkDocument) focusDocument(linkDocument); });
   function updateLink() {
@@ -252,7 +252,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const mathCancel = translated('button', 'キャンセル', { class: 'button', type: 'button' });
   mathDialog.body.append(mathOptions, mathDisplayHelp, mathTableHelp, mathInput.group, mathRenderGroup, mathPreview.group);
   mathDialog.footer.append(mathCancel, mathInsert);
-  confirmOnEnter(mathInsert, mathInput.input);
+  confirmOnEnter(mathInsert, [mathInput.input], () => submitMath(true));
   mathCancel.onclick = () => mathDialog.close();
   mathDialog.dialog.addEventListener('close', () => { if (mathDocument) focusDocument(mathDocument); });
   function mathValues() {
@@ -284,12 +284,15 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     mathPreference = { displayMode: mathInTable ? mathPreference.displayMode : mathPlacement.input.value === 'display', delimiter: mathDelimiter.input.value };
     updateMath();
   });
-  mathInsert.onclick = () => mathDialog.run(async () => {
-    const values = mathValues();
-    try { markdownMathSource(values.tex, values); } catch (error) { throw commandError(error); }
-    await apply('math', values, mathDocument);
-    return true;
-  }).then(done => { if (done) mathDialog.dialog.close(); });
+  function submitMath(continueWriting = false) {
+    return mathDialog.run(async () => {
+      const values = mathValues();
+      try { markdownMathSource(values.tex, values); } catch (error) { throw commandError(error); }
+      await apply('math', {...values,continueWriting}, mathDocument);
+      return true;
+    }).then(done => { if (done) mathDialog.dialog.close(); });
+  }
+  mathInsert.onclick = () => submitMath();
   function openMath(placement) {
     try {
       mathDocument = snapshot();

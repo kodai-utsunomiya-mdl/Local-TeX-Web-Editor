@@ -26,7 +26,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   const name = labelledInput('template-project-name', '新しいプロジェクトのフォルダー名', 'input', { value: 'new-project', maxlength: '120' });
   const create = translated('button', '作成して開く', { type: 'button', class: 'button button-primary', id: 'template-create-project' });
   const cancel = translated('button', '閉じる', { type: 'button', class: 'button' });
-  confirmOnEnter(create, parent.input, name.input);
+  confirmOnEnter(create, [parent.input, name.input]);
   let existingPath = '';
   const existing = element('div', {class:'template-existing', hidden:''});
   const existingName = element('code', {dir:'auto'});

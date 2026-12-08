@@ -15,11 +15,11 @@ export function translated(tag, key, attributes = {}) {
   return element(tag, { ...attributes, 'data-i18n': key }, t(key));
 }
 
-export function confirmOnEnter(button, ...fields) {
+export function confirmOnEnter(button, fields, confirm = () => button.click()) {
   for (const field of fields) field.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
     event.preventDefault();
-    if (!event.repeat && !button.disabled) button.click();
+    if (!event.repeat && !button.disabled) confirm();
   });
 }
 

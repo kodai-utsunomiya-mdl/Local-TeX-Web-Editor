@@ -78,7 +78,11 @@ test('PC 上で削除した原稿は草稿と確認画面から作成し直せ�
   await expect(page.locator('#conflict-banner')).toBeVisible();
   await page.locator('#review-conflict').click();
   await expect(page.locator('#conflict-use-disk')).toBeDisabled();
+  const saved = page.waitForResponse(response =>
+    new URL(response.url()).pathname === '/api/file' && response.request().method() === 'PUT');
   await page.locator('#conflict-overwrite').click();
   await expect(page.locator('#conflict-dialog')).not.toBeVisible();
-  await expect.poll(() => readFile(file, 'utf8')).toBe('');
+  const response = await saved;
+  expect(response.ok(),await response.text()).toBe(true);
+  expect(await readFile(file,'utf8')).toBe('');
 });
