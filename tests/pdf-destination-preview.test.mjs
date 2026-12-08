@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { destinationPreview, equationBounds } from '../web/src/pdf-destination-preview.js';
+import { destinationPreview, equationBounds, equationViewport } from '../web/src/pdf-destination-preview.js';
 
 test('a citation ends at the next named destination returned by PDF.js', async () => {
   const ref = { num: 15, gen: 0 };
@@ -45,4 +45,12 @@ test('a number on the last line includes a tall equation and the two preceding t
     row(302,'A second inequality follows.'),row(355,'a ≤ b (2)',110,'2')];
   const box=equationBounds(rows,256,'equation.1',800);
   assert.ok(box.top < 90 && box.bottom > 270 && box.bottom < 344);
+});
+
+test('equation previews use free height on both sides and start inside the page', () => {
+  const view=equationViewport({top:290,bottom:430},370,0,840,1,830);
+  assert.ok(view.height>340 && view.scroll<220 && view.scroll+view.height>505);
+  assert.equal(equationViewport({top:0,bottom:80},20,0,840,1,830).scroll,0);
+  const last=equationViewport({top:740,bottom:840},790,0,840,1,830);
+  assert.equal(last.scroll+last.height,840);
 });

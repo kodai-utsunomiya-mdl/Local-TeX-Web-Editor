@@ -16,3 +16,7 @@
 .pdf-citation-tooltip a { display: block; margin-top: .35rem; color: var(--accent); overflow-wrap: anywhere; text-decoration: underline; }
 
 .pdf-citation-tooltip.float-preview { max-width: min(900px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); }
+
+.pdf-citation-tooltip.equation-preview { max-width:min(710px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); }
+.pdf-equation-viewport { margin-top:7px; max-width:100%; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-gutter:stable; background:white; }
+.pdf-equation-viewport:focus-visible { outline:2px solid var(--accent); }

@@ -92,8 +92,8 @@ export class PDFCitationTitles {
     }, { signal });
     container.addEventListener('keydown', event => {
       if (event.key !== 'Tab' || event.shiftKey || event.target !== this.activeLink || this.tooltip?.hidden) return;
-      const url = this.tooltip?.querySelector('a[href]');
-      if (url) { event.preventDefault(); url.focus(); }
+      const control = this.tooltip?.querySelector('a[href], .pdf-equation-viewport');
+      if (control) { event.preventDefault(); control.focus(); }
     }, { signal });
     container.addEventListener('focusout', () => this.deferHide(), { signal });
     this.document.addEventListener('keydown', event => { if (event.key === 'Escape') { this.pointer = null; this.hide(); } }, { signal });
@@ -199,7 +199,7 @@ export class PDFCitationTitles {
     this.createTooltip();
     this.activeLink = link;
     this.displayMode = 'citation';
-    this.tooltip.classList.remove('float-preview');
+    this.tooltip.classList.remove('float-preview','equation-preview');
     // The custom tooltip is also available on keyboard focus. Temporarily
     // remove the native title to avoid displaying two popups on pointer hover.
     link.removeAttribute('title');
@@ -242,18 +242,29 @@ export class PDFCitationTitles {
         const result = await destinationPreview(pdf,citationDestinationFromHref(link.getAttribute('href')),Math.max(120,Math.min(540,this.window.innerWidth-54)),current,task=>{this.renderTask=task;});
         if (!result || !current()) return;
         this.createTooltip(); this.tooltip.replaceChildren();
-        this.tooltip.classList.toggle('float-preview', Boolean(result.kind));
+        this.tooltip.classList.toggle('float-preview', ['figure','table'].includes(result.kind));
+        this.tooltip.classList.toggle('equation-preview', result.kind==='equation');
         const label=this.document.createElement('strong'); label.textContent=(getLanguage()==='ja'?'参照先':'Reference')+' · PDF p. '+result.number;
         if (result.citation) this.appendCitation(result.citation);
         else this.tooltip.append(label);
         if (result.url) this.appendURL(this.tooltip, referenceURL(result));
         if(result.heading){const heading=this.document.createElement('p');heading.className='pdf-destination-heading';heading.textContent=result.heading;this.tooltip.append(heading);}
         if(result.text){const p=this.document.createElement('p'); p.textContent=result.text; this.tooltip.append(p);}
-        if(result.canvas)this.tooltip.append(result.canvas);
+        let viewport;
+        if (result.view) {
+          viewport=this.document.createElement('div');
+          viewport.className='pdf-equation-viewport'; viewport.tabIndex=0;
+          viewport.setAttribute('role','region');
+          viewport.setAttribute('aria-label',getLanguage()==='ja'?'数式と前後の本文':'Equation and surrounding text');
+          viewport.style.height=result.view.height+'px';
+          viewport.style.width=(parseFloat(result.canvas.style.width)+14)+'px';
+          viewport.append(result.canvas); this.tooltip.append(viewport);
+        } else if(result.canvas)this.tooltip.append(result.canvas);
         if(result.continuation)this.tooltip.append(result.continuation);
         const described = new Set((link.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
         described.add(this.tooltip.id); link.setAttribute('aria-describedby',[...described].join(' '));
         this.position(link);
+        if (viewport) viewport.scrollTop = result.view.scroll;
       } catch { /* The hyperlink remains usable if the PDF has no readable destination. */ }
       finally { if(current()) this.renderTask=null; }
     },180);
@@ -281,7 +292,11 @@ export class PDFCitationTitles {
     clearTimeout(this.hideTimer);
     const link = this.activeLink;
     this.activeLink = null;
-    if (this.tooltip) { this.tooltip.hidden = true;this.tooltip.replaceChildren(); }
+    if (this.tooltip) {
+      this.tooltip.hidden = true;
+      for (const canvas of this.tooltip.querySelectorAll('canvas')) { canvas.width=0; canvas.height=0; }
+      this.tooltip.replaceChildren();
+    }
     if (link) {
       const describedBy = (link.getAttribute('aria-describedby') || '').split(/\s+/).filter(value => value && value !== this.tooltip?.id);
       if (describedBy.length) link.setAttribute('aria-describedby', describedBy.join(' '));

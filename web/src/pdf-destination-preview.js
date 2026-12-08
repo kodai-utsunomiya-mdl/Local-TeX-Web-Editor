@@ -142,12 +142,24 @@ export function equationBounds(rows, anchor, name, height) {
   return {top:Math.max(0,top),bottom:Math.min(height,Math.max(target.y+8,bottom))};
 }
 
+export function equationViewport(region, anchor, stripTop, span, scale, screenHeight) {
+  const ceiling = Math.max(84,Math.min(screenHeight-72,screenHeight*.74));
+  const usual = Math.max(180,Math.min(440,screenHeight*.44));
+  const required = (region.bottom-region.top)*scale;
+  const height = Math.min(span*scale,ceiling,Math.max(usual,required+48));
+  // Center the display along with its introduction and following sentence.
+  // When an exceptionally tall display fills the viewport, keep its tag in view.
+  const center = required<=height ? (region.top+region.bottom)/2 : anchor;
+  const scroll = Math.max(0,Math.min(span*scale-height,(center-stripTop)*scale-height/2));
+  return {height,scroll};
+}
+
 async function crop(page,start,end,width,current,onRender,maxHeight=185) {
   const natural=page.getViewport({scale:1});
   start=Math.max(0,Math.min(start,natural.height-1));end=Math.max(start+1,Math.min(end,natural.height));
   const scale=Math.min(1.5,width/natural.width,maxHeight/(end-start));
   const view=page.getViewport({scale}), height=(end-start)*scale;
-  const canvas=document.createElement('canvas'),ratio=Math.min(2,window.devicePixelRatio||1);
+  const canvas=document.createElement('canvas'),ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(2400000/(view.width*height)));
   canvas.width=Math.ceil(view.width*ratio);canvas.height=Math.ceil(height*ratio);
   canvas.style.width=view.width+'px';canvas.style.height=height+'px';
   if(!current())return null;
@@ -172,9 +184,19 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
   let start=y-14, end=y+150, maxHeight=185;
   if (previewCategory(name) === 'equation') {
     const rows = await rowsOnPage(pdf,page);
+    if (!current()) return null;
     const region = equationBounds(rows,y,name,height);
-    start = region.top; end = region.bottom;
-    maxHeight = Math.max(210, Math.min(440, window.innerHeight*.66));
+    const pageWidth = page.getViewport({scale:1}).width;
+    const width = Math.max(120, Math.min(660,window.innerWidth-68));
+    const scale = Math.min(1.5,width/pageWidth);
+    // An ordinary page can be scrolled without a second render. Limit the
+    // backing surface of unusually long sheets around the linked display.
+    const span = Math.min(height,2000/scale);
+    const stripTop = Math.max(0,Math.min(height-span,(region.bottom-region.top<=span ? (region.top+region.bottom)/2 : y)-span/2));
+    const canvas = await crop(page,stripTop,stripTop+span,width,current,onRender,2000);
+    if (!canvas || !current()) return null;
+    const view = equationViewport(region,y,stripTop,span,parseFloat(canvas.style.height)/span,window.innerHeight);
+    return {number,kind:'equation',canvas,view};
   }
   if(kind==='cite') {
     const names = await namedEntries(pdf);
