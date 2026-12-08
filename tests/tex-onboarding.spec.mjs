@@ -31,6 +31,7 @@ for (const existing of [true,false]) {
     await expect(initial).toBeVisible();
     await expect(initial.locator('#start-pin-accept')).toBeVisible();
     if(existing){
+      await expect(initial.locator('#tex-setup-home > .field-help')).toContainText('原稿と PDF の対応箇所へ移動できません');
       const selected=initial.locator('.tex-missing-selection');
       await expect(selected).toBeVisible();
       await expect(selected.locator('input:checked')).toHaveCount(3);
@@ -74,6 +75,7 @@ test('a deferred missing tool stays visible and can be installed later on Home',
   await expect(firstDialog).toBeVisible();
   await firstDialog.locator('#initial-setup-finish').click();
   await expect(firstDialog).toBeHidden();
+  await expect(page.locator('#start-pin-offer')).toBeHidden();
   await expect(page.locator('#tex-tools-notice')).toContainText('原稿と PDF の対応箇所へ移動できません');
   const selected=page.locator('#welcome [data-testid=install-selected-tex-tools]');
   await expect(selected).toBeEnabled();

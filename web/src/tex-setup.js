@@ -103,7 +103,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
 
   const homeTitle = translated('h2', 'TeX の導入と管理', { id: 'tex-setup-home-title' });
   const homeStatus = element('p', { id: 'tex-setup-home-status' });
-  const homeNote = translated('p', 'TeX のインストールは、TeX 原稿から PDF を作るときに必要です。', { class: 'field-help' });
+  const homeNote = element('p', { class: 'field-help' });
   const homeOpen = translated('button', 'TeX を新しくインストール…', { id: 'home-tex-setup', type: 'button', class: 'button' });
   const homeManage = translated('button', 'TeX を管理…', { id: 'home-tex-management', type: 'button', class: 'button' });
   const homeActions = element('div', { class: 'tex-setup-home-actions' });

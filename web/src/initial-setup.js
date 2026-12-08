@@ -6,7 +6,7 @@ import {createImportDialog,element,translated} from './import-dialog.js';
 export function createInitialSetup({api,getMeta,onDismiss}) {
   const ui = createImportDialog('initial-setup-dialog','初回の設定');
   ui.dialog.classList.add('initial-setup');
-  const enter = translated('button','エディタを開く',{id:'initial-setup-finish',class:'button button-primary',type:'button'});
+  const enter = translated('button','エディタを開く',{id:'initial-setup-finish',class:'button',type:'button'});
   ui.footer.append(enter);
   const pin = document.getElementById('start-pin-offer');
   const tex = document.getElementById('tex-setup-home');
@@ -25,8 +25,8 @@ export function createInitialSetup({api,getMeta,onDismiss}) {
       if (getMeta()?.showInitialSetup || getMeta()?.showStartPinOffer) await api('/api/initial-setup/dismiss',{method:'POST',body:{},projectRoot:null});
       finished=true;
       for(const {node,anchor} of placements)anchor.after(node);
-      onDismiss();
       if(ui.dialog.open)ui.dialog.close();
+      onDismiss();
     }catch(e){error.hidden=false;error.textContent=e.message;}
     finally{closing=false;enter.disabled=false;}
   }
@@ -47,7 +47,7 @@ export function createInitialSetup({api,getMeta,onDismiss}) {
     pin.hidden=getMeta()?.platform !== 'windows';
     document.getElementById('start-pin-accept').hidden=false;
     const description=document.getElementById('start-pin-description');
-    description.dataset.i18n='スタートからすぐに開けるように、このアプリをピン留めできます。';
+    description.dataset.i18n = manual ? 'スタートからすぐに開けるように、このアプリをピン留めできます。' : 'デスクトップのショートカットは自動で作成します。スタートにもピン留めできます。';
     ui.body.append(...placements.map(p=>p.node),note);
     const heading=ui.dialog.querySelector('h2');
     heading.dataset.i18n=manual?'起動と TeX の設定':'初回の設定';

@@ -6,6 +6,7 @@ export const texSetupEnglish = {
   'この PDF に対応する位置情報がありません。latexmkrc で SyncTeX を有効にして再コンパイルしてください。':'This PDF has no source-position data. Enable SyncTeX in latexmkrc and compile again.',
   '{tools} を追加':'Install {tools}', 'SyncTeX を追加':'Install SyncTeX',
   '選択中の TeX 環境に SyncTeX を追加します。':'Install SyncTeX in the selected TeX environment.',
+  'デスクトップのショートカットは自動で作成します。スタートにもピン留めできます。':'A desktop shortcut is created automatically. You can also pin the app to Start.',
   'TeX Live の導入手順':'TeX Live installation guide',
   'インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。':'Choose an existing TeX installation or open the TeX Live installation guide.',
   'TeX の設定は後からホームで変更できます。':'You can change your TeX installation later on Home.',

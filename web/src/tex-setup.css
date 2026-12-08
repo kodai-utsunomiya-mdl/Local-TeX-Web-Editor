@@ -71,3 +71,5 @@
 
 .initial-setup .tex-setup-home:has(.tex-missing-selection) { display:flex; flex-direction:column; align-items:stretch; }
 .initial-setup .tex-setup-home:has(.tex-missing-selection) .tex-setup-home-actions { order:1; }
+
+.initial-setup h2:focus { outline:none; }
