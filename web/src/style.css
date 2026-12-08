@@ -664,3 +664,5 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
   .app-header[data-project-open="true"] .project-heading { display:flex; position:absolute; top:2px; left:8px; max-width:calc(100% - 16px); }
   .project-heading #project-name { line-height:1.2; }
 }
+
+.archive-local-packages pre { margin: .45rem 0 0; padding: .45rem .7rem; background: var(--subtle); color: var(--secondary); }

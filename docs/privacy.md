@@ -8,7 +8,7 @@ Local TeX Web Editor edits documents stored on your computer and uses your local
 
 ## Documents and local app data
 
-The app reads and writes documents in the project folder you select. It also reads project files to show the file list, document outline, citation and reference suggestions, images and PDF previews. TeX compilation runs against files on your computer.
+The app reads and writes documents in the project folder you select. It also reads project files to show the file list, document outline, citation and reference suggestions, images and PDF previews. If a manuscript refers to a bibliography outside the project with a relative path, the editor also reads that database for citation completion. When exporting a manuscript, the app also reads preambles, figures and bibliographies referenced outside the project. You can review the files before exporting the ZIP. TeX compilation runs against files on your computer.
 
 To support saving and resuming work, the app stores the following on your computer:
 

@@ -201,3 +201,57 @@ func TestManuscriptZIPRecognizesRelocatableTeX(t *testing.T) {
 		}
 	}
 }
+
+func TestManuscriptIncludesDeclaredSharedInputsAndRewritesTheirCopies(t *testing.T) {
+	top := t.TempDir()
+	root := filepath.Join(top, "papers", "example")
+	writeTestFile(t, filepath.Join(root, "paper.tex"), []byte(`\documentclass{article}
+\input{../../preamble/common}
+\bibliography{../../library/references,local}
+\includegraphics{../../figures/chart}
+% \input{../../preamble/unused}
+`))
+	writeTestFile(t, filepath.Join(root, "local.bib"), []byte("@book{local,title={Local}}"))
+	writeTestFile(t, filepath.Join(top, "preamble", "common.tex"), []byte(`\input{symbols}`))
+	writeTestFile(t, filepath.Join(top, "preamble", "symbols.tex"), []byte("% shared symbols"))
+	writeTestFile(t, filepath.Join(top, "preamble", "unused.tex"), []byte("% unrelated"))
+	writeTestFile(t, filepath.Join(top, "library", "references.bib"), []byte("@book{ext,title={Shared}}"))
+	writeTestFile(t, filepath.Join(top, "figures", "chart.pdf"), []byte("%PDF-1.4\n"))
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := listProjectFiles(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := Project{Root: root, Main: "paper.tex", Mode: "pdflatex", Files: files}
+	input := manuscriptInput{Main: "paper.tex"}
+	plan, err := manuscriptFiles(context.Background(), project, input, "")
+	if err != nil || len(plan.Missing) != 0 {
+		t.Fatalf("review: %v %v", err, plan.Missing)
+	}
+	dir := t.TempDir()
+	if err = stageManuscript(context.Background(), project, plan, input, dir); err != nil {
+		t.Fatal(err)
+	}
+	body, err := os.ReadFile(filepath.Join(dir, "paper.tex"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`\input{_external/2/preamble/common}`, `\bibliography{_external/2/library/references,local}`, `\includegraphics{_external/2/figures/chart}`} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("missing %q in %s", want, body)
+		}
+	}
+	bytes, err := os.ReadFile(filepath.Join(dir, "_external", "2", "preamble", "common.tex"))
+	if err != nil || string(bytes) != `\input{_external/2/preamble/symbols}` {
+		t.Fatal(string(bytes), err)
+	}
+	if _, err = os.Stat(filepath.Join(dir, "_external", "2", "preamble", "unused.tex")); !os.IsNotExist(err) {
+		t.Fatal("unrelated file included")
+	}
+	if _, err = manuscriptFiles(context.Background(), project, manuscriptInput{Main: "paper.tex", Additional: []string{"../../preamble/unused.tex"}}, ""); err == nil {
+		t.Fatal("unexpected additional file outside project")
+	}
+}

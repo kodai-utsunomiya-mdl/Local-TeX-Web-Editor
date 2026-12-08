@@ -72,9 +72,8 @@ test('原稿の ZIP を確認し，狭い画面で追加ファイルの指定と
   await page.setViewportSize({width:360,height:640});
   await dialog.locator('summary').click();
   await dialog.getByLabel('追加するファイル').fill('notes.txt');
-  await expect(files).toBeHidden();
-  await dialog.getByRole('button',{name:'含めるファイルを確認'}).click();
   await expect(files).toContainText('notes.txt');
+  await expect(dialog.getByRole('button',{name:'含めるファイルを確認'})).toHaveCount(0);
   await dialog.locator('summary').click();
   const exportButton = dialog.getByRole('button',{name:'ZIP を書き出す'});
   await expect(exportButton).toBeInViewport();
@@ -85,4 +84,39 @@ test('原稿の ZIP を確認し，狭い画面で追加ファイルの指定と
   const response = await exported;
   expect(response.ok(), response.ok() ? '' : await response.text()).toBe(true);
   expect((await download).suggestedFilename()).toBe('main-source.zip');
+});
+
+test('TeX の右クリックから原稿を選び，個人パッケージを一度の確認で追加・除外できる', async ({page,session}) => {
+  await writeFile(path.join(session.project,'chosen.tex'),'\\documentclass{article}\\begin{document}Test\\end{document}');
+  await openProject(session);await openEditor(page,session);
+  await page.getByTestId('file-chosen.tex').click({button:'right'});
+  const menu=page.getByRole('menu').filter({has:page.getByRole('menuitem',{name:'この原稿と関連ファイルを ZIP にまとめる…'})});
+  await expect(menu.getByRole('menuitem').first()).toHaveText('名前を変更');
+  await expect(menu.getByRole('menuitem').last()).toHaveText('削除…');
+  let exported;
+  await page.route('**/api/project/manuscript-zip',async route=>{
+    const data=route.request().postDataJSON();
+    expect(data.main).toBe('chosen.tex');
+    if(data.token){
+      exported=data;
+      return route.fulfill({contentType:'application/zip',body:Buffer.from('PK')});
+    }
+    const files=[{source:'chosen.tex',name:'chosen.tex'}];
+    if(data.includeLocalTeX)files.push({source:'personal.sty',name:'personal.sty'});
+    await route.fulfill({json:{files,localTeX:['personal.sty'],missing:[],token:data.includeLocalTeX?'with-package':'without-package'}});
+  });
+  await menu.getByRole('menuitem',{name:'この原稿と関連ファイルを ZIP にまとめる…'}).click();
+  const dialog=page.getByRole('dialog',{name:'原稿と関連ファイルの ZIP'});
+  const checkbox=dialog.getByRole('checkbox',{name:'原稿が使う個人の TeX パッケージも含める'});
+  await expect(dialog.locator('#archive-main')).toHaveValue('chosen.tex');
+  await expect(checkbox).toBeVisible();
+  await dialog.getByRole('button',{name:'含めるファイルを確認'}).click();
+  const files=dialog.locator('tbody');
+  await expect(files).toContainText('chosen.tex');
+  await checkbox.check();await expect(files).toContainText('personal.sty');
+  await checkbox.uncheck();await expect(files).not.toContainText('personal.sty');
+  await checkbox.check();await expect(files).toContainText('personal.sty');
+  const download=page.waitForEvent('download');await dialog.getByRole('button',{name:'ZIP を書き出す'}).click();
+  expect((await download).suggestedFilename()).toBe('chosen-source.zip');
+  expect(exported).toMatchObject({includeLocalTeX:true,token:'with-package'});
 });

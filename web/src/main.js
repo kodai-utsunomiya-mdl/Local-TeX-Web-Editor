@@ -1705,6 +1705,13 @@ function setDialogBusy(dialog, busy) {
   for (const element of dialog.querySelectorAll('button, input, select')) element.disabled = busy;
 }
 
+async function openManuscriptZIP(main) {
+  const project = state.meta?.project;
+  if (!project || state.operation || state.closed) return;
+  const {manuscriptZIP} = await import('./manuscript-zip.js');
+  if (state.meta?.project?.root === project.root && !state.closed) await manuscriptZIP({api, project, main, save:saveAll});
+}
+
 async function requestProjectOpen(path) {
   const feedback = $('project-opening-status');
   feedback.textContent = t('「{name}」を開いています…', { name: path.split(/[\\\\/]/).filter(Boolean).pop() || path });
@@ -1726,7 +1733,7 @@ async function requestProjectOpen(path) {
     try {
       return await Promise.race([api('/api/project/open', { method:'POST', body:{path}, timeout:60000, signal }), confirmed]);
     } catch (error) {
-      if (!(error instanceof APIError) || ![0, 408, 502, 503, 504].includes(error.status)) throw error;
+      if (!(error instanceof APIError) || error.data?.error || ![0, 408, 502, 503, 504].includes(error.status)) throw error;
       const meta = await confirm();
       return meta.project ? meta : await api('/api/project/open', { method:'POST', body:{path}, timeout:60000, signal });
     }
@@ -3878,11 +3885,7 @@ projectZIP = createProjectZIP({
   isBlocked: () => !!state.operation || state.closed || isRunning(),
   canExport: () => projectIsAvailable() && !state.externalProjectChanged,
   onImport: importProjectArchive, onOpen: openCreatedProject, onExport: exportProjectArchive,
-  onManuscript: async () => {
-    if (!state.meta?.project || state.operation) return;
-    const {manuscriptZIP}=await import('./manuscript-zip.js');
-    await manuscriptZIP({api, project:state.meta.project, main:currentCompileTarget(), save:saveAll});
-  },
+  onManuscript: () => openManuscriptZIP(currentCompileTarget()),
   onError: error => { if (!error?.shown) showError(error); },
 });
 compiledPDFList = createCompiledPDFList({
@@ -3904,6 +3907,7 @@ createFileActions({
   getCopyPath: entry => suggestEntryCopyPath(entry, [...(state.meta?.project?.files || []).map(file => file.path), ...(state.meta?.project?.directories || []), ...openProjectPaths()], { platform: state.meta?.platform }),
   getUnsavedPaths: entry => [...new Set([...state.documents.values()].filter(doc => isDirty(doc) && entryContains(entry, doc.path)).map(doc => doc.path).concat((state.drafts.entries || []).filter(draft => entryContains(entry, draft.path)).map(draft => draft.path)))],
   onChanged: applyEntryChange, onNewFile: showNewFile, onImportFiles: folder => fileImporter.open(folder), onError: error => { if (!error?.shown) showError(error); }, onNotice: toast,
+  onManuscriptZIP: openManuscriptZIP,
   onDownload: entry => exportFile({ path: entry.path }, basename(entry.path), false),
   onSaveAs: entry => exportFile({ path: entry.path }, basename(entry.path), true),
   onImportProject: () => projectZIP.open(), onDownloadProject: () => exportProjectArchive(false), onSaveProjectAs: () => exportProjectArchive(true),

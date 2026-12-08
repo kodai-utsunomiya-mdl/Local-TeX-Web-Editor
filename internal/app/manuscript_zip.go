@@ -127,7 +127,7 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 			}
 		}
 	}
-	nameOf := func(f string) string {
+	projectName := func(f string) string {
 		if f == path.Join(rcRel, "latexmkrc") || f == path.Join(rcRel, ".latexmkrc") {
 			return path.Base(f)
 		}
@@ -137,6 +137,23 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 			return "_project/" + f
 		}
 		return r
+	}
+	// Reserve a directory that does not collide with the author's own files.
+	occupied := map[string]bool{}
+	for _, file := range p.Files {
+		dir, _, _ := strings.Cut(projectName(file.Path), "/")
+		occupied[strings.ToLower(dir)] = true
+	}
+	namespace := "_external"
+	for n := 2; occupied[strings.ToLower(namespace)]; n++ {
+		namespace = fmt.Sprintf("_external%d", n)
+	}
+	shared := map[string]manuscriptDependency{}
+	nameOf := func(source string) string {
+		if item, ok := shared[source]; ok {
+			return item.archive
+		}
+		return projectName(source)
 	}
 	z.Main = nameOf(main)
 	for _, a := range args {
@@ -223,7 +240,12 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 		if ctx.Err() != nil {
 			return z, ctx.Err()
 		}
-		filename, info, e := entryTreePath(p.Root, f)
+		sourceRoot, sourceName := p.Root, f
+		dep, external := shared[f]
+		if external {
+			sourceRoot, sourceName = dep.root, dep.local
+		}
+		filename, info, e := entryTreePath(sourceRoot, sourceName)
 		if e != nil {
 			return z, e
 		}
@@ -240,6 +262,9 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 			return z, fail(413, "原稿の ZIP のファイル数または容量が上限を超えています．")
 		}
 		m := manuscriptMember{Source: f, Name: n, Size: info.Size(), info: info}
+		if external {
+			m.localRoot, m.localName = dep.root, dep.local
+		}
 		if linkSourceFile(f) {
 			raw, e := readBytes(filename)
 			if e != nil {
@@ -254,13 +279,15 @@ func manuscriptFiles(ctx context.Context, p Project, in manuscriptInput, texBin 
 					based = path.Dir(f)
 					archiveBase = path.Dir(n)
 				}
-				target, ok := linkTarget(l, based, known)
-				if !ok && !isMarkdownSource(f) {
-					if t, yes := linkTarget(l, path.Dir(f), known); yes {
-						target, ok = t, true
-						based = path.Dir(f)
-						archiveBase = "."
+				resolve := func(dir string) (string, bool) {
+					if target, ok := linkTarget(l, dir, known); ok {
+						return target, true
 					}
+					return findSharedManuscriptInput(p.Root, dir, namespace, l, shared)
+				}
+				target, ok := resolve(based)
+				if !ok && !isMarkdownSource(f) && based != path.Dir(f) {
+					target, ok = resolve(path.Dir(f))
 				}
 				if !ok {
 					if l.Command != "usepackage" && l.Command != "documentclass" && l.Command != "bibliographystyle" && (l.Command != "markdown" || strings.Contains(l.Value, ".")) {

@@ -49,10 +49,10 @@ export async function manuscriptZIP({ api, project, main, save }) {
   );
 
   const local = checkbox(
-    label('検出した個人の TeX パッケージも含める', 'Include the detected personal TeX package files'),
+    label('原稿が使う個人の TeX パッケージも含める', 'Include personal TeX packages used by this manuscript'),
   );
-  const localPackages = element('div', { class: 'archive-notice', hidden: '' });
-  const localNames = element('pre');
+  const localPackages = element('div', { class: 'archive-local-packages' });
+  const localNames = element('pre', {hidden:''});
   localPackages.append(local.row, localNames);
   const unresolved = element('div', { class: 'archive-notice', hidden: '' });
 
@@ -82,7 +82,8 @@ export async function manuscriptZIP({ api, project, main, save }) {
 
   let plan = null;
   let page = 0;
-  let busy = false;
+  let reviewed = false, checking = false, exporting = false;
+  let revision = 0, timer, reviewRequest, saved;
   const controller = new AbortController();
   const close = button(label('閉じる', 'Close'), () => el.close());
   const submit = button('', run);
@@ -95,6 +96,7 @@ export async function manuscriptZIP({ api, project, main, save }) {
   }
 
   function renderPage(index) {
+    if (!plan) return;
     page = index;
     const start = page * 40;
     const end = Math.min(start + 40, plan.files.length);
@@ -113,118 +115,137 @@ export async function manuscriptZIP({ api, project, main, save }) {
   }
 
   function refresh() {
-    for (const control of [select, strip.control, extra, local.control, verify.control]) control.disabled = busy;
-    submit.disabled = busy || !select.value;
-    submit.textContent = plan
+    for (const control of [select, strip.control, extra, local.control, verify.control]) control.disabled = exporting;
+    submit.disabled = checking || exporting || !select.value;
+    submit.textContent = plan || (reviewed && checking)
       ? label('ZIP を書き出す', 'Export ZIP')
       : label('含めるファイルを確認', 'Review included files');
+    inventory.setAttribute('aria-busy', String(checking));
+    if (!plan) previous.disabled = next.disabled = true;
   }
-
-  function invalidate() {
-    plan = null;
-    inventory.hidden = unresolved.hidden = error.hidden = true;
-    rows.replaceChildren();
-    message('');
+  function settings() {
+    return {
+      main: select.value, stripComments: strip.control.checked, includeLocalTeX: local.control.checked,
+      additional: extra.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean),
+    };
+  }
+  function scheduleReview(delay = 0) {
+    clearTimeout(timer);
+    ++revision; reviewRequest?.abort();
+    plan = null; error.hidden = true;
+    checking = reviewed;
+    if (reviewed) {
+      message(label('含めるファイルを更新しています…', 'Updating the included files…'));
+      timer = setTimeout(review,delay);
+    }
     refresh();
   }
-
   select.addEventListener('change', () => {
     local.control.checked = false;
-    localPackages.hidden = true;
-    invalidate();
+    localNames.hidden = true;
+    scheduleReview();
   });
-  strip.control.addEventListener('change', invalidate);
-  local.control.addEventListener('change', invalidate);
-  extra.addEventListener('input', invalidate);
+  strip.control.addEventListener('change', () => scheduleReview());
+  local.control.addEventListener('change', () => scheduleReview());
+  extra.addEventListener('input', () => scheduleReview(400));
 
-  async function run() {
-    if (busy) return;
-    busy = true;
-    refresh();
+  async function review(notice = '') {
+    clearTimeout(timer);
+    reviewRequest?.abort();
+    const current = ++revision;
+    const request = reviewRequest = new AbortController();
+    const selected = settings();
+    reviewed = checking = true;
     error.hidden = true;
-    const settings = {
-      main: select.value,
-      stripComments: strip.control.checked,
-      includeLocalTeX: local.control.checked,
-      additional: extra.value
-        .split(/\r?\n/)
-        .map((line) => line.trim())
-        .filter(Boolean),
-    };
-    const request = { method: 'POST', projectRoot: project.root, timeout: 0, signal: controller.signal };
+    refresh();
+    message(label('含めるファイルを確認しています…', 'Checking included files…'));
     try {
-      if (!plan) {
-        message(label('入力ファイルを確認しています…', 'Checking input files…'));
-        await save();
-        plan = await api('/api/project/manuscript-zip', { ...request, body: settings });
-        renderPage(0);
-        inventory.hidden = false;
-        localNames.textContent = (plan.localTeX || []).join('\n');
-        localPackages.hidden = !plan.localTeX?.length;
-        unresolved.replaceChildren();
-        if (plan.missing.length) {
-          unresolved.append(
-            element('strong', {}, label('参照先を確認してください', 'Review unresolved references')),
-            element(
-              'p',
-              {},
-              label(
-                'プロジェクト外の図や文献を含めるには、共通の親フォルダーを開きます。',
-                'To include files outside the project, open their common parent folder.',
-              ),
-            ),
-            element('pre', {}, plan.missing.join('\n')),
-          );
-        }
-        unresolved.hidden = !plan.missing.length;
-        message('');
-      } else {
-        const check = verify.control.checked;
-        message(
-          check
-            ? label('展開した原稿をコンパイルしています…', 'Compiling the extracted manuscript…')
-            : label('ZIP を作成しています…', 'Creating the ZIP…'),
-        );
-        const blob = await api('/api/project/manuscript-zip', {
-          ...request,
-          responseType: 'blob',
-          body: { ...settings, token: plan.token, verify: check },
-        });
-        const url = URL.createObjectURL(blob);
-        const link = element('a', {
-          href: url,
-          download: select.value
-            .split('/')
-            .at(-1)
-            .replace(/\.tex$/i, '-source.zip'),
-        });
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        message(
-          check
-            ? label(
-                '展開したコピーの組版に成功し、ZIP を書き出しました。',
-                'The extracted copy compiled successfully and the ZIP was exported.',
-              )
-            : label('ZIP を書き出しました。', 'ZIP exported.'),
+      saved ||= Promise.resolve().then(save).catch(cause => { saved = null; throw cause; });
+      await saved;
+      if (request.signal.aborted || current !== revision) return;
+      const result = await api('/api/project/manuscript-zip', {
+        method:'POST',projectRoot:project.root,timeout:0,signal:request.signal,body:selected,
+      });
+      if (request.signal.aborted || current !== revision) return;
+      plan = result;
+      renderPage(0); inventory.hidden = false;
+      const detected = result.localTeX || [];
+      localNames.textContent = detected.length ? detected.join('\n') : label('該当する個人パッケージはありません。','No personal packages were detected.');
+      localNames.hidden = !detected.length && !local.control.checked;
+      unresolved.replaceChildren();
+      if (plan.missing.length) {
+        unresolved.append(
+          element('strong', {}, label('参照先を確認してください', 'Review unresolved references')),
+          element('p', {}, label('次の参照先を見つけられませんでした。原稿のパスとファイル名を確認してください。', 'The following references could not be located. Check their paths and filenames in the manuscript.')),
+          element('pre', {}, plan.missing.join('\n')),
         );
       }
+      unresolved.hidden = !plan.missing.length;
+      message(notice);
+    } catch(cause) {
+      if (request.signal.aborted || current !== revision) return;
+      plan = null; inventory.hidden = unresolved.hidden = true;
+      message(''); error.textContent = cause.message; error.hidden = false;
+    } finally {
+      if (current === revision) { checking = false; refresh(); }
+    }
+  }
+
+  async function run() {
+    if (checking || exporting) return;
+    if (!plan) return review();
+    exporting = true; refresh(); error.hidden = true;
+    try {
+      const check = verify.control.checked;
+      message(
+        check
+          ? label('展開した原稿をコンパイルしています…', 'Compiling the extracted manuscript…')
+          : label('ZIP を作成しています…', 'Creating the ZIP…'),
+      );
+      const blob = await api('/api/project/manuscript-zip', {
+        method:'POST', projectRoot:project.root, timeout:0, signal:controller.signal,
+        responseType: 'blob',
+        body: { ...settings(), token: plan.token, verify: check },
+      });
+      if (controller.signal.aborted) return;
+      const url = URL.createObjectURL(blob);
+      const link = element('a', {
+        href: url,
+        download: select.value
+          .split('/')
+          .at(-1)
+          .replace(/\.tex$/i, '-source.zip'),
+      });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      message(
+        check
+          ? label(
+              '展開したコピーの組版に成功し、ZIP を書き出しました。',
+              'The extracted copy compiled successfully and the ZIP was exported.',
+            )
+          : label('ZIP を書き出しました。', 'ZIP exported.'),
+      );
     } catch (cause) {
       if (!controller.signal.aborted) {
-        if (cause.status === 409) invalidate();
+        if (cause.status === 409) {
+          plan = null; exporting = false;
+          await review(label('一覧を更新しました。内容を確認して書き出してください。','The list was updated. Review it before exporting.'));
+          return;
+        }
         message('');
         error.textContent = cause.message;
         error.hidden = false;
       }
     } finally {
-      busy = false;
+      exporting = false;
       refresh();
     }
   }
   el.addEventListener(
     'close',
     () => {
-      controller.abort();
+      clearTimeout(timer); ++revision; reviewRequest?.abort(); controller.abort();
       el.remove();
     },
     { once: true },

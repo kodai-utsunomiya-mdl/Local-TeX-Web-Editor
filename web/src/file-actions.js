@@ -6,6 +6,7 @@ const labels = {
   importFiles: ['コンピューターからファイルを追加…', 'Add files from your computer…'],
   rename: ['名前を変更', 'Rename'], remove: ['削除…', 'Delete…'],
   duplicate: ['コピーを作成…', 'Create a copy…'], copy: ['コピーを作成', 'Create a copy'],
+  manuscriptZip: ['この原稿と関連ファイルを ZIP にまとめる…', 'Export this manuscript and its files as ZIP…'],
   download: ['ダウンロード', 'Download'], saveAs: ['名前を付けて保存…', 'Save As…'],
   importProject: ['ZIP を読み込む…', 'Import ZIP…'], downloadProject: ['プロジェクトを ZIP でダウンロード', 'Download project as ZIP'], saveProjectAs: ['ZIP にして名前を付けて保存…', 'Save project ZIP as…'],
   relative: ['相対パスをコピー', 'Copy relative path'], absolute: ['絶対パスをコピー', 'Copy full path'],
@@ -76,7 +77,7 @@ export function suggestEntryCopyPath(entry, paths, { platform = '' } = {}) {
   }
 }
 
-export function createFileActions({ tree, getProject, getCopyPath, isBlocked, begin, end, inspectOpenDocuments, checkDestination, getUnsavedPaths, api, onChanged, onNewFile, onImportFiles = null, onDownload = null, onSaveAs = null, onImportProject = null, onDownloadProject = null, onSaveProjectAs = null, onError, onNotice }) {
+export function createFileActions({ tree, getProject, getCopyPath, isBlocked, begin, end, inspectOpenDocuments, checkDestination, getUnsavedPaths, api, onChanged, onNewFile, onImportFiles = null, onDownload = null, onSaveAs = null, onManuscriptZIP = null, onImportProject = null, onDownloadProject = null, onSaveProjectAs = null, onError, onNotice }) {
   const menu = make('div', 'file-context-menu'); menu.id = 'file-context-menu'; menu.role = 'menu'; menu.hidden = true;
   const dialog = make('dialog', 'dialog file-action-dialog'); dialog.id = 'file-action-dialog'; dialog.setAttribute('aria-labelledby', 'file-action-title');
   const form = make('form');
@@ -207,24 +208,33 @@ export function createFileActions({ tree, getProject, getCopyPath, isBlocked, be
       const button = make('button', danger ? 'danger' : '', text(key)); button.type = 'button'; button.role = 'menuitem'; button.tabIndex = -1; button.dataset.action = key;
       button.addEventListener('click', () => { closeMenu(); perform(handler); }); menu.append(button);
     };
-    item('newFile', () => onNewFile(folder)); item('newFolder', () => openDialog('folder', { path: folder, directory: true }));
-    if (onImportFiles) item('importFiles', () => { if (returnFocus?.isConnected) returnFocus.focus(); onImportFiles(folder); });
     const separator = () => { const rule = make('div', 'file-menu-separator'); rule.role = 'separator'; menu.append(rule); };
-    separator();
-    if (target.path && !target.directory) {
-      if (onDownload) item('download', () => { if (returnFocus?.isConnected) returnFocus.focus(); return onDownload(target); });
-      if (onSaveAs) item('saveAs', () => { if (returnFocus?.isConnected) returnFocus.focus(); return onSaveAs(target); });
-      if (onDownload || onSaveAs) separator();
+    if (target.path) {
+      item('rename', () => openDialog('rename', target));
+      item('duplicate', () => openDialog('copy', target));
+      separator();
     }
+    if (!target.directory) {
+      if (onManuscriptZIP && /\.tex$/i.test(target.path)) item('manuscriptZip', () => {
+        target.anchor.focus({preventScroll:true}); return onManuscriptZIP(target.path);
+      });
+      if (onDownload) item('download', () => { target.anchor.focus({preventScroll:true}); return onDownload(target); });
+      if (onSaveAs) item('saveAs', () => { target.anchor.focus({preventScroll:true}); return onSaveAs(target); });
+      if (menu.lastElementChild?.role === 'menuitem') separator();
+    }
+    item('newFile', () => onNewFile(folder));
+    item('newFolder', () => openDialog('folder', { path: folder, directory: true }));
+    if (onImportFiles) item('importFiles', () => { target.anchor.focus({preventScroll:true}); onImportFiles(folder); });
+    separator();
     if (target.path) item('relative', async () => { await navigator.clipboard.writeText(target.path); onNotice(text('copied')); });
     item('absolute', async () => { await navigator.clipboard.writeText(absoluteProjectPath(getProject().root, target.path)); onNotice(text('copied')); });
     if (onImportProject || onDownloadProject || onSaveProjectAs) {
       separator();
-      if (onImportProject) item('importProject', () => { if (returnFocus?.isConnected) returnFocus.focus(); onImportProject(); });
       if (onDownloadProject) item('downloadProject', onDownloadProject);
       if (onSaveProjectAs) item('saveProjectAs', onSaveProjectAs);
+      if (onImportProject) item('importProject', () => { target.anchor.focus({preventScroll:true}); onImportProject(); });
     }
-    if (target.path) { separator(); item('duplicate', () => openDialog('copy', target)); item('rename', () => openDialog('rename', target)); item('remove', () => openDialog('delete', target), true); }
+    if (target.path) { separator(); item('remove', () => openDialog('delete', target), true); }
     menu.hidden = false;
     const rect = menu.getBoundingClientRect();
     menu.style.left = `${Math.max(6, Math.min(x, innerWidth - rect.width - 6))}px`;
