@@ -2,7 +2,7 @@
 .tex-packages summary { cursor: pointer; font-weight: 600; }
 .tex-packages p { line-height: 1.5; margin: 9px 0; }
 .tex-packages a { display: inline-block; margin-top: 10px; color: var(--accent); }
-.tex-packages label { display: grid; gap: 5px; margin: 10px 0; }
+.tex-packages label { display: grid; gap: 10px; margin: 10px 0; }
 .tex-packages input[type="text"] { width: 100%; font: 12px/1.5 ui-monospace, monospace; }
 .tex-package-programs { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 14px; }
 .tex-package-programs li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }

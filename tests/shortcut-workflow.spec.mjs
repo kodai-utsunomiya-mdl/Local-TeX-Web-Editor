@@ -25,15 +25,10 @@ for (const packaged of [false, true]) {
     await expect(modal.locator('#initial-desktop')).toBeChecked();
     await expect(modal.locator('#initial-pin')).toBeChecked();
     expect(actions).toEqual([]);
-    if (!packaged) {
-      await modal.locator('#initial-pin').uncheck();
-      await modal.locator('#initial-shortcuts-apply').click();
-      await expect(modal.getByRole('status').filter({hasText:'Desktop shortcut created'})).toBeVisible();
-    } else {
-      await modal.locator('#initial-shortcuts-apply').click();
-      await expect(modal.getByRole('status').filter({hasText:'Pinning was requested'})).toBeVisible();
-    }
-    await modal.locator('#initial-setup-finish').click();await expect(modal).toBeHidden();
+    if (!packaged) await modal.locator('#initial-pin').uncheck();
+    await modal.locator('#initial-setup-finish').click();
+    await expect(modal).toBeHidden();
+    expect(actions).toEqual(packaged ? ['desktop','pin-start'] : ['desktop']);
     await page.reload();
     await page.getByTestId('settings-button').click();
     await expect(page.locator('#shortcut-start-menu')).toBeVisible();

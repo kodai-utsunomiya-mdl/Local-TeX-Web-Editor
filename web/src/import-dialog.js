@@ -23,7 +23,7 @@ export function labelledInput(id, key, tag = 'input', attributes = {}) {
   return { group, input, label };
 }
 
-export function createImportDialog(id, title) {
+export function createImportDialog(id, title, { closeOnBackdrop = true } = {}) {
   const dialog = element('dialog', { id, class: 'dialog import-dialog', 'aria-labelledby': `${id}-title` });
   const heading = element('div', { class: 'dialog-heading' });
   const close = element('button', { type: 'button', class: 'icon-button', 'aria-label': t('閉じる'), 'data-i18n-aria-label': '閉じる' }, '×');
@@ -37,7 +37,7 @@ export function createImportDialog(id, title) {
   const closeDialog = () => { if (!busy) dialog.close(); };
   close.addEventListener('click', closeDialog);
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dismissOnBackdropClick(dialog,closeDialog);
+  if (closeOnBackdrop) dismissOnBackdropClick(dialog,closeDialog);
   return {
     dialog, body, footer, error,
     get busy() { return busy; },

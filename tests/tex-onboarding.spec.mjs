@@ -13,7 +13,7 @@ for (const existing of [true,false]) {
       {name:'synctex',available:false,packages:['synctex','synctex.windows']},
       {name:'bibtex',available:true,packages:['bibtex']},{name:'biber',available:false,packages:['biber']}
     ];
-    await page.route('**/api/state*',route=>route.fulfill({json:{...meta,showInitialSetup:first,
+    await page.route('**/api/state*',route=>route.fulfill({json:{...meta,platform:'windows',showInitialSetup:first,
       project:null,latexmk:existing?bin+'/latexmk.exe':'',synctex:'',texBin:existing?bin:'',
       texPackages:{bin:existing?bin:'',manager:existing?bin+'/tlmgr.bat':'',programs:existing?programs:[]},texSetup:job}}));
     await page.route('**/api/initial-setup/dismiss',route=>{first=false;return route.fulfill({json:{dismissed:true}});});
@@ -26,6 +26,7 @@ for (const existing of [true,false]) {
       }
       return route.fulfill({json:job});
     });
+    await page.route('**/api/shortcuts',route=>route.fulfill({json:{message:'Shortcut action completed'}}));
     await page.goto(session.url+'#token='+encodeURIComponent(session.token));
     const initial=page.locator('#initial-setup-dialog');
     await expect(initial).toBeVisible();
@@ -66,20 +67,21 @@ test('a deferred missing tool stays visible and can be installed later on Home',
   const meta=await json(session,'/api/state');
   let first=true;
   const snapshot={...meta.texSetup,status:'idle',environment:{directory:'/existing-tex',bin:'/existing-tex/bin',canInstallPackages:true}};
-  await page.route('**/api/state*',route=>route.fulfill({json:{...meta,project:null,showInitialSetup:first,
+  await page.route('**/api/state*',route=>route.fulfill({json:{...meta,platform:'windows',project:null,showInitialSetup:first,
     latexmk:'/existing-tex/bin/latexmk',texBin:'/existing-tex/bin',synctex:'',
     texPackages:{bin:'/existing-tex/bin',manager:'/existing-tex/bin/tlmgr',programs:[{name:'synctex',available:false,packages:['synctex']}]},texSetup:snapshot}}));
   await page.route('**/api/initial-setup/dismiss',route=>{first=false;return route.fulfill({json:{dismissed:true}});});
   await page.route('**/api/tex/packages?summary=1',route=>route.fulfill({json:{directory:'/existing-tex',japaneseInstalled:true}}));
+  await page.route('**/api/shortcuts',route=>route.fulfill({json:{message:'Shortcut action completed'}}));
   await page.goto(session.url+'#token='+encodeURIComponent(session.token));
   const firstDialog=page.locator('#initial-setup-dialog');
   await expect(firstDialog).toBeVisible();
   await firstDialog.locator('#initial-setup-finish').click();
   await expect(firstDialog).toBeHidden();
-  await expect(page.locator('#initial-shortcuts-apply')).toBeHidden();
+  await expect(firstDialog.locator('#initial-desktop')).toBeHidden();
   await expect(page.locator('#tex-tools-notice')).toContainText('原稿と PDF の対応箇所へ移動できません');
   const selected=page.locator('#welcome [data-testid=install-selected-tex-tools]');
   await expect(selected).toBeEnabled();
   await page.reload();await expect(selected).toBeEnabled();await expect(firstDialog).toBeHidden();
-  await page.locator('#home-reopen-setup').click();await expect(firstDialog.locator('#initial-pin')).toBeChecked();
+  await page.locator('#home-reopen-setup').click();await expect(firstDialog.locator('#initial-pin')).not.toBeChecked();
 });

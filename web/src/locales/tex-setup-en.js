@@ -9,7 +9,7 @@ export const texSetupEnglish = {
   'ショートカットと TeX の設定…':'Shortcut and TeX settings…','ショートカットと TeX の設定':'Shortcut and TeX settings',
   'TeX の設定…':'TeX settings…','TeX の設定':'TeX settings',
   'スタートにピン留め':'Pin to Start','デスクトップにショートカットを作成':'Create a desktop shortcut',
-  '選んだショートカットを設定':'Apply selected shortcuts','Windows に設定を反映しています…':'Applying shortcut selections…',
+  '編集を始める':'Start editing','この画面を閉じると、チェックした項目を設定します。':'The checked options are applied when you close this screen.','Windows に設定を反映しています…':'Applying shortcut selections…',
   '後からホームの「ショートカットと TeX の設定…」で再開できます。':'You can return to Shortcut and TeX settings on Home.',
   'TeX Live の導入手順':'TeX Live installation guide',
   'インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。':'Choose an existing TeX installation or open the TeX Live installation guide.',

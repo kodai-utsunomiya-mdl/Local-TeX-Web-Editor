@@ -177,6 +177,7 @@ try {
         await expect(first).toBeVisible();
         await expect(first.locator('#initial-desktop')).toBeChecked();
         await expect(first.locator('#initial-pin')).toBeChecked();
+        await first.locator('#initial-pin').uncheck();
         await first.locator('#initial-setup-finish').click();
         await expect(first).toBeHidden();
       }

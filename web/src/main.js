@@ -1866,7 +1866,11 @@ async function openInitialSetup(manual = false) {
   initialSetupAutoShown = true;
   try {
     initialSetupView ||= loadFeature('initial-setup',()=>import('./initial-setup.js')).then(({createInitialSetup}) =>
-      createInitialSetup({api, getMeta:()=>state.meta, onDismiss:()=>{
+      createInitialSetup({api, getMeta:()=>state.meta,
+        onShortcutResult:(message, failed)=>{
+          if (failed) showError(new Error(message),{label:t('設定を開く'),run:showSettings});
+          else toast(message);
+        }, onDismiss:()=>{
         state.meta.showInitialSetup=false;
 
       }}));
