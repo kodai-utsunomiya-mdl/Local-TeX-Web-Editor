@@ -1752,7 +1752,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
 function showProjectDialog() {
   if (state.operation || state.closed) return;
   $('open-project').disabled = isRunning();
-  $('project-path').value = state.meta?.project?.root || '';
+  $('project-path').value = visibleProject()?.root || '';
   $('project-tex-bin').value = state.meta?.texBin || '';
   $('project-tex-help').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : state.meta?.platform==='linux' ? '/usr/bin' : isMac ? t("例: /Library/TeX/texbin") : t("例: C:\\texlive\\2025\\bin\\windows");
   $('project-error').hidden = true; renderRecent();
@@ -3980,15 +3980,15 @@ editorContextMenu = createEditorContextMenu({
   onError: showError,
 });
 const fileImporter = createFileImporter({
-  api, uploadFile: uploadProjectFile, getProject: () => state.meta?.project,
-  isBlocked: () => !!state.operation || state.closed || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
+  api, uploadFile: uploadProjectFile, getProject: visibleProject,
+  isBlocked: () => !!state.operation || state.closed || !visibleProject() || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
   begin: beginFileAction, end: () => setOperation(''), checkDestination: assertNewFilePathAvailable,
   onImported: applyImportedFile, onError: showError, onNotice: toast,
 });
 projectZIP = createProjectZIP({
-  button: $('project-zip-button'), homeButton: $('welcome-import-zip'), api, getProject: () => state.meta?.project,
+  button: $('project-zip-button'), homeButton: $('welcome-import-zip'), api, getProject: visibleProject,
   isBlocked: () => !!state.operation || state.closed || isRunning(),
-  canExport: () => projectIsAvailable() && !state.externalProjectChanged,
+  canExport: () => !!visibleProject() && projectIsAvailable() && !state.externalProjectChanged,
   onImport: importProjectArchive, onOpen: openCreatedProject, onExport: exportProjectArchive,
   onManuscript: () => openManuscriptZIP(currentCompileTarget()),
   onError: error => { if (!error?.shown) showError(error); },
@@ -4007,7 +4007,7 @@ const compiledPDFDeletion = createCompiledPDFDeletion({
 });
 const fileActions=createFileActions({
   tree: $('file-tree'), getProject: () => state.meta?.project,
-  isBlocked: () => !!state.operation || state.closed || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
+  isBlocked: () => !!state.operation || state.closed || !visibleProject() || !projectIsAvailable() || state.externalProjectChanged || isRunning() || !!document.querySelector('dialog[open]'),
   begin: beginFileAction, end: () => setOperation(''), inspectOpenDocuments, checkDestination: assertNewFilePathAvailable, api: fileActionAPI,
   getCopyPath: entry => suggestEntryCopyPath(entry, [...(state.meta?.project?.files || []).map(file => file.path), ...(state.meta?.project?.directories || []), ...openProjectPaths()], { platform: state.meta?.platform }),
   getUnsavedPaths: entry => [...new Set([...state.documents.values()].filter(doc => isDirty(doc) && entryContains(entry, doc.path)).map(doc => doc.path).concat((state.drafts.entries || []).filter(draft => entryContains(entry, draft.path)).map(draft => draft.path)))],

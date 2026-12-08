@@ -29,6 +29,12 @@ test('Home captures only the selected folder and leaves the editor workspace int
   await openEditor(page,session);
   const before=await json(session,'/api/state');
   await page.locator('#go-home').click();
+  await page.locator('#welcome-open').click();
+  await expect(page.locator('#project-path')).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await page.locator('#project-zip-button').click();
+  await expect(page.locator('#project-zip-menu [data-action=download]')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await page.locator('#settings-button').click();
   await expect(page.locator('#main-field')).toBeHidden();
   await expect(page.locator('#mode-field')).toBeHidden();
