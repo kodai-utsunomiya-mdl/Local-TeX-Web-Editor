@@ -41,7 +41,14 @@ func CreateShortcut(destination string) (ShortcutResult, error) {
 		return ShortcutResult{}, err
 	}
 	if identity != nil {
-		return ShortcutResult{}, ErrShortcutsManagedByWindows
+		return packagedShortcut(identity, destination)
+	}
+	if destination == "pin-start" {
+		result, err := CreateShortcut("start-menu")
+		if err != nil {
+			return ShortcutResult{}, err
+		}
+		return shellItemShortcut(result.Shortcut, "")
 	}
 	var folder *nativeGUID
 	switch destination {

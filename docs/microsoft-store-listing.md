@@ -97,9 +97,9 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.27
+Version 0.1.28
 
-• Fixed project deletion in OneDrive folders and made existing template projects easier to reopen. Update progress appears in the editor. Missing TeX files now lead straight to the corresponding package installer.
+• A desktop shortcut is created on first launch. You can pin the editor to Start during setup or later from Settings → App shortcuts, where you can also recreate the desktop shortcut.
 ```
 
 ## 日本語の掲載内容
@@ -159,9 +159,9 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.27
+バージョン 0.1.28
 
-・OneDrive にあるプロジェクトの削除を修正しました。同名のテンプレート作成先をそのまま開けます。アプリの更新中は上部に進捗を表示し、組版エラーから不足する TeX パッケージを選んで追加できます。
+・初回起動時にデスクトップのショートカットを作成します。「スタートにピン留め…」は初回画面と「設定 → 起動用のショートカット」から選べます。削除したショートカットも設定から作り直せます。
 ```
 
 ## Images and captions

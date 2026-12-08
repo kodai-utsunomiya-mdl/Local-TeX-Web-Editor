@@ -1,0 +1,45 @@
+import { expect } from '@playwright/test';
+import { test } from './editor-fixtures.mjs';
+
+for (const packaged of [false, true]) {
+  test(`${packaged ? 'Store' : 'ZIP'} shortcuts are available on first launch and later from Settings`, async ({ page, session }) => {
+    let offer = true;
+    const actions = [];
+    await page.route('**/api/state*', async route => {
+      const response = await route.fetch();
+      const meta = await response.json();
+      await route.fulfill({ response, json: { ...meta, platform: 'windows', shortcutsSupported: true,
+        packageIdentity: packaged ? {familyName: 'Editor_test', fullName: 'Editor_1_test'} : null,
+        showStartPinOffer: offer } });
+    });
+    await page.route('**/api/shortcuts', async route => {
+      const { destination } = route.request().postDataJSON();
+      actions.push(destination);
+      if (destination !== 'desktop') offer = false;
+      await route.fulfill({json: destination === 'desktop'
+        ? {shortcut: 'Desktop/Local TeX Web Editor.lnk', executable: packaged ? '' : 'editor.exe', message: 'Desktop shortcut created'}
+        : {message: 'Pinning was requested'}});
+    });
+    await page.goto(session.url+'#token='+encodeURIComponent(session.token));
+    await expect(page.locator('#start-pin-accept')).toBeVisible();
+    expect(actions).toEqual([]);
+    await page.locator(packaged ? '#start-pin-dismiss' : '#start-pin-accept').click();
+    if (!packaged) {
+      await expect(page.locator('#start-pin-description')).toHaveText('Pinning was requested');
+      await page.locator('#start-pin-dismiss').click();
+    }
+    await expect(page.locator('#start-pin-offer')).toBeHidden();
+    await page.reload();
+    await page.getByTestId('settings-button').click();
+    await expect(page.locator('#start-pin-offer')).toBeHidden();
+    await expect(page.locator('#shortcut-start-menu')).toBeVisible();
+    await expect(page.locator(packaged ? '#shortcut-store-help' : '#shortcut-portable-help')).toBeVisible();
+    await page.locator('#shortcut-desktop').click();
+    await expect(page.locator('#shortcut-path')).toContainText('Local TeX Web Editor.lnk');
+    if (packaged) await expect(page.locator('#shortcut-executable')).toBeHidden();
+    await page.locator('#shortcut-start-menu').click();
+    await expect(page.locator('#shortcut-result')).toHaveText('Pinning was requested');
+    await expect(page.locator('#shortcut-paths')).toBeHidden();
+    expect(actions).toEqual([...(packaged ? [] : ['pin-start']), 'dismiss-pin-offer', 'desktop', 'pin-start']);
+  });
+}

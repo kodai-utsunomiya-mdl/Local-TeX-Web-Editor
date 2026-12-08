@@ -70,22 +70,28 @@ func TestShortcutAPIReportsUnavailableAndConflictingDestinations(t *testing.T) {
 	}
 }
 
-func TestPackagedAppLeavesInstallationAndShortcutsToWindows(t *testing.T) {
+func TestPackagedShortcutActionsAndPersistentPinOffer(t *testing.T) {
 	a, _ := testApp(t)
-	a.packageIdentity = &platform.PackageIdentity{FullName: "Test_0.1.4.0_x64__publisher", FamilyName: "Test_publisher"}
-	a.shortcutCreator = func(string) (platform.ShortcutResult, error) {
-		t.Fatal("a packaged app must not copy its executable or create unpackaged shortcuts")
-		return platform.ShortcutResult{}, nil
+	a.packageIdentity = &platform.PackageIdentity{FamilyName: "Test_publisher"}
+	a.config.ShowStartPinOffer = true
+	var actions []string
+	a.shortcutCreator = func(action string) (platform.ShortcutResult, error) {
+		actions = append(actions, action)
+		return platform.ShortcutResult{Message: "ready"}, nil
 	}
-	response := apiRequest(a, http.MethodGet, "/api/state", nil, nil)
-	var state State
-	if json.Unmarshal(response.Body.Bytes(), &state) != nil || state.ShortcutsSupported || state.PackageIdentity == nil || *state.PackageIdentity != *a.packageIdentity {
-		t.Fatalf("packaged state: %s", response.Body.String())
+	state := apiRequest(a, http.MethodGet, "/api/state", nil, nil)
+	var value State
+	if json.Unmarshal(state.Body.Bytes(), &value) != nil || value.ShortcutsSupported != (runtime.GOOS == "windows") {
+		t.Fatal("unexpected shortcut availability")
 	}
-	for _, destination := range []string{"start-menu", "desktop"} {
-		response := apiRequest(a, http.MethodPost, "/api/shortcuts", map[string]string{"destination": destination}, nil)
-		if response.Code != http.StatusNotImplemented {
-			t.Fatalf("packaged shortcut status = %d: %s", response.Code, response.Body.String())
+	for _, action := range []string{"desktop", "pin-start", "dismiss-pin-offer"} {
+		r := apiRequest(a, http.MethodPost, "/api/shortcuts", map[string]string{"destination": action}, nil)
+		if r.Code != 200 {
+			t.Fatalf("%s: %d %s", action, r.Code, r.Body)
 		}
+	}
+	config, _, err := readConfig(a.options.ConfigDir)
+	if err != nil || config.ShowStartPinOffer || len(actions) != 2 || actions[1] != "pin-start" {
+		t.Fatalf("pin offer: %v %v", actions, err)
 	}
 }

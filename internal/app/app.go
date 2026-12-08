@@ -114,6 +114,7 @@ type State struct {
 	Synctex                string                    `json:"synctex"`
 	SynctexError           string                    `json:"synctexError,omitempty"`
 	SynctexInstallCommands []string                  `json:"synctexInstallCommands"`
+	ShowStartPinOffer      bool                      `json:"showStartPinOffer,omitempty"`
 	ShortcutsSupported     bool                      `json:"shortcutsSupported"`
 	Project                *Project                  `json:"project"`
 	ProjectStatus          *ProjectStatus            `json:"projectStatus"`
@@ -452,7 +453,8 @@ func (a *App) stateWithListingLocked(refresh bool, selected, known string) State
 		Version: a.options.Version, Platform: runtime.GOOS, Architecture: runtime.GOARCH,
 		PackageIdentity: a.packageIdentity,
 		ExecutablePath:  executable, InstallationError: messages.ErrorText(selected, a.options.InstallationError),
-		ShortcutsSupported: runtime.GOOS == "windows" && a.packageIdentity == nil,
+		ShortcutsSupported: runtime.GOOS == "windows",
+		ShowStartPinOffer:  runtime.GOOS == "windows" && a.config.ShowStartPinOffer,
 		TexBin:             a.config.TexBin, RecentProjects: append([]string{}, a.config.RecentProjects...),
 		TexSetup: a.texSetupSnapshotLocked(selected),
 		Build:    a.buildSnapshotLocked(selected), CompiledPDFs: a.compiledPDFSnapshotLocked(),

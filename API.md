@@ -170,13 +170,17 @@ CLI の形式と座標は TeX Live の [synctex_main.c](https://github.com/TeX-L
 
 ### POST /api/shortcuts
 
-Windows で起動用のショートカットを作成する．入力は `{ "destination":"start-menu" }` または `{ "destination":"desktop" }`．実行ファイルをユーザーの LocalAppData の `Programs\LocalTeXEditor\local-tex-web-editor.exe` に配置し，選んだ Known Folder へ `Local TeX Web Editor.lnk` を作る．成功時は `{ "executable":"...", "shortcut":"...", "message":"..." }` を返す．UI は設定画面のボタン操作から呼ぶ．
+Windows の起動用ショートカットを扱う．入力は `{ "destination": "desktop" }` などで，操作は次の 4 種類である．
 
-配置先とショートカット名はアプリで固定する．アプリ自身が配置した旧バージョンは更新できる．起動している旧バージョンのファイルを置き換えられない場合は，終了してから再度実行する案内を返す．
+- `desktop` はデスクトップにショートカットを作成する．Store 版では Windows に登録されたアプリを起動する．ZIP 版ではユーザーの LocalAppData にある `Programs\\LocalTeXEditor\\local-tex-web-editor.exe` を起動する．
+- `start-menu` は ZIP 版をスタートメニューのアプリ一覧に追加する．Store 版はインストール時に登録される．
+- `pin-start` はユーザーの操作を受けて Windows にピン留めを要求する．Shell がこの操作を提供しない場合は，対象を選択したエクスプローラーを開く．
+- `dismiss-pin-offer` は初回の案内を閉じ，その選択を設定に記録する．
 
-ショートカットのアイコンはアプリの設置先に保存する．ファイル名に画像の SHA-256 の先頭 16 桁を含め，画像が更新された際に Explorer が新しい画像を読み込めるようにする．既存のアプリ用ショートカットも再作成し，専用アイコンへ更新する．
+作成操作は `executable`，`shortcut`，`message` を返す．パッケージの起動先を表すファイルパスがない場合は `executable` が，ファイル作成を伴わない場合は `shortcut` が空になる．
 
-通常の GUI 起動でも，アプリのロックを取得した後に配置済みのアプリと作成済みのショートカットを更新する．起動時の更新は既存の `installation.json` を確認してから行う．ポータブル版の初回起動ではインストール先やショートカットを作らない．
+ZIP 版の配置先とショートカット名はアプリ側で決める．実行ファイルと専用アイコンのハッシュを照合し，同名の別ファイルがある場合はそのファイルを保護する．新規設定での初回起動時に作成した後は，ユーザーが削除したショートカットを毎回作り直すことはしない．
+
 
 ### GET /api/storage?key=文字列
 

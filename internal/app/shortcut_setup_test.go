@@ -155,15 +155,13 @@ func TestShortcutSetupRequiresASavedRecordBeforeCreatingFiles(t *testing.T) {
 	}
 }
 
-func TestShortcutSetupLeavesTemporaryConfigurationsAndPackagedAppsAlone(t *testing.T) {
-	for _, kind := range []string{"temporary", "packaged", "closed"} {
+func TestShortcutSetupLeavesTemporaryConfigurationsAndClosedAppsAlone(t *testing.T) {
+	for _, kind := range []string{"temporary", "closed"} {
 		t.Run(kind, func(t *testing.T) {
 			a := testShortcutSetupApp(t, false)
 			switch kind {
 			case "temporary":
 				a.shortcutSetupCheck = nil
-			case "packaged":
-				a.packageIdentity = &platform.PackageIdentity{FamilyName: "LocalTeXEditor_test"}
 			case "closed":
 				a.closed = true
 			}
@@ -193,5 +191,23 @@ func TestSettingsResetDoesNotRepeatInitialShortcutCreation(t *testing.T) {
 				t.Fatalf("reset shortcut setup was not saved: %v", err)
 			}
 		})
+	}
+}
+
+func TestPackagedFirstRunCreatesOnlyTheDesktopShortcut(t *testing.T) {
+	a := testShortcutSetupApp(t, false)
+	a.packageIdentity = &platform.PackageIdentity{FamilyName: "LocalTeXEditor_test"}
+	var calls []string
+	a.shortcutCreator = func(dst string) (platform.ShortcutResult, error) {
+		calls = append(calls, dst)
+		return platform.ShortcutResult{}, nil
+	}
+	for i := 0; i < 2; i++ {
+		if err := a.InitializeShortcuts(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !reflect.DeepEqual(calls, []string{"desktop"}) || !a.config.ShowStartPinOffer {
+		t.Fatalf("automatic actions %v, pin offer %v", calls, a.config.ShowStartPinOffer)
 	}
 }

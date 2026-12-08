@@ -59,7 +59,7 @@ Microsoft requires a nonzero first part and reserves the last part for Store use
 
 ## Installation and data
 
-Windows creates the Start menu entry and manages Store updates. The Store edition does not create an extra copy of the executable for desktop shortcuts. It stores its settings, drafts, edit history, and custom templates at:
+Windows registers the Store app in the Start menu and manages updates. The first launch creates a desktop shortcut to the registered app. The initial pin prompt and Settings → App shortcuts support pinning to Start. It stores its settings, drafts, edit history, and custom templates at:
 
 ```text
 %LOCALAPPDATA%\Packages\KodaiUtsunomiya.LocalTeXWebEditor_q701qfpryzpqc\LocalState\LocalTeXEditor

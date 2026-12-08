@@ -3,6 +3,15 @@ package messages
 // Keys are application templates. Values and paths supplied as formatting
 // arguments are never searched or replaced by the translation layer.
 var english = map[string]string{
+	"ピン留めをキャンセルしました。":                                  "Pinning was cancelled.",
+	"Windows に登録されたアプリを取得できません。":                       "Could not find the registered Windows app.",
+	"スタートメニューのアプリ一覧に登録されています。":                         "This app is in the Start menu app list.",
+	"開いたウィンドウで、選択されたアプリを右クリックし、「スタートにピン留めする」を選んでください。": "In the window that opened, right-click the selected app and choose Pin to Start.",
+	"このアプリのショートカットはデスクトップにあります。":                       "A shortcut to this app is already on your desktop.",
+	"スタートにピン留めされています。":                                 "This app is already pinned to Start.",
+	"Windows にスタートへのピン留めを要求しました。":                      "Requested that Windows pin this app to Start.",
+	"ショートカットの操作を選んでください。":                              "Choose a shortcut action.",
+
 	"%s が見つかりません．設定で latexmk が入っている TeX Live のフォルダーを指定してください．": "%s was not found. In Settings, select the TeX Live folder that contains latexmk.",
 	"%s が見つかりません．設定画面の SyncTeX の案内を確認してください．":                  "%s was not found. See the SyncTeX instructions in Settings.",
 	"%s が通常のフォルダーではありません．":                                     "%s is not a regular folder.",

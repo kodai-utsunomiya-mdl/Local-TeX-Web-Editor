@@ -4,13 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-macos-universal.zip)
 &nbsp;&nbsp;
-[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-linux-x64.tar.gz)
+[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-linux-x64.tar.gz)
 
-[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-windows-x64.zip)
+[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-windows-x64.zip)
 
-**v0.1.27** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.28** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザで編集する無料のエディタです。LaTeX の組版は手元の TeX で行うため、長い論文もコンパイル時間を気にせず、原稿と PDF を並べて推敲できます。
 
@@ -199,7 +199,7 @@ v0.1.16 以前の ZIP 版からは、自動更新を備えた版を最初に一�
 
 ### スタートメニューやデスクトップから開く (Windows)
 
-Store 版はスタートメニューから起動します。ZIP 版でショートカットを追加・作り直すには **設定 → 起動用のショートカット** を開きます。配置先は `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe` です。新しい ZIP の実行ファイルを起動すると、配置済みのコピーとショートカットも更新されます。
+Store 版と ZIP 版は、初回起動時にデスクトップのショートカットを作成し、スタートメニューのアプリ一覧から起動できます。初回画面で **スタートにピン留め…** を選ぶと、ピン留めに進めます。後からピン留めしたり、削除したデスクトップのショートカットを作り直したりするには、**設定 → 起動用のショートカット** を開きます。Store 版のショートカットは Windows に登録されたアプリを起動します。ZIP 版の配置先は `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe` です。新しい ZIP の実行ファイルを起動すると、配置済みのコピーとショートカットも更新されます。
 
 ## 原稿を編集する
 
@@ -470,7 +470,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るには、次のコマンドを実行します。
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.27" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.28" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -484,7 +484,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.27-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
+`dist/local-tex-web-editor-0.1.28-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
 
 **コマンドライン引数**
 
@@ -502,7 +502,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力します。アプリを操作できるトークンを含むため、公開するログや添付ファイルからは除きます。
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.28/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.28/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
 
 ## 利用するライブラリ
 

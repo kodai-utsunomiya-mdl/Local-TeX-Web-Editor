@@ -1705,6 +1705,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   const generation = resetProject ? ++state.projectGeneration : state.projectGeneration;
   state.statusAppliedSequence = sequence;
   state.meta = meta;
+  renderPinOffer();
   tabProject = meta.project?.root || ''; tabProjectID=meta.project?.identity || '';
   try{sessionStorage.setItem(tabWorkspaceKey+'-id',tabProjectID);}catch{}
   try { if (tabProject) sessionStorage.setItem(tabWorkspaceKey, tabProject); else sessionStorage.removeItem(tabWorkspaceKey); } catch { /* optional */ }
@@ -2020,7 +2021,8 @@ async function showSettings() {
   $('editor-font-size').value = String(state.preferences.editorFontSize);
   $('main-field').hidden = !project; $('mode-field').hidden = !project;
   $('shortcut-settings').hidden = state.meta?.platform !== 'windows' || state.meta?.shortcutsSupported === false;
-  $('store-installation-note').hidden = !state.meta?.packageIdentity;
+  $('shortcut-portable-help').hidden = !!state.meta?.packageIdentity;
+  $('shortcut-store-help').hidden = !state.meta?.packageIdentity;
   settingsInitialValues=settingsValues(); updateSettingsNotice();
   $('settings-error').hidden = true; $('settings-dialog').showModal(); $('settings-form').querySelector('.settings-scroll').scrollTop=0;
   void startupSettings.refresh();
@@ -2168,23 +2170,54 @@ async function saveSettings(event) {
   finally { setDialogBusy($('settings-dialog'), false); setOperation(''); }
 }
 
-async function createShortcut(destination) {
-  if (state.operation || state.closed || state.meta?.platform !== 'windows') return;
-  const label = destination === 'desktop' ? t("デスクトップのショートカット") : t("スタートメニューのショートカット");
-  const resultElement = $('shortcut-result');
-  resultElement.hidden = false; resultElement.classList.remove('error'); resultElement.setAttribute('role', 'status');
-  resultElement.textContent = t("{value0}を作成しています…", { value0: label }); $('shortcut-paths').hidden = true;
-  setOperation('shortcut'); setDialogBusy($('settings-dialog'), true);
+let pinOfferFeedback = false;
+function renderPinOffer() {
+  $('start-pin-offer').hidden = state.closed || !(pinOfferFeedback || state.meta?.showStartPinOffer);
+}
+
+async function dismissPinOffer() {
+  if (state.operation) return;
   try {
-    const result = await api('/api/shortcuts', { method: 'POST', body: { destination }, timeout: 60000, projectRoot: null });
-    resultElement.textContent = result.message || t("{value0}を作成しました．", { value0: label });
-    $('shortcut-executable').textContent = result.executable || '';
+    await api('/api/shortcuts', { method: 'POST', body: { destination: 'dismiss-pin-offer' }, projectRoot: null });
+    pinOfferFeedback = false;
+    if (state.meta) state.meta.showStartPinOffer = false;
+    renderPinOffer();
+  } catch (error) { showError(error); }
+}
+
+async function createShortcut(destination, fromOffer = false) {
+  if (state.operation || state.closed || state.meta?.platform !== 'windows') return;
+  const pin = destination === 'pin-start';
+  const resultElement = $(fromOffer ? 'start-pin-description' : 'shortcut-result');
+  resultElement.removeAttribute('data-i18n');
+  resultElement.hidden = false;
+  resultElement.classList.remove('error');
+  resultElement.setAttribute('role', 'status');
+  resultElement.textContent = t(pin ? 'Windows のピン留め操作を開いています…' : 'デスクトップにショートカットを作成しています…');
+  $('shortcut-paths').hidden = true;
+  setOperation('shortcut');
+  if (!fromOffer) setDialogBusy($('settings-dialog'), true);
+  try {
+    const result = await api('/api/shortcuts', { method: 'POST', body: { destination }, timeout: 0, projectRoot: null });
+    resultElement.textContent = result.message;
     $('shortcut-path').textContent = result.shortcut || '';
-    $('shortcut-paths').hidden = false;
+    $('shortcut-executable').textContent = result.executable || '';
+    $('shortcut-executable').parentElement.hidden = !result.executable;
+    $('shortcut-paths').hidden = fromOffer || !result.shortcut;
+    if (pin) {
+      state.meta.showStartPinOffer = false;
+      pinOfferFeedback = fromOffer;
+      if (fromOffer) $('start-pin-accept').hidden = true;
+      renderPinOffer();
+    }
   } catch (error) {
-    resultElement.textContent = t("{value0}を作成できませんでした．{value1}", { value0: label, value1: error.message || error });
-    resultElement.classList.add('error'); resultElement.setAttribute('role', 'alert');
-  } finally { setDialogBusy($('settings-dialog'), false); setOperation(''); }
+    resultElement.textContent = error.message;
+    resultElement.classList.add('error');
+    resultElement.setAttribute('role', 'alert');
+  } finally {
+    if (!fromOffer) setDialogBusy($('settings-dialog'), false);
+    setOperation('');
+  }
 }
 
 async function refreshFiles() {
@@ -4164,7 +4197,8 @@ $('appearance-dialog').addEventListener('close', () => {
   appearanceDraft = null;
   applyAppearance(state.preferences.appearance);
 });
-onClick('shortcut-start-menu', () => createShortcut('start-menu')); onClick('shortcut-desktop', () => createShortcut('desktop'));
+onClick('start-pin-accept', () => createShortcut('pin-start',true)); onClick('start-pin-dismiss', dismissPinOffer);
+onClick('shortcut-start-menu', () => createShortcut('pin-start')); onClick('shortcut-desktop', () => createShortcut('desktop'));
 onClick('pick-project', pickProject); onClick('cancel-picker', cancelPicker); onClick('shutdown-button', shutdown);
 onClick('save-button', saveCurrent); onClick('compile-button', startBuild); onClick('stop-button', stopBuild);
 onClick('project-search-button', () => projectSearch.open());

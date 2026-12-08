@@ -180,3 +180,25 @@ func TestWindowsShortcutUpdateExplainsALockedExecutable(t *testing.T) {
 		t.Fatalf("retry after releasing the executable: %v", err)
 	}
 }
+
+func TestShellItemShortcutReusesItsOwnLinkAndPreservesAnother(t *testing.T) {
+	root := t.TempDir()
+	item := filepath.Join(root, "Example.txt")
+	writeShortcutTestFile(t, item, []byte("Example"))
+	desk := filepath.Join(root, "Desktop")
+	if e := os.Mkdir(desk, 0700); e != nil {
+		t.Fatal(e)
+	}
+	occupied := filepath.Join(desk, shortcutName)
+	writeShortcutTestFile(t, occupied, []byte("unrelated"))
+	for i := 0; i < 2; i++ {
+		result, e := shellItemShortcut(item, desk)
+		if e != nil || result.Shortcut != filepath.Join(desk, "Local TeX Web Editor (Store).lnk") {
+			t.Fatalf("link %v %v", result, e)
+		}
+		payload, e := os.ReadFile(occupied)
+		if e != nil || string(payload) != "unrelated" {
+			t.Fatal("changed a different shortcut")
+		}
+	}
+}

@@ -4,13 +4,13 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-macos-universal.zip)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-macos-universal.zip)
 &nbsp;&nbsp;
-[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-linux-x64.tar.gz)
+[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-linux-x64.tar.gz)
 
-[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-windows-x64.zip)
+[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.28/local-tex-web-editor-0.1.28-windows-x64.zip)
 
-**v0.1.27** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
+**v0.1.28** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
 Local TeX Web Editor is a free editor for documents and code on your computer. It opens in your usual browser and uses your local TeX installation, so you can compile long papers without a time limit and proofread the PDF beside the source.
 
@@ -189,7 +189,7 @@ For a ZIP installation of v0.1.16 or earlier, install a version with automatic u
 
 ### Launch from the Start menu or desktop (Windows)
 
-Launch the Store edition from Start. In the ZIP edition, use **Settings → App shortcuts** to add or recreate a Start menu or desktop shortcut. The installed copy lives at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
+Both Windows editions create a desktop shortcut on first launch and appear in the Start menu app list. Choose **Pin to Start…** on first launch or later under **Settings → App shortcuts**. The same settings section lets you recreate a deleted desktop shortcut. Store shortcuts open the registered app; the ZIP edition installs its copy at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
 
 ## Edit documents
 
@@ -436,7 +436,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 For a Windows GUI distribution executable, run:
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.27" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.28" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -450,7 +450,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-This creates `dist/local-tex-web-editor-0.1.27-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
+This creates `dist/local-tex-web-editor-0.1.28-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
 
 **Command-line options**
 
@@ -468,7 +468,7 @@ This creates `dist/local-tex-web-editor-0.1.27-macos-universal.zip` with an app 
 
 `--ready-file` writes connection details for tests, including a token that controls the app. Exclude it from shared logs and attachments.
 
-See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
+See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.28/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.28/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
 
 ## Libraries
 

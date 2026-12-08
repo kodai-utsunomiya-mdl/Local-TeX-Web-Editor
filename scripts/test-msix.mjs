@@ -143,7 +143,7 @@ try {
   assert.equal(startupInitial.canDisable, true);
   startupStates.push(startupInitial.status);
   assert.equal(JSON.parse(await readFile(path.join(identity.configDir, 'settings.json'), 'utf8')).startupEnabled, true);
-  assert.equal(Boolean(JSON.parse(await readFile(path.join(identity.configDir, 'settings.json'), 'utf8')).shortcutSetupPending), false);
+  await waitFor(async () => JSON.parse(await readFile(path.join(identity.configDir, 'settings.json'), 'utf8')), config => !config.shortcutSetupPending, 'Initial shortcut registration did not finish.');
   assert.equal((await api('/api/startup', { enabled: false })).enabled, false);
   startupStates.push('disabled');
   const startupEnabled = await api('/api/startup', { enabled: true });
@@ -173,6 +173,12 @@ try {
       reviewedParent = initial.install?.parent || initial.parent;
       await page.goto(`${ready.url}#token=${encodeURIComponent(ready.token)}`);
       await expect(page.locator('#home-tex-setup')).toBeVisible();
+      if ((await api('/api/state')).showStartPinOffer) {
+        await expect(page.locator('#start-pin-accept')).toBeVisible();
+        await page.locator('#start-pin-dismiss').click();
+        await expect(page.locator('#start-pin-offer')).toBeHidden();
+        assert.equal(Boolean((await api('/api/state')).showStartPinOffer), false);
+      }
       await expect(page.locator('#home-tex-setup')).toBeEnabled();
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('#home-tex-setup')).toBeInViewport({ ratio: 1 });
@@ -256,20 +262,31 @@ try {
   const initial = await api('/api/state');
   assert.equal(initial.platform, 'windows');
   assert.deepEqual(initial.packageIdentity, { fullName: identity.fullName, familyName: identity.familyName });
-  assert.equal(initial.shortcutsSupported, false);
+  assert.equal(initial.shortcutsSupported, true);
   assert.ok(initial.latexmk, 'The selected TeX Live installation must provide latexmk.');
   assert.ok(initial.synctex, 'The selected TeX Live installation must provide SyncTeX.');
   const active = JSON.parse(await readFile(path.join(identity.configDir, 'active.json'), 'utf8'));
   assert.equal(active.pid, ready.pid);
-  const shortcut = await request('/api/shortcuts', { destination: 'desktop' });
-  assert.equal(shortcut.status, 501, await shortcut.text());
+  const registered=await api('/api/shortcuts',{destination:'start-menu'});
+  assert.ok(registered.message);
+  if (process.env.GITHUB_ACTIONS==='true') {
+    const shortcut=await api('/api/shortcuts',{destination:'desktop'});
+    assert.equal(shortcut.executable,'');
+    assert.ok((await stat(shortcut.shortcut)).size>0);
+    const repeated=await api('/api/shortcuts',{destination:'desktop'});
+    assert.equal(repeated.shortcut,shortcut.shortcut);
+    assert.match(repeated.message,/already on your desktop/);
+    await writeFile(path.join(temporary,'desktop-shortcut.json'),JSON.stringify({path:shortcut.shortcut}));
+  }
   await api('/api/project/open', { path: project });
 
   await page.reload();
   const editor = page.getByTestId('editor').locator('.cm-content');
   await expect(editor).toBeVisible({ timeout: 20000 });
   await page.getByTestId('settings-button').click();
-  await expect(page.locator('#shortcut-settings')).toBeHidden();
+  await expect(page.locator('#shortcut-settings')).toBeVisible();
+  await expect(page.locator('#shortcut-start-menu')).toBeVisible();
+  await expect(page.locator('#shortcut-desktop')).toBeVisible();
   await page.getByTestId('language-setting').selectOption('en');
   await page.locator('#save-settings').click();
   await expect(page.locator('#save-settings')).toBeHidden();
