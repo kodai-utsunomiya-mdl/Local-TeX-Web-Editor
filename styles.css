@@ -28,6 +28,7 @@ img { display: block; max-width: 100%; height: auto; }
 .skip-link:focus { top: .5rem; }
 .header-inner,.foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .site-header { border-bottom: 1px solid var(--line); }
+#download, main section[id] { scroll-margin-block-start: clamp(24px, 4vh, 44px); }
 .header-inner { min-height: 65px; }
 .brand { display: inline-flex; align-items: center; gap: .65rem; font-size: 1rem; font-weight: 650; text-decoration: none; color: var(--ink); white-space: nowrap; }
 .site-header nav,.foot nav,.locale { display: flex; align-items: center; gap: 1.2rem; }
