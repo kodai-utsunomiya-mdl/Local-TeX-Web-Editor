@@ -833,7 +833,7 @@ function ensureRichEditor(slot, name) {
   const properties = { text: slot.view.state.doc.toString(), path: slot.path, projectRoot: state.meta?.project?.root };
   if (slot.rich) { slot.rich.setDocument(properties); return; }
   slot.rich = new markdownRuntime.MarkdownRichEditor({ host: slot.richHost, ...properties, token,
-    onInsertImage: restore => openWritingTool(()=>insertTools.openImage(null,restore)),
+    onInsertImage: selectToken => openWritingTool(()=>insertTools.openImage(null,selectToken)),
     zoom: {
       getSize: () => state.preferences.editorFontSize,
       isActive: () => editorMode(name) === 'rich' && !!state.documents.get(slot.path) && !state.closed && !state.homeVisible,

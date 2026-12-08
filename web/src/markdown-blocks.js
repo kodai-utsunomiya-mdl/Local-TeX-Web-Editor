@@ -65,11 +65,11 @@ export function blockCommandMenu(onImage) {
     if (command==='image') {
       if (!onImage) return false;
       const original=view.state.doc;
-      close();view.dispatch(view.state.tr.setSelection(TextSelection.create(original,start,end)));
+      dismissed=last;close();
       onImage(()=>{
-        if (!view.isDestroyed && view.state.doc.eq(original)) {
-          dismissed=last;view.dispatch(view.state.tr.setSelection(TextSelection.create(original,end)));view.focus();
-        }
+        if (view.isDestroyed || !view.state.doc.eq(original) || view.state.selection.head!==end) return false;
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc,start,end)));
+        return true;
       });
       return true;
     }

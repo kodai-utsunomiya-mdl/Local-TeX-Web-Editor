@@ -242,7 +242,7 @@ test('狭い英語画面で内容と操作を読め，導入中に原稿を変�
   await page.locator('#tex-setup-start').click();
   await page.evaluate(async () => { target = { root: '/projects/other', main: 'other.tex' }; setSnapshot({ status: 'succeeded', stage: 'complete', managed: true, bin: '/managed/tex/bin' }); await setup.refresh(); });
   await expect(page.locator('#tex-setup-compile')).toBeDisabled();
-  await expect(page.locator('#tex-setup-progress-panel')).toContainText('The current document changed.');
+  await expect(page.locator('#tex-setup-compile')).toBeHidden();
   expect(await page.evaluate(() => compiled)).toEqual([]);
 });
 

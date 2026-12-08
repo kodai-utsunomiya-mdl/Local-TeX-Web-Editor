@@ -82,6 +82,10 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
     const imported = await api('/api/assets/import', { method: 'POST', body: { path: destination.input.value.trim(), data: await fileBase64(chosenFile) }, timeout: 30000, projectRoot: imageDocument.projectRoot });
     await refreshProject();
     checkDocument(imageDocument);
+    if (selectImageInsertion) {
+      if (!selectImageInsertion()) throw new Error(t('原稿や選択範囲が変わりました．挿入先を選び直して，もう一度開いてください．'));
+      imageDocument=currentDocument();
+    }
     await insertText(imageText(imported.path), { ...imageDocument });
     return true;
   }).then(done => { if (done) imageDialog.dialog.close(); });
@@ -180,10 +184,11 @@ export function createInsertTools({ api, getDocument, getProject = () => null, i
       throw new Error(t('原稿や選択範囲が変わりました．挿入先を選び直して，もう一度開いてください．'));
     }
   }
-  function openImage(file, afterClose) {
+  let selectImageInsertion=null;
+  function openImage(file, selectInsertion) {
     imageDocument = currentDocument();
-    if (!imageDocument) {afterClose?.();return;}
-    if (afterClose) imageDialog.dialog.addEventListener('close',afterClose,{once:true});
+    selectImageInsertion=selectInsertion;
+    if (!imageDocument) return;
     imageDialog.open();
     imageFileInput.input.value = ''; destination.input.value = ''; caption.input.value = ''; label.input.value = ''; width.input.value = '0.8';
     label.group.hidden = width.group.hidden = texHelp.hidden = isMarkdown(imageDocument.path);

@@ -38,7 +38,8 @@ test('visual Markdown opens without a duplicate preview, and slash insertion pre
   await rich.click();await page.keyboard.press('End');await page.keyboard.insertText(' /image');
   await page.locator('.markdown-block-menu [role="option"]').first().click();
   await expect(page.locator('#insert-image-dialog')).toBeVisible();await page.keyboard.press('Escape');
-  await expect(rich).toContainText('Beginning /image');
+  await expect(page.locator('#insert-image-dialog')).toBeHidden();
+  await expect(rich).toBeFocused();await expect(rich).toContainText('Beginning /image');
   for(let i=0;i<5;i++)await page.keyboard.press('Backspace');
   await page.keyboard.insertText('inline');
   await page.locator('.markdown-block-menu [role="option"]').first().click();
