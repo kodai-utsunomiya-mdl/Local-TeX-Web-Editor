@@ -1,7 +1,8 @@
 export const markdownEditingEnglish = {
   'Markdown の編集': 'Markdown editing',
   'Markdown の編集方法': 'Markdown editing mode',
-  '直接編集': 'Visual editing',
+  'ビジュアル編集': 'Visual editing',
+  'ソース編集': 'Source editing',
   'ソース': 'Source',
   'プレビューを表示': 'Show preview',
   'プレビューを閉じる': 'Hide preview',

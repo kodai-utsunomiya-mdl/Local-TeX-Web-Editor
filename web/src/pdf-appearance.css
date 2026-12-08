@@ -65,3 +65,26 @@
 
 #pdf-menu > .pdf-fullscreen { display: inline-flex; width: auto; max-width: 100%; gap: 8px; justify-content: flex-start; padding-inline: 8px; }
 #pdf-menu > .pdf-fullscreen::after { content: attr(aria-label); font-size: 12px; line-height: 1.4; }
+
+.pdf-frame, .asset-frame { container-type: inline-size; }
+.pdf-outline {
+  position: absolute; z-index: 2; inset: 0 auto 0 0; width: min(80%, 16rem);
+  display: flex; flex-direction: column; background: var(--surface, Canvas);
+  color: var(--text, CanvasText); border-inline-end: 1px solid var(--border, GrayText);
+}
+.pdf-outline header { display: flex; align-items: center; justify-content: space-between; padding: .45rem .65rem; }
+.pdf-outline-body { overflow: auto; padding: .4rem .65rem .85rem; font-size: .85rem; }
+.pdf-outline ul { list-style: none; margin: 0; padding: 0; }
+.pdf-outline ul ul { padding-inline-start: .75rem; }
+.pdf-outline li button { background: transparent; color: inherit; border: 0; font: inherit; text-align: start; padding: .4rem .25rem; cursor: pointer; }
+.pdf-outline summary { cursor: pointer; }
+.pdf-outline summary button { max-width: calc(100% - 1.5em); vertical-align: top; }
+.pdf-outline li button:hover { text-decoration: underline; }
+@container (min-width: 640px) {
+  .pdf-outline:not([hidden]) ~ :is(.pdf-scroll, .asset-scroll) { inset-inline-start: 16rem; }
+}
+.pdf-link-preferences { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem,1fr)); gap: .55rem 1rem; }
+.pdf-link-preferences legend { padding-inline: .35rem; font-weight: 600; }
+#editor-pane:fullscreen, #markdown-preview-panel:fullscreen { width: 100%; height: 100%; min-width: 0; background: var(--surface, Canvas); }
+#markdown-preview-panel:fullscreen .preview-choice { display: none; }
+#editor-pane:fullscreen .writing-toolbar { flex-wrap: wrap; }

@@ -241,6 +241,10 @@ func (a *App) Close() error {
 
 func (a *App) Handler() http.Handler {
 	return a.authenticate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/project/opened" {
+			a.openedProjectHandler(w, r)
+			return
+		}
 		workspace, err := a.workspaceForRequest(r)
 		if err != nil {
 			writeError(w, err)
@@ -266,6 +270,7 @@ func (a *App) projectRoutes() http.Handler {
 	mux.HandleFunc("/api/session", a.browserSessionHandler)
 	a.registerUpdateHandlers(mux)
 	mux.HandleFunc("/api/project/open", a.openHandler)
+	mux.HandleFunc("/api/project/bibliographies", a.bibliographiesHandler)
 	mux.HandleFunc("/api/project/recent", a.recentProjectHandler)
 	mux.HandleFunc("/api/project/delete", a.projectDeleteHandler)
 	mux.HandleFunc("/api/project/rename", a.renameProjectHandler)
@@ -489,6 +494,22 @@ func (a *App) stateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	state := a.stateWithListingLocked(a.refreshListingForRequest(r), messages.LanguageFromContext(r.Context()), r.URL.Query().Get("listing"))
+	a.mu.Unlock()
+	writeJSON(w, http.StatusOK, state)
+}
+
+// After a lost response the browser still sends its former workspace hint.
+// Read only the project already selected by this tab's successful open.
+func (a *App) openedProjectHandler(w http.ResponseWriter, r *http.Request) {
+	if !requireMethod(w, r, http.MethodGet) {
+		return
+	}
+	a.mu.Lock()
+	target := a.tabProjects[r.Header.Get("X-Editor-Tab")]
+	var state State
+	if target != nil && target.project != nil && samePath(target.project.Root, r.URL.Query().Get("path")) {
+		state = target.stateLocked(false, messages.LanguageFromContext(r.Context()))
+	}
 	a.mu.Unlock()
 	writeJSON(w, http.StatusOK, state)
 }

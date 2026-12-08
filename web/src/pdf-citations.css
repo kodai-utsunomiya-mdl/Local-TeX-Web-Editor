@@ -12,3 +12,5 @@
 .pdf-citation-tooltip > p { margin: 6px 0 0; }
 .pdf-citation-tooltip > canvas { margin-top: 7px; }
 .pdf-citation-tooltip > .pdf-destination-heading { font-weight: 550; }
+
+.pdf-citation-tooltip a { display: block; margin-top: .35rem; color: var(--accent); overflow-wrap: anywhere; text-decoration: underline; }

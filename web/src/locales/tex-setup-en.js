@@ -42,7 +42,7 @@ export const texSetupEnglish = {
   '確認したパッケージを追加': 'Add these packages',
   'コンパイルする': 'Compile',
   'サンプルを作成…': 'Create a sample…',
-  'Markdown は，TeX を導入せずに編集できます．': 'You can edit Markdown without installing TeX.',
+  'TeX のインストールは、TeX 原稿から PDF を作るときに必要です。': 'Install TeX to compile a TeX document into a PDF.',
   '必要なプログラムが見つかりません: {programs}': 'Required programs were not found: {programs}',
   'セットアップの進捗を見る': 'View setup progress',
   'TeX のセットアップを開く': 'Open TeX setup',

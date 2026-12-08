@@ -187,7 +187,7 @@ test('停止できない環境削除中は終了ボタンを無効にし，Markd
   await expect(paragraph).toHaveText('Original paragraph.');
   const shutdown = page.locator('#shutdown-button');
   await expect(shutdown).toBeDisabled();
-  await expect(shutdown).toHaveAttribute('title', 'TeX の処理が終わるまでお待ちください．');
+  await expect(shutdown).toHaveAttribute('title', 'TeX の処理が終わるまでお待ちください。');
   await page.locator('#tex-setup-status').click();
   await expect(page.locator('#tex-setup-stage')).toHaveText('TeX の環境を削除しています…');
   await expect(page.locator('#tex-setup-stop')).toBeHidden();
@@ -205,9 +205,9 @@ test('停止できない環境削除中は終了ボタンを無効にし，Markd
     log: 'TeX programs were removed.\n[remaining] ' + path.join(directory, 'texlive.profile') });
   await expect(shutdown).toBeEnabled();
   await page.locator('#tex-setup-status').click();
-  await expect(page.locator('#tex-setup-stage')).toHaveText('TeX の環境を削除しました．');
-  await expect(page.locator('#tex-setup-progress-panel')).toContainText('保存先に残った項目がある場合は，ログで確認できます．');
-  await expect(page.locator('#tex-setup-environment-status')).toHaveText('TeX をコンパイルするための環境が見つかりません．');
+  await expect(page.locator('#tex-setup-stage')).toHaveText('TeX の環境を削除しました。');
+  await expect(page.locator('#tex-setup-progress-panel')).toContainText('保存先に残った項目がある場合は、ログで確認できます。');
+  await expect(page.locator('#tex-setup-environment-status')).toHaveText('TeX をコンパイルするための環境が見つかりません。');
   await expect(page.locator('#tex-setup-log')).toContainText('texlive.profile');
   await expect(page.locator('#tex-setup-stop')).toBeHidden();
   await page.locator('#tex-setup-close').click();

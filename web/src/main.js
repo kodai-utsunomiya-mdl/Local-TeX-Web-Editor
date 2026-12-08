@@ -7,6 +7,7 @@ import { StreamLanguage, HighlightStyle, syntaxHighlighting, defaultHighlightSty
 import { autocompletion, closeCompletion } from '@codemirror/autocomplete';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 import { isMarkdownPath as isMarkdown } from './markdown-document.js';
+import { PDFFullscreen } from './pdf-appearance.js';
 import { PDFViewer } from './pdf-viewer.js';
 import { AssetPreview } from './asset-preview.js';
 import { sourceSearch, openSourceSearchPanel } from './source-search.js';
@@ -26,8 +27,6 @@ import { createEditorContextMenu } from './editor-context-menu.js';
 import { createDocumentTools } from './document-tools.js';
 import { createTemplateManager } from './template-manager.js';
 import { createFileTemplatePicker } from './file-template-picker.js';
-import { buildFailureHint } from './log-issues-data.js';
-import { createLogIssues } from './log-issues.js';
 import { createProjectHome } from './project-home.js';
 import { createProjectZIP, exportProjectZIP } from './project-zip.js';
 import { projectStatusFor } from './project-status.js';
@@ -113,7 +112,7 @@ const state = {
   externalProjectChanged: false,
   projectStatusNotice: '',
   reportedBuild: '',
-  preferences: { autoSave: true, theme: null, appearance: normalizeAppearance(), editorFontSize: 14, language: getLanguage(), panelLayout: normalizePanelLayout(), fileSort: 'name-asc', markdownEditorModes: { primary: 'rich', secondary: 'rich' }, previewVisibility: { rich: false, markdown: true, source: true }, markdownScrollSync: true, texCompletion: true, automaticCompletion: true, pdfDarkMode: false },
+  preferences: { autoSave: true, theme: null, appearance: normalizeAppearance(), editorFontSize: 14, language: getLanguage(), panelLayout: normalizePanelLayout(), fileSort: 'name-asc', markdownEditorModes: { primary: 'rich', secondary: 'rich' }, previewVisibility: { rich: false, markdown: true, source: true }, markdownScrollSync: true, texCompletion: true, automaticCompletion: true, pdfDarkMode: false, pdfLinkPreviews: {} },
   previewContext: '',
   homeVisible: false,
   theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
@@ -160,7 +159,8 @@ let manualUpdateConsent = false;
 let manualUpdateTimer = null;
 let applicationUpdateLocked = false;
 let fileTemplatePicker = null;
-let logIssues = null;
+let logIssues = null, loadingLogIssues = null;
+let bibliographyScope = null;
 let markdownEditing = null;
 let markdownPreview = null;
 let markdownRuntime = null;
@@ -505,6 +505,7 @@ function currentCompileTarget() {
   return doc.compileMain;
 }
 function updateDocumentPreview({ immediate = false } = {}) {
+  syncBibliographies();
   const doc = activeDocument();
   const editingMarkdown = !!doc && isMarkdown(doc.path);
   if (editingMarkdown) state.lastMarkdownPath = doc.path;
@@ -518,6 +519,11 @@ function updateDocumentPreview({ immediate = false } = {}) {
   $('pdf-pane').setAttribute('aria-label', useMarkdown ? t("Markdown のプレビュー") : t("PDF のプレビュー"));
   $('show-preview').textContent = useMarkdown ? t("プレビュー") : 'PDF';
   $('splitter').setAttribute('aria-label', t("編集画面とプレビューの幅を変更"));
+  if (useMarkdown && !state.preferences.panelLayout.previewVisible) {
+    $('markdown-preview-panel').hidden = true;
+    markdownPreview?.hide();
+    return;
+  }
   if (useMarkdown) {
     if (!markdownPreview) {
       runTask(async () => { await loadMarkdownRuntime(); updateDocumentPreview({ immediate: true }); });
@@ -740,16 +746,18 @@ function applyPreviewVisibility() {
     state.previewContext = context;
     panelLayout.setPreviewVisible(state.preferences.previewVisibility[context]);
     if (!state.preferences.panelLayout.previewVisible) switchView(false);
+    updateDocumentPreview();
   }
   updatePreviewVisibilityControls();
 }
 function setPreviewVisible(visible) {
   state.preferences.previewVisibility[previewContext()] = !!visible;
+  if (previewContext() === 'rich') state.preferences.visualMarkdownPreview = !!visible;
   panelLayout.setPreviewVisible(visible);
   if (!visible) switchView(false);
   else if (matchMedia('(max-width: 900px)').matches) switchView(true);
   else requestAnimationFrame(() => viewer.refreshLayout());
-  updatePreviewVisibilityControls(); savePreferences(150);
+  updateDocumentPreview(); updatePreviewVisibilityControls(); savePreferences(150);
 }
 function updateEditorModeControls() {
   const available = !!activeDocument() && isMarkdown(state.activePath);
@@ -1323,6 +1331,7 @@ async function saveDocument(doc) {
       doc.revision = result.revision;
       doc.lineEnding = result.lineEnding || doc.lineEnding;
       doc.savedDoc = snapshot;
+      if (/\.tex$/i.test(doc.path)) syncBibliographies(true);
       doc.conflict = null; doc.diskMissing = false;
       doc.diskSignature = fileDiskSignature(result.entry || state.meta?.project?.files?.find(entry => entry.path === doc.path));
       state.projectEntriesVersion++;
@@ -1651,6 +1660,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
     clearTimeout(state.autoSaveTimer); clearTimeout(state.draftTimer); clearTimeout(state.sessionTimer); clearTimeout(state.outlineTimer);
     state.persistenceReady = false; state.initialFilePending = !!meta.project; state.session = null; state.drafts = { entries: [] }; state.recoverySelection = null;
     state.outlineMain = ''; state.outlineScope = 'file';
+  bibliographyScope?.controller.abort(); bibliographyScope = null;
   state.texIndex.clear(); state.completionItems = { citations: [], labels: [] }; state.indexError = ''; state.indexing = false;
     clearTimeout(state.pollTimer); state.pollTimer = null;
     state.documents.clear(); state.assets.clear(); state.tabOrder = []; state.directoryState.clear(); state.fileOrder = {}; state.pendingFiles.clear(); state.activePath = ''; ++state.openSequence;
@@ -1670,8 +1680,12 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   updateApplicationDetails(meta);
   renderRecent(); renderTree(); renderTabs(); renderControls(); updateCursor(); renderOutline(); renderRecovery();
   applyBuild(meta.build, { compiledSnapshot: true });
-  if (project && resetProject) runTask(() => indexProject());
   await openInitialFile();
+  if (project && resetProject) {
+    const start = () => { if (generation === state.projectGeneration) runTask(() => indexProject()); };
+    if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 600 });
+    else setTimeout(start, 0);
+  }
   if (availableBefore !== projectIsAvailable()) scheduleAutoSave();
   return true;
 }
@@ -1692,6 +1706,22 @@ function setDialogBusy(dialog, busy) {
   for (const element of dialog.querySelectorAll('button, input, select')) element.disabled = busy;
 }
 
+async function requestProjectOpen(path) {
+  const feedback = $('project-opening-status');
+  feedback.textContent = t('「{name}」を開いています…', { name: path.split(/[\\\\/]/).filter(Boolean).pop() || path });
+  feedback.hidden = false;
+  try {
+    try {
+      return await api('/api/project/open', { method: 'POST', body: { path }, timeout: 60000 });
+    } catch (error) {
+      if (!(error instanceof APIError) || ![0, 408, 502, 503, 504].includes(error.status)) throw error;
+      const meta = await api('/api/project/opened?path=' + encodeURIComponent(path), { projectRoot: null, timeout: 30000 });
+      if (meta.project) return meta;
+      return await api('/api/project/open', { method: 'POST', body: { path }, timeout: 60000 });
+    }
+  } finally { feedback.hidden = true; }
+}
+
 async function openProject(event) {
   event.preventDefault();
   if (state.operation || state.folderPicker) return;
@@ -1702,7 +1732,7 @@ async function openProject(event) {
   try {
     if (!await confirmUnsaved(t("プロジェクトを切り替える前に，変更を保存しますか？"))) return;
     if (!state.texSetupBusy && texBin !== (state.meta?.texBin || '')) await api('/api/settings', { method: 'PUT', body: { texBin } });
-    const meta = await api('/api/project/open', { method: 'POST', body: { path } });
+    const meta = await requestProjectOpen(path);
     await applyMeta(meta, true);
     dialog.close(); clearError();
   } catch (error) { $('project-error').textContent = error.message || String(error); $('project-error').hidden = false; }
@@ -1885,6 +1915,7 @@ async function showSettings() {
   $('compile-mode').value = project?.mode || 'document';
   $('autosave-setting').checked = state.preferences.autoSave;
   $('tex-completion-setting').checked = state.preferences.texCompletion;
+  for (const input of document.querySelectorAll('[data-pdf-link-preview]')) input.checked = state.preferences.pdfLinkPreviews[input.dataset.pdfLinkPreview] !== false;
   $('completion-on-type-setting').checked = state.preferences.automaticCompletion;
   $('completion-on-type-setting').disabled = !state.preferences.texCompletion;
   $('language-setting').value = state.preferences.language;
@@ -2014,6 +2045,8 @@ async function saveSettings(event) {
     if (Object.keys(body).length) { ++state.toolsGeneration; const meta = await api('/api/settings', { method: 'PUT', body }); await applyMeta(meta); }
     state.preferences.autoSave = $('autosave-setting').checked;
     state.preferences.texCompletion = $('tex-completion-setting').checked;
+    for (const input of document.querySelectorAll('[data-pdf-link-preview]')) state.preferences.pdfLinkPreviews[input.dataset.pdfLinkPreview] = input.checked;
+    viewer.citationTitles?.refresh(); assetPreview.citationTitles?.refresh();
     state.preferences.automaticCompletion = $('completion-on-type-setting').checked;
     applyCompletionSettings();
     state.preferences.language = language;
@@ -2058,7 +2091,7 @@ async function refreshFiles() {
   if (generation !== state.projectGeneration || sequence < state.statusAppliedSequence) return;
   if (meta.project?.root !== state.meta.project.root) { handleExternalProjectChange(); return; }
   if (!await applyMeta(meta, false, sequence)) return;
-  await refreshOpenDocuments({ force: true }); await indexProject(true); toast(t("ファイル一覧を更新しました．"));
+  await refreshOpenDocuments({ force: true }); await indexProject(true); syncBibliographies(true); toast(t("ファイル一覧を更新しました．"));
 }
 
 function showNewFile(folder = '') {
@@ -2306,6 +2339,7 @@ function revealRawLogLine(line) {
 function setLogVisible(visible) {
   if (!visible) setLogExpanded(false);
   $('log-panel').hidden = !visible;
+  if (visible) renderLogLocations();
   $('log-toggle').setAttribute('aria-expanded', String(visible));
   panelLayout.refresh();
 }
@@ -2366,7 +2400,14 @@ function applyBuild(build, { compiledSnapshot = false } = {}) {
     $('log-meta').textContent = `${exit}${build.finishedAt ? ` · ${formatElapsed(build.elapsedMs || 0)}` : ''}`;
     if (build.status === 'failed' && state.reportedBuild !== `${build.id}:failed`) {
       state.reportedBuild = `${build.id}:failed`; setLogExpanded(false); setLogVisible(true);
-      showError(new Error(buildFailureHint(build.log, getLanguage()) || build.error || t("コンパイルに失敗しました (終了コード {value0})．ログを確認してください．", { value0: build.exitCode ?? t("不明") })));
+      const failure = build.error || t("コンパイルに失敗しました (終了コード {value0})．ログを確認してください．", { value0: build.exitCode ?? t("不明") });
+      showError(new Error(failure));
+      loadLogIssues().then(({buildFailureHint}) => {
+        if (state.build?.id === build.id && !$('app-error').hidden && $('error-text').textContent === failure) {
+          const hint = buildFailureHint(build.log, getLanguage());
+          if (hint) $('error-text').textContent = hint;
+        }
+      }).catch(() => {});
     }
     if (build.status === 'running') schedulePoll(650);
     else { clearTimeout(state.pollTimer); state.pollTimer = null; }
@@ -2604,7 +2645,7 @@ function handleExternalProjectChange() {
   state.externalProjectChanged = true; renderControls();
   showError(new Error(t("別のタブでプロジェクトが切り替わりました．この画面の編集内容は残っています．作業中のフォルダーを開き直してください．")), {
     label: t("元のフォルダーへ戻る"),
-    run: async () => { const meta = await api('/api/project/open', { method: 'POST', body: { path: state.meta.project.root } }); await applyMeta(meta); clearError(); },
+    run: async () => { const meta = await requestProjectOpen(state.meta.project.root); await applyMeta(meta); clearError(); },
   });
 }
 
@@ -2650,7 +2691,17 @@ window.addEventListener('storage', event => {
   if (event.key === browserTokenKey && event.newValue && event.newValue !== token && !state.closed) runTask(reconnect);
 });
 
-async function heartbeat({ forceFiles = false } = {}) {
+let heartbeatRequest = null;
+function heartbeat(options = {}) {
+  if (heartbeatRequest) {
+    state.forceFileSync ||= !!options.forceFiles;
+    return heartbeatRequest;
+  }
+  heartbeatRequest = refreshFromServer(options).finally(() => { heartbeatRequest = null; });
+  return heartbeatRequest;
+}
+
+async function refreshFromServer({ forceFiles = false } = {}) {
   if (state.closed) return;
   state.forceFileSync ||= forceFiles;
   // Returning to the tab during a save still needs a refresh when that save ends.
@@ -2662,7 +2713,7 @@ async function heartbeat({ forceFiles = false } = {}) {
   const sequence = ++state.statusRequestSequence;
   try {
     const query = new URLSearchParams();
-    if (forceFiles && state.meta?.project?.listingRevision) query.set('refresh', '1');
+    // The server shares recent large-directory scans across tabs. The explicit refresh command bypasses its cache.
     if (state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
     const meta = await api(query.size ? '/api/state?' + query : '/api/state');
     if (state.closed || generation !== state.projectGeneration) return;
@@ -2992,10 +3043,13 @@ async function loadPreferences() {
     state.preferences.panelLayout = normalizePanelLayout(preferences.panelLayout);
     state.preferences.fileSort = normalizeFileSort(preferences.fileSort);
     for (const name of ['primary', 'secondary']) state.preferences.markdownEditorModes[name] = preferences.markdownEditorModes?.[name] === 'source' ? 'source' : 'rich';
-    for (const name of ['rich', 'markdown', 'source']) if (typeof preferences.previewVisibility?.[name] === 'boolean') state.preferences.previewVisibility[name] = preferences.previewVisibility[name];
+    state.preferences.visualMarkdownPreview = preferences.visualMarkdownPreview === true;
+    state.preferences.previewVisibility.rich = state.preferences.visualMarkdownPreview;
+    for (const name of ['markdown', 'source']) if (typeof preferences.previewVisibility?.[name] === 'boolean') state.preferences.previewVisibility[name] = preferences.previewVisibility[name];
     state.previewContext = '';
     state.preferences.markdownScrollSync = preferences.markdownScrollSync !== false;
     state.preferences.pdfDarkMode = preferences.pdfDarkMode === true;
+    state.preferences.pdfLinkPreviews = preferences.pdfLinkPreviews || {};
     if (['ja', 'en'].includes(preferences.language)) state.preferences.language = preferences.language;
   }
   applyLanguage(state.preferences.language);
@@ -3364,7 +3418,7 @@ async function openCreatedProject(path) {
   setOperation('opening');
   try {
     if (!await confirmUnsaved(t('プロジェクトを切り替える前に，変更を保存しますか？'))) return false;
-    const meta = await api('/api/project/open', { method: 'POST', body: { path } });
+    const meta = await requestProjectOpen(path);
     await applyMeta(meta, true); clearError();
     return true;
   } finally { setOperation(''); await openInitialFile(); }
@@ -3378,7 +3432,7 @@ async function importProjectArchive({ archive, parent, name }, onCreated) {
     const body = new FormData(); body.append('archive', archive); body.append('parent', parent); body.append('name', name);
     const result = await api('/api/project/import', { method: 'POST', body, projectRoot: null, timeout: 0 });
     onCreated(result);
-    const meta = await api('/api/project/open', { method: 'POST', body: { path: result.path } });
+    const meta = await requestProjectOpen(result.path);
     await applyMeta(meta, true); clearError(); toast(t('ZIP からプロジェクトを開きました．'));
     return true;
   } finally { setOperation(''); await openInitialFile(); }
@@ -3412,9 +3466,38 @@ function updateIndex(path, content, rebuild = true) {
   if (doc && doc.state.doc.toString() === content) doc.indexedDoc = doc.state.doc;
   if (rebuild) rebuildIndex();
 }
+// Load databases declared by the currently edited TeX manuscript or PDF's
+// companion TeX file. Their entries are read-only and never become tree items.
+function syncBibliographies(refresh = false) {
+  const root = state.meta?.project?.root;
+  if (!root || !state.activePath) return;
+  const source = state.activePath.replace(/\.pdf$/i, '.tex');
+  const sources = [...new Set([currentCompileTarget(), source].filter(path => /\.tex$/i.test(path)))];
+  if (!sources.length) return;
+  const scope = JSON.stringify([root, sources]);
+  if (bibliographyScope?.key !== scope) {
+    bibliographyScope?.controller.abort();
+    bibliographyScope = { key: scope, revision: '', entries: [], controller: new AbortController() };
+    rebuildIndex();
+  } else if (!refresh || bibliographyScope.pending) return;
+  const record = bibliographyScope;
+  record.pending = true;
+  const query = new URLSearchParams();
+  for (const file of sources) query.append('source',file);
+  if (record.revision) query.set('revision', record.revision);
+  api('/api/project/bibliographies?' + query, { projectRoot:root, signal:record.controller.signal }).then(result => {
+    if (bibliographyScope !== record || result.unchanged) return;
+    record.entries = (result.files || []).map(file => ({ citations: extractCitations(file.content, file.path) }));
+    record.revision = result.revision;
+    rebuildIndex();
+  }).catch(error => {
+    if (bibliographyScope === record && error.name !== 'AbortError') state.indexError = error.message;
+  }).finally(() => { record.pending = false; });
+}
+
 function rebuildIndex() {
   const previous = state.completionItems;
-  state.completionItems = combineCompletionItems(previous, state.texIndex.values());
+  state.completionItems = combineCompletionItems(previous, bibliographyScope?.entries.length ? [...bibliographyScope.entries, ...state.texIndex.values()] : state.texIndex.values());
   if (state.completionItems.citations !== previous.citations) {
     viewer.citationTitles?.refresh();
     assetPreview.citationTitles?.refresh();
@@ -3489,7 +3572,34 @@ function updateOutlinePosition() {
   const line = state.editor ? state.editor.state.doc.lineAt(state.editor.state.selection.main.head).number : 0;
   outlineTree?.setActive({ path: state.activePath, line });
 }
+function loadLogIssues() {
+  if (!loadingLogIssues) loadingLogIssues = import('./log-issues.js').then(module => {
+    logIssues = initializeLogIssues(module.createLogIssues);
+    return module;
+  }).catch(error => { loadingLogIssues = null; throw error; });
+  return loadingLogIssues;
+}
+function initializeLogIssues(createLogIssues) {
+  return createLogIssues({
+    container: $('log-locations'), onLogLine: revealRawLogLine,
+    onOpen: (path, line) => runTask(async () => {
+      setLogExpanded(false);
+      if ($('app-shell').classList.contains('preview-mode')) switchView(false);
+      await afterNavigationFrame();
+      await navigate(() => goToSource(path,line));
+    }),
+    onAction: action => runTask(async () => {
+      if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
+      else if (action.kind === 'package') await texManagement.open({query:action.query});
+      else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
+    }),
+  });
+}
 function renderLogLocations() {
+  if (!logIssues) {
+    if (!$('log-panel').hidden) runTask(async () => { await loadLogIssues(); renderLogLocations(); });
+    return;
+  }
   logIssues?.update(state.fullLog, state.meta?.project?.files || [], state.meta?.project?.root, { running: isRunning(), failed: state.build?.status === 'failed', main: state.build?.main || state.meta?.project?.main });
 }
 
@@ -3588,9 +3698,12 @@ async function syncInverse(position) {
   } finally { state.syncing = false; renderControls(); }
 }
 
+new PDFFullscreen($('editor-fullscreen'), showError, '編集画面を全画面で表示').setReady(true);
+new PDFFullscreen($('markdown-fullscreen'), showError, 'プレビューを全画面で表示').setReady(true);
+
 const viewer = new PDFViewer({
   token,
-  getCitations: () => state.completionItems.citations,
+  previewEnabled: kind => state.preferences.pdfLinkPreviews[kind] !== false, getCitations: () => state.completionItems.citations,
   onError: error => showError(error, updatedApplicationAction() || { label: t("PDF を再表示"), run: async () => { clearError(); await viewer.retry(); } }),
   onReady: () => { updatePreviewNote(); renderControls(); },
   onPositionChange: () => scheduleSession(),
@@ -3598,7 +3711,7 @@ const viewer = new PDFViewer({
   onNavigate: action => navigate(action),
   onDarkModeChange: changePDFDarkMode,
 });
-const assetPreview = new AssetPreview({ token, onNavigate: action => navigate(action), onDarkModeChange: changePDFDarkMode, getCitations: () => state.completionItems.citations,
+const assetPreview = new AssetPreview({ token, onNavigate: action => navigate(action), onDarkModeChange: changePDFDarkMode, previewEnabled: kind => state.preferences.pdfLinkPreviews[kind] !== false, getCitations: () => state.completionItems.citations,
   onError: error => { const action = updatedApplicationAction(); if (action) showError(error, action); },
 });
 
@@ -3688,20 +3801,7 @@ fileTemplatePicker = createFileTemplatePicker({
   host: $('new-file-template-picker'), pathInput: $('new-file-path'), api,
   onChange: ({ ready }) => { $('create-file').disabled = !ready || !!state.operation || state.closed || !projectIsAvailable(); },
 });
-logIssues = createLogIssues({
-  container: $('log-locations'), onLogLine: revealRawLogLine,
-  onOpen: (path, line) => runTask(async () => {
-    setLogExpanded(false);
-    if ($('app-shell').classList.contains('preview-mode')) switchView(false);
-    await afterNavigationFrame();
-    await navigate(() => goToSource(path,line));
-  }),
-  onAction: action => runTask(async () => {
-    if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
-    else if (action.kind === 'package') await texManagement.open({query:action.query});
-    else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
-  }),
-});
+
 
 editorContextMenu = createEditorContextMenu({
   root: $('editor-pane'),
@@ -3961,24 +4061,45 @@ window.addEventListener('resize', positionWritingMenu);
 
 const sourceDivider = $('source-splitter');
 let sourceDrag = null;
-function resizeSourcePanes(fraction) {
+function applySourceRatio(fraction) {
   fraction = Math.max(.2, Math.min(.8, fraction));
-  const restores = visibleEditorSlots().map(([, slot]) => prepareEditorResize(slot.view));
-  state.sourceRatio = fraction / (1 - fraction); updateSourceLayout();
-  for (const restore of restores) restore();
+  state.sourceRatio = fraction / (1 - fraction);
+  $('source-workspace').style.setProperty('--source-ratio', String(state.sourceRatio));
+  sourceDivider.setAttribute('aria-valuenow', String(Math.round(100 * fraction)));
+}
+function sourceScrollAnchors() {
+  return visibleEditorSlots().map(([name, slot]) => editorMode(name) === 'rich' ? slot.rich?.prepareResize() : prepareEditorResize(slot.view));
+}
+function resizeSourcePanes(fraction) {
+  const restores = sourceScrollAnchors();
+  applySourceRatio(fraction);
+  for (const restore of restores) restore?.();
   scheduleSession();
 }
 sourceDivider.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !state.splitEditors) return;
+  if (event.button !== 0 || sourceDrag || !state.splitEditors) return;
   event.preventDefault(); sourceDivider.focus(); sourceDivider.setPointerCapture(event.pointerId);
-  sourceDrag = { pointer: event.pointerId, stacked: $('source-workspace').classList.contains('stacked'), bounds: $('source-workspace').getBoundingClientRect() };
+  sourceDrag = { pointer:event.pointerId, stacked:$('source-workspace').classList.contains('stacked'), bounds:$('source-workspace').getBoundingClientRect(), restores:sourceScrollAnchors(), frame:0 };
 });
+function pointerFraction(event) {
+  const { stacked, bounds } = sourceDrag;
+  return stacked ? (event.clientY - bounds.top) / bounds.height : (event.clientX - bounds.left) / bounds.width;
+}
 sourceDivider.addEventListener('pointermove', event => {
   if (!sourceDrag || sourceDrag.pointer !== event.pointerId) return;
-  const { stacked, bounds } = sourceDrag;
-  resizeSourcePanes(stacked ? (event.clientY - bounds.top) / bounds.height : (event.clientX - bounds.left) / bounds.width);
+  sourceDrag.fraction = pointerFraction(event);
+  if (!sourceDrag.frame) sourceDrag.frame = requestAnimationFrame(() => {
+    sourceDrag.frame = 0; applySourceRatio(sourceDrag.fraction);
+  });
 });
-for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) sourceDivider.addEventListener(event, () => { sourceDrag = null; });
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) sourceDivider.addEventListener(name, event => {
+  if (!sourceDrag || event.pointerId !== sourceDrag.pointer) return;
+  cancelAnimationFrame(sourceDrag.frame);
+  if (name === 'pointerup') applySourceRatio(pointerFraction(event));
+  else if (sourceDrag.fraction != null) applySourceRatio(sourceDrag.fraction);
+  for (const restore of sourceDrag.restores) restore?.();
+  sourceDrag = null; scheduleSession();
+});
 sourceDivider.addEventListener('dblclick', () => resizeSourcePanes(.5));
 sourceDivider.addEventListener('keydown', event => {
   const step = event.shiftKey ? .1 : .025;
@@ -3986,7 +4107,11 @@ sourceDivider.addEventListener('keydown', event => {
   const values = { ArrowLeft: current - step, ArrowUp: current - step, ArrowRight: current + step, ArrowDown: current + step, Home: .2, End: .8, Enter: .5 };
   if (Object.hasOwn(values, event.key)) { event.preventDefault(); resizeSourcePanes(values[event.key]); }
 });
-new ResizeObserver(updateSourceLayout).observe($('source-workspace'));
+new ResizeObserver(([entry]) => {
+  const stacked = state.splitEditors && entry.contentRect.width < 600;
+  $('source-workspace').classList.toggle('stacked', stacked);
+  sourceDivider.setAttribute('aria-orientation', stacked ? 'horizontal' : 'vertical');
+}).observe($('source-workspace'));
 for (const select of document.querySelectorAll('[data-preview-choice]')) select.addEventListener('change', () => setPreviewChoice(select.value));
 $('markdown-editor-mode').addEventListener('change', () => setMarkdownEditorMode($('markdown-editor-mode').value));
 onClick('toggle-preview', () => setPreviewVisible(!state.preferences.panelLayout.previewVisible));
@@ -4036,16 +4161,16 @@ if (matchMedia('(max-width: 640px)').matches) { $('app-shell').classList.add('si
 function switchView(preview) {
   if (preview) {
     panelLayout.setPreviewVisible(true);
-    if (!state.preferences.previewVisibility[previewContext()]) { state.preferences.previewVisibility[previewContext()] = true; savePreferences(150); }
+
   }
   $('app-shell').classList.toggle('preview-mode', preview);
   $('show-preview').classList.toggle('selected', preview); $('show-editor').classList.toggle('selected', !preview);
   $('show-preview').setAttribute('aria-pressed', String(preview)); $('show-editor').setAttribute('aria-pressed', String(!preview));
   panelLayout.refresh();
   updatePreviewVisibilityControls();
-  if (preview) requestAnimationFrame(() => viewer.refreshLayout());
+  if (preview) { updateDocumentPreview(); requestAnimationFrame(() => viewer.refreshLayout()); }
 }
-onClick('show-editor', () => switchView(false)); onClick('show-preview', () => switchView(true));
+onClick('show-editor', () => switchView(false)); onClick('show-preview', () => { setPreviewVisible(true); switchView(true); });
 
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented || event.isComposing || document.querySelector('dialog[open]')) return;
@@ -4080,7 +4205,7 @@ function resumeBrowserSession(replaceConnection = false) {
   runTask(() => heartbeat({ forceFiles: true })); scheduleAutoSave();
 }
 window.addEventListener('pagehide', pauseBrowserSession);
-window.addEventListener('pageshow', () => resumeBrowserSession());
+window.addEventListener('pageshow', event => { if (event.persisted) resumeBrowserSession(true); });
 for (const type of ['keydown', 'pointerdown', 'wheel', 'input', 'compositionstart']) {
   document.addEventListener(type, () => { lastUpdateInteraction = Date.now(); }, { capture: true, passive: true });
 }
@@ -4095,11 +4220,21 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => { if (isRunning()) updateElapsed(); }, 1000);
 
+async function initialState() {
+  for (const delay of [250, 600, 1500, 3000, 0]) {
+    try { return await api('/api/state', { timeout: 30000 }); }
+    catch (error) {
+      if (!delay || state.closed || ![0, 408, 502, 503, 504].includes(error.status)) throw error;
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+}
+
 async function initialise() {
   setOperation('initialising');
   try {
     const sequence = ++state.statusRequestSequence;
-    const meta = await api('/api/state');
+    const meta = await initialState();
     state.settingsGeneration = meta.settingsGeneration || '';
     state.draftsGeneration = meta.draftsGeneration || '';
     await loadPreferences();
@@ -4107,6 +4242,7 @@ async function initialise() {
     clearInterval(state.heartbeat);
     state.heartbeat = setInterval(() => runTask(heartbeat), 30000);
     registerConnectionPage();
+    try { sessionStorage.removeItem('local-tex-editor-boot-retry'); } catch { /* Optional. */ }
   } catch (error) { showError(error); }
   finally { setOperation(''); runTask(openInitialFile); applicationUpdates?.start(); }
 }

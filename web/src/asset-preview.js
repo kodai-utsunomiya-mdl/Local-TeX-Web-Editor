@@ -3,6 +3,7 @@ import { loadPDFRuntime } from './pdf-loader.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
 import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
+import { PDFOutline } from './pdf-outline.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -11,16 +12,18 @@ const bytes = value => value < 1024 ? `${value} B` : value < 1024 ** 2 ? `${(val
 // The selected image or PDF has its own view. Source documents stay in the
 // editor's state map, and decoded assets are released when their tab is left.
 export class AssetPreview {
-  constructor({ token, onNavigate, darkMode = false, onDarkModeChange, getCitations, onError }) {
+  constructor({ token, onNavigate, darkMode = false, onDarkModeChange, previewEnabled, getCitations, onError }) {
     this.token = token;
     this.onNavigate = onNavigate;
     this.onError = onError;
     this.getCitations = getCitations;
+    this.previewEnabled = previewEnabled;
     this.root = document.getElementById('asset-preview');
     this.elements = Object.fromEntries(['info', 'page-controls', 'prev', 'next', 'page', 'pages', 'zoom-out', 'zoom-in', 'zoom', 'reload', 'scroll', 'image-stage', 'image', 'pdf-stage', 'message', 'dark-mode'].map(id => [id, document.getElementById(`asset-${id}`)]));
+    this.outline = new PDFOutline('asset', dest => this.linkService.goToDestination(dest));
     this.fullscreen = new PDFFullscreen(document.getElementById('asset-fullscreen'), onError);
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
-    this.toolbar = new PDFToolbar({ toolbar: this.root.querySelector('.asset-toolbar'), panel: document.getElementById('asset-view-controls'), button: document.getElementById('asset-more'), compactWidth: 420, label: 'プレビューの操作',
+    this.toolbar = new PDFToolbar({ toolbar: this.root.querySelector('.asset-toolbar'), panel: document.getElementById('asset-view-controls'), button: document.getElementById('asset-more'), compactWidth: 530, label: 'プレビューの操作',
       alwaysVisible: [this.elements['zoom-out'], this.elements['zoom-in']] });
     this.file = null; this.projectRoot = ''; this.generation = 0;
     this.controller = null; this.objectURL = null; this.loadingTask = null; this.document = null;
@@ -47,7 +50,13 @@ export class AssetPreview {
         this.applyViewState(position).catch(error => this.fail(error));
         return;
       }
-      if (this.ready && !this.root.hidden && ['page-fit', 'page-width'].includes(this.zoomSetting)) this.applyZoom();
+      clearTimeout(this.fitTimer);
+      if (this.ready && !this.root.hidden && ['page-fit', 'page-width'].includes(this.zoomSetting)) {
+        if (this.document) this.fitTimer = setTimeout(() => {
+          if (this.ready && !this.root.hidden && ['page-fit', 'page-width'].includes(this.zoomSetting)) this.applyZoom();
+        }, 90);
+        else this.applyZoom();
+      }
     });
     this.resizeObserver.observe(this.elements.scroll);
     this.updateControls();
@@ -209,7 +218,7 @@ export class AssetPreview {
   ensurePDFViewer({ pdfjs, EventBus, PDFViewer, PDFLinkService, LinkTarget }) {
     if (this.pdfViewer) return;
     this.eventBus = new EventBus();
-    this.citationTitles = new PDFCitationTitles({ container: this.elements['pdf-stage'], eventBus: this.eventBus, getCitations: this.getCitations, getPDF: () => this.document });
+    this.citationTitles = new PDFCitationTitles({ container: this.elements['pdf-stage'], eventBus: this.eventBus, getCitations: this.getCitations, previewEnabled: this.previewEnabled, getPDF: () => this.document });
     this.linkService = new PDFLinkService({ eventBus: this.eventBus, externalLinkTarget: LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer', ignoreDestinationZoom: true });
     connectPDFNavigation(this.linkService, action => this.navigate(action), async () => { await afterNavigationFrame(); this.pdfViewer.update(); });
     this.pdfViewer = new PDFViewer({
@@ -325,6 +334,8 @@ export class AssetPreview {
   updateControls() {
     const pdf = this.file?.kind === 'pdf';
     this.pdfAppearance.setApplicable(pdf);
+    this.outline.button.hidden = !pdf;
+    this.outline.setDocument(pdf && this.ready ? this.document : null);
     this.fullscreen.setReady(pdf && this.ready, pdf);
     this.pdfAppearance.setReady(pdf && this.ready);
     this.toolbar.setLabel(pdf ? 'PDF の操作' : 'プレビューの操作');

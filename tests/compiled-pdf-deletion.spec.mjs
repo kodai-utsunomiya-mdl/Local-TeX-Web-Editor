@@ -18,7 +18,7 @@ test.beforeAll(async () => {
           { area: 'cache', path: 'pdf-old.pdf', size: 200 }, { area: 'cache', path: 'pdf-old.json', size: 100 }] };
       const updated = { ...initial, name: 'new.pdf', buildId: 'new', revision: 'revision-2', fileCount: 4,
         entries: [...initial.entries, { area: 'cache', path: 'pdf-new.pdf', size: 250 }] };
-      const stale = () => Object.assign(new Error('コンパイル結果が変わりました．内容を確認してください．'),
+      const stale = () => Object.assign(new Error('コンパイル結果が変わりました。内容を確認してください。'),
         { status: 409, data: { reviewRequired: true, inspection: updated, state: { version: 2 } } });
       const component = createCompiledPDFDeletion({
         api: async (url, options) => {
@@ -78,7 +78,7 @@ test('確認中の再コンパイルで内容を更新し，改めて削除を�
   await openFixture(page); await page.evaluate(() => { window.staleDelete = true; });
   await page.locator('#open').click();
   await dialog(page).getByRole('button', { name: '削除', exact: true }).click();
-  await expect(dialog(page).getByRole('alert')).toHaveText('コンパイル結果が変わりました．内容を確認してください．');
+  await expect(dialog(page).getByRole('alert')).toHaveText('コンパイル結果が変わりました。内容を確認してください。');
   await expect(dialog(page).locator('.compiled-pdf-delete-name')).toHaveText('new.pdf');
   await expect(dialog(page).locator('summary')).toHaveText('削除するファイル: 4 個');
   await expect(dialog(page).getByRole('button', { name: 'キャンセル', exact: true })).toBeFocused();

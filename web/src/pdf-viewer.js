@@ -4,13 +4,14 @@ import { PDFSearch } from './pdf-search.js';
 import { zoomPDFAt } from './pdf-zoom.js';
 import { afterNavigationFrame, connectPDFNavigation } from './navigation-history.js';
 import { PDFDarkMode, PDFFullscreen, PDFToolbar } from './pdf-appearance.js';
+import { PDFOutline } from './pdf-outline.js';
 import { PDFCitationTitles } from './pdf-citations.js';
 
 const cancelled = error => /RenderingCancelledException|AbortException/.test(error?.name || '') || /destroyed|cancelled/i.test(error?.message || '');
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 export class PDFViewer {
-  constructor({ token, onError, onReady, onPositionChange, onInverse, onNavigate, darkMode = false, onDarkModeChange, getCitations }) {
+  constructor({ token, onError, onReady, onPositionChange, onInverse, onNavigate, darkMode = false, onDarkModeChange, previewEnabled, getCitations }) {
     this.token = token;
     this.onError = onError;
     this.onReady = onReady;
@@ -18,6 +19,7 @@ export class PDFViewer {
     this.onInverse = onInverse;
     this.onNavigate = onNavigate;
     this.getCitations = getCitations;
+    this.previewEnabled = previewEnabled;
     this.document = null;
     this.loadingTask = null;
     this.loadCompletion = Promise.resolve(false);
@@ -39,6 +41,7 @@ export class PDFViewer {
     this.highlight = null;
     this.highlightTimer = null;
     this.elements = Object.fromEntries(['scroll', 'stage', 'empty', 'loading', 'prev', 'next', 'page', 'pages', 'zoom', 'zoom-in', 'zoom-out', 'dark-mode'].map(name => [name, document.getElementById(`pdf-${name}`)]));
+    this.outline = new PDFOutline('pdf', dest => this.linkService.goToDestination(dest));
     this.fullscreen = new PDFFullscreen(document.getElementById('pdf-fullscreen'), onError);
     this.pdfAppearance = new PDFDarkMode({ container: this.elements.scroll, button: this.elements['dark-mode'], darkMode, onChange: onDarkModeChange });
     this.unsubscribeLanguage = onLanguageChange(() => {
@@ -97,7 +100,7 @@ export class PDFViewer {
     const { pdfjs, EventBus, PDFViewer: DocumentViewer, PDFLinkService, LinkTarget, RenderingStates } = runtime;
     this.RenderingStates = RenderingStates;
     this.eventBus = new EventBus();
-    this.citationTitles = new PDFCitationTitles({ container: this.elements.stage, eventBus: this.eventBus, getCitations: this.getCitations, getPDF: () => this.document });
+    this.citationTitles = new PDFCitationTitles({ container: this.elements.stage, eventBus: this.eventBus, getCitations: this.getCitations, previewEnabled: this.previewEnabled, getPDF: () => this.document });
     this.linkService = new PDFLinkService({ eventBus: this.eventBus, externalLinkTarget: LinkTarget.BLANK, externalLinkRel: 'noopener noreferrer', ignoreDestinationZoom: true });
     connectPDFNavigation(this.linkService, action => this.navigate(action), async () => { await afterNavigationFrame(); this.pageViewer.update(); });
     this.search.attachRuntime(runtime, this.eventBus, this.linkService);
@@ -144,6 +147,7 @@ export class PDFViewer {
   updateControls() {
     const count = this.document?.numPages || 0;
     const enabled = !!count && this.ready;
+    this.outline.setDocument(enabled ? this.document : null);
     this.fullscreen.setReady(enabled);
     this.pdfAppearance.setReady(enabled);
     this.search.setEnabled(enabled);

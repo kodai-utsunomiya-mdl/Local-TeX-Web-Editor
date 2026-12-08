@@ -44,7 +44,7 @@ test('各配色とアクセントで本文，補足，ボタン，選択部分�
     const { colors } = resolveAppearance({ mode, palette, accent });
     for (const [foreground, background, minimum] of [
       ['text', 'surface', 7], ['secondary', 'subtle', 4.5], ['muted', 'subtle', 4.5],
-      ['accent', 'surface', 4.5], ['accent', 'accent-soft', 4.5], ['text', 'selection', 4.5],
+      ['accent', 'surface', 4.5], ['accent', 'accent-soft', 4.5], ['text', 'selection', 4.5], ['selection', 'surface', 2],
       ['popup-text', 'popup-surface', 4.5], ['popup-muted', 'popup-surface', 4.5],
       ['popup-text', 'popup-accent-soft', 4.5], ['popup-accent', 'popup-accent-soft', 4.5],
       ['popup-border', 'surface', 3], ['popup-border', 'popup-surface', 3],

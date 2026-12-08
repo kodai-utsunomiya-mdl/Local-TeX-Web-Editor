@@ -1,5 +1,7 @@
 export const markdownRichEnglish = {
-  'Markdown の直接編集': 'Markdown rich text editor',
+  '文字の色': 'Text color', '標準の文字色': 'Default color',
+  '赤': 'Red', '青': 'Blue', '緑': 'Green', '紫': 'Purple',
+  'Markdown のビジュアル編集': 'Markdown rich text editor',
   '数式を編集': 'Edit the equation',
   '数式の TeX': 'Equation TeX',
   'タスクの完了': 'Task completed',

@@ -31,7 +31,7 @@ export function reviewMove(plan, isDirty) {
       element(
         'p',
         { class: 'reference-intro' },
-        label('参照を更新するファイルを選んでください．', 'Choose the files whose references to update.'),
+        label('参照を更新するファイルを選んでください。', 'Choose the files whose references to update.'),
       ),
       groups,
     );
@@ -51,7 +51,7 @@ export function reviewMove(plan, isDirty) {
           'p',
           { class: 'reference-intro' },
           label(
-            '未保存の編集があります．この参照を更新するには，先に原稿を保存してください．',
+            '未保存の編集があります。この参照を更新するには、先に原稿を保存してください。',
             'Save the edits in this file before updating its references.',
           ),
         ),

@@ -161,7 +161,11 @@ h1, h2, h3, p { margin: 0; }
 /* CodeMirror draws selections behind the line. An opaque active-line color
    would cover the selected part of that line. */
 .editor-host .cm-activeLine { background: var(--line-highlight); }
-.editor-host .cm-selectionBackground { background: var(--selection); }
+.editor-host .cm-editor .cm-selectionBackground,
+.editor-host .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: var(--selection); }
+@media (forced-colors: active) {
+  .editor-host .cm-editor .cm-selectionBackground { background: Highlight !important; }
+}
 .editor-host .cm-focused { outline: none; }
 .editor-host .cm-cursor { border-left-color: var(--accent); }
 .editor-host .cm-panels { background: #f3f7f8; color: #486070; font-size: 11px; }
@@ -356,10 +360,10 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
 :root { color-scheme: light; --text: #253342; --secondary: #627485; --subtle: #f6f8fa; --hover: #eef2f5; --warning: #92703d; --warning-bg: #fff9ed; --warning-border: #efdfba; --danger-bg: #fff3f3; --danger-border: #ecd0d3; --selection: #b9d9ef; --line-highlight: #7aa4bb14; --code-comment: #a4774a; }
 .theme-toggle { gap: 5px; }
 #theme-icon { font-size: 15px; line-height: 1; }
-.sidebar-heading { display: flex; align-items: center; flex: 0 0 36px; min-height: 36px; border-bottom: 1px solid var(--border); padding: 0 4px; }
+.sidebar-heading { display: flex; flex-wrap: wrap; align-items: center; flex: 0 0 auto; min-height: 36px; border-bottom: 1px solid var(--border); padding: 0 4px; }
 .sidebar-heading .title-actions { gap: 0; }
 .sidebar-heading .icon-button { width: 25px; height: 28px; }
-.sidebar-tabs { display: flex; gap: 3px; min-width: 0; flex: 1 1 auto; align-self: stretch; }
+.sidebar-tabs { display: flex; gap: 3px; min-width: 0; width: max-content; max-width: 100%; min-height: 35px; flex: 1 0 auto; align-self: stretch; }
 .sidebar-tabs button { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
 .sidebar-tabs button.selected { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 .outline-tree { flex: 1 1 auto; min-height: 0; padding: 2px 8px 24px; overflow: auto; scrollbar-width: thin; }

@@ -46,6 +46,14 @@ directories はルートからの相対パスの配列で，空のフォルダ�
 
 入力 `{ "path": "絶対パス" }`．state と同じ形式を返す．コンパイル中は 409．
 
+### GET /api/project/bibliographies
+
+The repeatable `source` parameter names a TeX manuscript inside the open project. The response lists external BibTeX databases referenced by literal bibliography declarations in that manuscript or its included TeX files. Each item contains a project-relative path and text for the citation index. Pass the returned `revision` to check for changes without transferring the same text twice. These databases are read-only in the editor.
+
+### GET /api/project/opened?path=...
+
+After an interrupted open, returns the project's state if this tab selected that folder. Send the same tab ID as the original request. A response without a project means the open was not confirmed. This request does not change the workspace or scan a new folder.
+
 ### POST /api/project/rename
 
 `path` で指定した登録済みプロジェクトのフォルダーを，同じ親フォルダー内で `name` に改名する．編集履歴，草稿，組版済み PDF は改名後も利用できる．

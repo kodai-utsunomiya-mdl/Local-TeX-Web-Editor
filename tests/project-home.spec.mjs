@@ -36,7 +36,7 @@ test.beforeAll(async () => {
         onRecentChanged: async state => { meta = state; },
         onOpen: async path => {
           if (failOpen) {
-            failOpen = false; nextStatuses = [{ path, status: 'missing', message: 'フォルダーを選び直してください．' }];
+            failOpen = false; nextStatuses = [{ path, status: 'missing', message: 'フォルダーを選び直してください。' }];
             throw Object.assign(new Error('The folder moved before opening.'), { status: 404 });
           }
           opened.push(path);
@@ -59,7 +59,7 @@ test.beforeAll(async () => {
               recentProjectStatuses: (meta.recentProjectStatuses || []).filter(value => value.path !== options.body.path) } };
           if (options.method !== 'DELETE') { if (failInspection) throw new Error('Inspection failed'); return inspectionFor(root); }
           if (deletedOutside) {
-            nextCurrentStatus = { path: root, status: 'missing', message: 'フォルダーを選び直してください．' };
+            nextCurrentStatus = { path: root, status: 'missing', message: 'フォルダーを選び直してください。' };
             throw Object.assign(new Error('The folder was deleted outside the app.'), { status: 404 });
           }
           if (conflictOnce) {
@@ -178,11 +178,11 @@ test('ZIP を作る直前にフォルダーを再確認し，エラー後もホ�
   const previous = page.locator('[data-project-path="/projects/other"]');
   const zip = previous.locator('[data-action="zip"]'), menu = page.locator('#project-home-zip-menu');
   await zip.click();
-  await page.evaluate(() => { nextStatuses = [{ path: '/projects/other', status: 'missing', message: 'フォルダーを選び直してください．' }]; });
+  await page.evaluate(() => { nextStatuses = [{ path: '/projects/other', status: 'missing', message: 'フォルダーを選び直してください。' }]; });
   await menu.locator('[data-action="download"]').click();
   await expect(previous).toHaveAttribute('data-project-status', 'missing'); await expect(zip).toBeDisabled();
   expect(await page.evaluate(() => archives)).toEqual([]);
-  expect(await page.evaluate(() => notices)).toEqual(['フォルダーを選び直してください．']);
+  expect(await page.evaluate(() => notices)).toEqual(['フォルダーを選び直してください。']);
   await expect(previous.locator('[data-action="refresh"]')).toBeFocused();
   await page.evaluate(() => { nextStatuses = [{ path: '/projects/other', status: 'available' }]; });
   await previous.locator('[data-action="refresh"]').click(); await expect(zip).toBeEnabled();
@@ -304,7 +304,7 @@ test('小さい画面でもロゴと長いパスを表示し，検査の失敗�
 test('外部で移動した最近のプロジェクトを案内し，一覧だけから外す', async ({ page }) => {
   await openHome(page);
   await page.evaluate(() => {
-    meta.recentProjectStatuses = [{ path: '/projects/other', status: 'missing', message: 'フォルダーを選び直してください．' }];
+    meta.recentProjectStatuses = [{ path: '/projects/other', status: 'missing', message: 'フォルダーを選び直してください。' }];
     home.refresh();
   });
   const previous = page.locator('[data-project-path="/projects/other"]');
@@ -350,7 +350,7 @@ test('削除確認中にフォルダーがなくなった場合は確定を止�
   await expect(page.locator('#project-delete-confirm')).toBeDisabled();
   await expect(page.locator('#project-delete-error')).toHaveText('The folder was deleted outside the app.');
   await expect(currentCard(page)).toHaveAttribute('data-project-status', 'missing');
-  await expect(currentCard(page).locator('.project-home-status-help')).toHaveText('フォルダーを選び直してください．');
+  await expect(currentCard(page).locator('.project-home-status-help')).toHaveText('フォルダーを選び直してください。');
   await expect(page.locator('#project-delete-name')).toHaveValue('');
   await expect(page.locator('#project-delete-acknowledge')).not.toBeChecked();
   await page.locator('#project-delete-cancel').click();

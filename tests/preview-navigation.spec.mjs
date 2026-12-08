@@ -156,7 +156,7 @@ for (const kind of ['pdf', 'asset']) {
         document.body.classList.add('preview-mode');
         document.getElementById(kind === 'pdf' ? 'pdf-pane' : 'asset-preview').style.width = `${width}px`;
       }, { kind, width });
-      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 640 : 420)));
+      await expect(toolbar).toHaveAttribute('data-pdf-compact', String(width < (kind === 'pdf' ? 640 : 530)));
       if (kind === 'pdf') {
         await expect(page.locator('#pdf-menu #pdf-fullscreen')).toHaveCount(width < 700 ? 1 : 0);
         await expect(page.getByTestId('pdf-more')).toBeVisible();

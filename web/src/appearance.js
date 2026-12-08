@@ -202,6 +202,13 @@ export function resolveAppearance(value, systemDark = false) {
     colors[`popup-${name}`] = readableColor(colors[name], popupBackgrounds);
   }
   colors['popup-border'] = readableColor(colors['border-strong'], [colors.surface, popup], 3);
+  // Keep a selected range visible over the active line while preserving the
+  // contrast of its text, including on a custom editor background.
+  for (let step = 0; step <= 20 && contrast(colors.surface, colors.selection) < 2.7; step++) {
+    const candidate = mix(colors.selection, colors.accent, .1);
+    if (candidate === colors.selection || contrast(colors.text, candidate) < 4.5) break;
+    colors.selection = candidate;
+  }
   colors['line-highlight'] = colors.accent + (theme === 'dark' ? '14' : '0d');
   return { ...appearance, theme, colors, fontFamily: fonts[appearance.editorFont] };
 }

@@ -117,7 +117,7 @@ test('確認中に別の画面で版が消えても残りを削除でき，空�
   const result = await (await deletion).json();
   expect(result.deleted.sort()).toEqual(recorded.slice(1).map(entry => entry.id).sort());
   await expect(page.locator('#history-delete-dialog')).not.toBeVisible(); await expect(versionBoxes(page)).toHaveCount(0);
-  await expect(page.getByTestId('history-entries')).toContainText('記録した版はまだありません．');
+  await expect(page.getByTestId('history-entries')).toContainText('記録した版はまだありません。');
   await expect(page.locator('#history-delete-selected')).toBeDisabled();
   await page.getByTestId('history-label').fill('After removing old versions'); await page.getByTestId('record-history').click();
   await expect(page.getByTestId('history-status')).toContainText('現在の内容を記録');

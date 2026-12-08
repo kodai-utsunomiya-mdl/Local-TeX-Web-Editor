@@ -40,11 +40,15 @@ func ErrorText(language string, err error) string {
 	return err.Error()
 }
 
+var japanesePunctuation = strings.NewReplacer("，", "、", "．", "。")
+
 func Text(language, format string, args ...any) string {
 	if language == "en" {
 		if translated, ok := english[format]; ok {
 			format = translated
 		}
+	} else {
+		format = japanesePunctuation.Replace(format)
 	}
 	localized := make([]any, len(args))
 	for index, arg := range args {

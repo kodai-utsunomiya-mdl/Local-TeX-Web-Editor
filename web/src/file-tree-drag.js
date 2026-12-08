@@ -150,15 +150,16 @@ export function createFileTreeDrag({ tree, isBlocked = () => false, getProjectRo
     if (!activeDrag()) { finishDrag(); return; }
     const elapsed = frameTime ? Math.min(40, time - frameTime) : 16;
     frameTime = time;
-    if (pointer) {
-      const bounds = tree.getBoundingClientRect();
-      if (pointer.x >= bounds.left && pointer.x <= bounds.right) {
-        const speed = fileTreeScrollSpeed(bounds, pointer.y), before = tree.scrollTop;
-        if (speed) tree.scrollTop += speed * elapsed / 1000;
-        if (tree.scrollTop !== before) updateTarget(document.elementFromPoint(pointer.x, pointer.y), pointer.y);
-      }
-    }
-    frame = view.requestAnimationFrame(scrollFrame);
+    if (!pointer) return;
+    const bounds = tree.getBoundingClientRect();
+    const speed = fileTreeScrollSpeed(bounds, pointer.y);
+    if (!speed || pointer.x < bounds.left || pointer.x > bounds.right) { frameTime = 0; return; }
+    const before = tree.scrollTop;
+    tree.scrollTop += speed * elapsed / 1000;
+    if (tree.scrollTop !== before) {
+      updateTarget(document.elementFromPoint(pointer.x, pointer.y), pointer.y);
+      frame = view.requestAnimationFrame(scrollFrame);
+    } else frameTime = 0;
   }
 
   function start(event) {
@@ -176,7 +177,6 @@ export function createFileTreeDrag({ tree, isBlocked = () => false, getProjectRo
     row.focus({ preventScroll: true });
     row.classList.add('file-tree-dragging'); tree.classList.add('file-tree-drag-active');
     announce('{source} の移動先を選んでください．', { source: entry.path });
-    frame = view.requestAnimationFrame(scrollFrame);
   }
 
   function over(event) {
@@ -186,6 +186,7 @@ export function createFileTreeDrag({ tree, isBlocked = () => false, getProjectRo
       return;
     }
     pointer = { x: event.clientX, y: event.clientY };
+    if (!frame) frame = view.requestAnimationFrame(scrollFrame);
     const allowed = updateTarget(event.target, event.clientY);
     event.dataTransfer.dropEffect = allowed ? 'move' : 'none';
     if (allowed) event.preventDefault();

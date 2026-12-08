@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { test as editorTest, json, openProject, openEditor, setAutoSave } from './editor-fixtures.mjs';
 
@@ -261,4 +261,85 @@ test('長い Markdown で表示を切り替え，ホームで再読み込みし�
   await expect(rich(page)).toBeVisible();
   await expect(lastParagraph).toBeInViewport();
   expect(await savedPosition()).toBeGreaterThan(1000);
+});
+
+test('ビジュアル編集の書式をコピーし，編集画面とプレビューを全画面で開く', async ({page, session}) => {
+  await openMarkdown(page, session, '# Notes\n\nSome **bold** words.\n');
+  await page.locator('#editor-fullscreen').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('editor-pane');
+  const strong = rich(page).locator('strong');
+  await strong.evaluate(el => {
+    el.closest('[contenteditable]').focus();
+    const range = document.createRange(); range.selectNodeContents(el);
+    const selection = window.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  await expect.poll(() => strong.evaluate(el => el.ownerDocument.getSelection().toString())).toBe('bold');
+  await expect.poll(() => strong.evaluate(el => {
+    const data = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent('copy', {bubbles:true,cancelable:true,clipboardData:data}));
+    return data.getData('text/plain');
+  })).toBe('**bold**');
+  await page.getByLabel('Text color', {exact:true}).selectOption('#cc5252');
+  await expect(rich(page).locator('[data-md-color="#cc5252"]')).toHaveText('bold');
+  await page.locator('#editor-fullscreen').click();
+  await mode(page).selectOption('source');
+  await page.locator('#markdown-fullscreen').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement?.id)).toBe('markdown-preview-panel');
+  await expect(page.locator('#markdown-preview-container span[style*="color"]')).toContainText('bold');
+  await page.locator('#markdown-fullscreen').click();
+});
+
+test('最近使ったフォルダーを開いた応答が途切れても，開いた原稿に戻る', async ({page,session}) => {
+  const sibling = await mkdtemp(path.join(session.temp, 'resume-open-'));
+  await writeFile(path.join(sibling, 'target.txt'), 'Target document');
+  await json(session, '/api/project/open', { method:'POST',data:{path:sibling} });
+  await openProject(session);
+  await openEditor(page,session);
+  await page.locator('#go-home').click();
+  await page.route('**/api/project/open', async route => {
+    await route.fetch();
+    await route.abort('connectionreset');
+  });
+  const card = page.getByRole('article').filter({ has:page.getByRole('heading',{ name:path.basename(sibling) }) });
+  await card.getByRole('button',{name:'Open',exact:true}).click();
+  await expect(page.getByTestId('file-target.txt')).toBeVisible();
+});
+
+test('狭いファイル一覧でタブと操作ボタンを押せて，選択した本文には配色の選択色を使う', async ({page,session}) => {
+  await openProject(session); await openEditor(page,session);
+  const pane = page.locator('#file-pane');
+  await page.locator('#file-count').evaluate(el => { el.textContent = '1593'; });
+  for (const width of [280,240,190]) {
+    await pane.evaluate((el,w) => { el.style.width = w+'px'; },width);
+    const overlap = await pane.evaluate(el => {
+      const tab = el.querySelector('#outline-tab').getBoundingClientRect();
+      return [...el.querySelectorAll('.title-actions button')].some(button => {
+        const r = button.getBoundingClientRect();
+        return r.width && tab.left < r.right && r.left < tab.right && tab.top < r.bottom && r.top < tab.bottom;
+      });
+    });
+    expect(overlap).toBe(false);
+  }
+  const editor = source(page); await editor.click(); await editor.press(modifier+'+a');
+  const selected = page.locator('#editor .cm-selectionBackground').first();
+  await expect(selected).toBeVisible();
+  const usesPalette = () => selected.evaluate(el => {
+    const swatch = document.createElement('span'); swatch.style.backgroundColor='var(--selection)';
+    el.parentNode.append(swatch);
+    const color=getComputedStyle(swatch).backgroundColor; swatch.remove();
+    return color === getComputedStyle(el).backgroundColor;
+  });
+  await expect.poll(usesPalette).toBe(true);
+  await page.locator('#theme-toggle').click(); await editor.focus();
+  await expect.poll(usesPalette).toBe(true);
+});
+
+test('起動直後に一度切断しても手動の再読み込みなしで原稿を開く', async ({page,session}) => {
+  await openProject(session);
+  let attempts = 0;
+  await page.route('**/api/state', route => ++attempts === 1 ? route.abort('connectionreset') : route.continue());
+  await openEditor(page,session);
+  await expect(page.locator('#editor .cm-content')).toBeVisible();
+  expect(attempts).toBeGreaterThan(1);
 });

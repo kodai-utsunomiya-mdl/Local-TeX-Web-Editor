@@ -39,7 +39,7 @@ export const getLanguage = () => language;
 // Japanese source messages are the catalog keys, so untranslated additions are
 // readable. Values are inserted after lookup and never used as translation keys.
 export function t(key, values = {}) {
-  const template = language === 'en' ? english[key] ?? key : key;
+  const template = language === 'en' ? english[key] ?? key : key.replaceAll('，', '、').replaceAll('．', '。');
   const replacements = { modifier: shortcutModifier, ...values };
   return template.replace(/\{([A-Za-z][\w]*)\}/g, (match, name) =>
     Object.hasOwn(replacements, name) ? String(replacements[name]) : match);

@@ -110,3 +110,10 @@ Repeated entry---line 18 of file references.bib
     { path: 'references.bib', line: 18, message: 'Repeated entry' },
   ]);
 });
+
+test('citation previews carry URLs and DOI values and display TeX accents in names', () => {
+  const [entry] = extractCitations(String.raw`@article{c, title={A title}, author={Gr\"unwald, Peter}, url={https://example.org/~user/a\_b}, doi={10.1234/sample}, year={2014}}`);
+  assert.equal(entry.author,'Grünwald, Peter');
+  assert.equal(entry.url,'https://example.org/~user/a_b');
+  assert.equal(entry.doi,'10.1234/sample');
+});

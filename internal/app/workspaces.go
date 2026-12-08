@@ -102,7 +102,9 @@ func (a *App) workspaceForRequest(r *http.Request) (*App, error) {
 	} else if bound := a.tabProjects[tab]; bound != nil {
 		w = bound
 	}
-	if tab != "" && r.URL.Path != "/api/project/open" {
+	// A request issued by the old project can arrive after a successful open.
+	// It may read that workspace but must not change the tab selection back.
+	if tab != "" && a.tabProjects[tab] == nil && r.URL.Path != "/api/project/open" {
 		a.bindEditorLocked(tab, w)
 	}
 	w.inFlight++

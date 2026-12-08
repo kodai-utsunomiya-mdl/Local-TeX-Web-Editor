@@ -81,6 +81,13 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     formattingButton('bold', '太字', 'B', () => run('bold', { placeholder: t('文字') }), 'markdown-edit-bold'),
     formattingButton('italic', '斜体', 'I', () => run('italic', { placeholder: t('文字') }), 'markdown-edit-italic'),
     formattingButton('strike', '取消線', 'S', () => run('strike', { placeholder: t('文字') }), 'markdown-edit-strike'));
+  const colors = element('select', { class: 'markdown-heading-select', 'aria-label': t('文字の色'), 'data-i18n-aria-label': '文字の色' });
+  for (const [value, label] of [['choose','文字の色'],['','標準の文字色'],['#cc5252','赤'],['#297cc3','青'],['#398352','緑'],['#9465b8','紫']]) {
+    colors.append(translated('option', label, { value }));
+  }
+  colors.options[0].disabled = true;
+  colors.addEventListener('change', () => { run('color', { color: colors.value }); colors.value = 'choose'; });
+  formatting.append(colors);
   const blocks = element('div', { class: 'markdown-edit-group' });
   blocks.append(formattingButton('bullet', '箇条書き', '•', () => run('bullet')), formattingButton('ordered', '番号付きリスト', '1.', () => run('ordered')), formattingButton('task', 'チェックリスト', '☑', () => run('task')), formattingButton('quote', '引用', '❝', () => run('quote')));
   const insertions = element('div', { class: 'markdown-edit-group' });
@@ -225,6 +232,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     const document = getDocument();
     container.hidden = !document || !isMarkdown(document.path);
     const rich = getRichEditor();
+    colors.hidden = !rich;
     const currentState = rich?.view.state || null;
     if (currentState !== lastFormattingState) {
       lastFormattingState = currentState;

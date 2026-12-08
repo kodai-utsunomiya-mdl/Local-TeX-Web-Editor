@@ -9,7 +9,7 @@ import { tableEditing, TableView, isInTable, goToNextCell, addRowBefore, addRowA
   addColumnBefore, addColumnAfter, deleteColumn, deleteTable } from 'prosemirror-tables';
 import { ChangeSet, Text } from '@codemirror/state';
 import katex from 'katex';
-import { MarkdownSource, markdownSchema, parseMarkdown } from './markdown-rich-document.js';
+import { MarkdownSource, markdownSchema, parseMarkdown, serializeMarkdown } from './markdown-rich-document.js';
 import { resolveMarkdownReference } from './markdown-preview.js';
 import { attachFontZoom, prepareRichEditorResize } from './editor-zoom.js';
 import { t, getLanguage, onLanguageChange, translateElements } from './i18n.js';
@@ -409,7 +409,7 @@ export class MarkdownRichEditor {
       state: EditorState.create({ doc: this.source.doc, plugins: this.plugins() }),
       dispatchTransaction: transaction => this.dispatchTransaction(transaction),
       editable: () => !this.readOnly,
-      attributes: { class: 'markdown-rich-document', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('Markdown の直接編集'), spellcheck: 'false' },
+      attributes: { class: 'markdown-rich-document', role: 'textbox', 'aria-multiline': 'true', 'aria-label': t('Markdown のビジュアル編集'), spellcheck: 'false' },
       nodeViews: {
         math_inline: (node, view, getPos) => new MathView(node, view, getPos, this),
         math_block: (node, view, getPos) => new MathView(node, view, getPos, this),
@@ -420,6 +420,11 @@ export class MarkdownRichEditor {
         table: node => new TableView(node, 80),
       },
       markViews: { link: mark => { const dom = element(this.document, 'a'); this.prepareLink(dom, mark.attrs.href); if (mark.attrs.title) dom.title = mark.attrs.title; return { dom }; } },
+      clipboardTextSerializer: (slice, view) => {
+        const { from, to } = view.state.selection;
+        if (from <= 1 && to >= view.state.doc.content.size - 1) return this.source.text;
+        return serializeMarkdown(markdownSchema.nodes.doc.create(null, slice.content));
+      },
       handlePaste: (view, event) => this.handlePaste(view, event),
       handleDrop: (view, event, _slice, moved) => this.handleDrop(view, event, moved),
       handleDOMEvents: {
@@ -438,7 +443,7 @@ export class MarkdownRichEditor {
       restoreSelection: saved => this.restoreZoomSelection(saved),
     }) : null;
     this.stopLanguage = onLanguageChange(() => {
-      translateElements(this.host); this.view.dom.setAttribute('aria-label', t('Markdown の直接編集')); this.updateTableTools();
+      translateElements(this.host); this.view.dom.setAttribute('aria-label', t('Markdown のビジュアル編集')); this.updateTableTools();
     });
     this.updateTableTools(); this.notifyStateChange();
   }
@@ -664,6 +669,19 @@ export class MarkdownRichEditor {
     const dispatch = transaction => this.view.dispatch(transaction.scrollIntoView().setMeta('richUserEvent', 'input.format'));
     let result = false;
     if (['bold', 'italic', 'strike', 'inlineCode'].includes(name)) result = toggleMark(marks[{ bold: 'strong', italic: 'em', strike: 'strike', inlineCode: 'code' }[name]])(state, dispatch);
+    else if (name === 'color') {
+      if (options.color && !/^#[0-9a-f]{6}$/i.test(options.color)) return false;
+      const { from, to, empty } = state.selection;
+      const transaction = state.tr;
+      if (empty) transaction.removeStoredMark(marks.text_color);
+      else transaction.removeMark(from, to, marks.text_color);
+      if (options.color) {
+        const mark = marks.text_color.create({ color: options.color });
+        if (empty) transaction.addStoredMark(mark);
+        else transaction.addMark(from, to, mark);
+      }
+      dispatch(transaction); result = true;
+    }
     else if (name === 'heading') {
       const level = clamp(Number(options.level), 6);
       result = setBlockType(level ? nodes.heading : nodes.paragraph, level ? { level, markup: '#' } : undefined)(state, dispatch);

@@ -40,7 +40,16 @@ function rowsOnPage(pdf, page) {
 function namedEntries(pdf) {
   const cache=cacheFor(pdf);
   if(!cache.names) {
-    cache.names=pdf.getDestinations().catch(e=>{delete cache.names;throw e;});
+    cache.names=pdf.getDestinations().then(destinations => {
+      const pages = new Map();
+      for (const [id, dest] of destinations instanceof Map ? destinations : Object.entries(destinations || {})) {
+        if (!id.startsWith('cite.') || !Array.isArray(dest)) continue;
+        const key = refKey(dest[0]);
+        if (!pages.has(key)) pages.set(key, []);
+        pages.get(key).push(dest);
+      }
+      return pages;
+    }).catch(e=>{delete cache.names;throw e;});
   }
   return cache.names;
 }
@@ -112,15 +121,50 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
   if(!current())return null;
   const y=point(page,dest),height=page.getViewport({scale:1}).height;
   const kind=name.split('.')[0].toLowerCase(), result={number};
-  let start=y-14, end=y+150, maxHeight=185;
+  let start=y-(/^(equation|align|gather|multline)$/.test(kind) ? 42 : 14), end=y+150, maxHeight=185;
   if(kind==='cite') {
-    const [names,rows]=await Promise.all([namedEntries(pdf),rowsOnPage(pdf,page)]);
-    let lower=height-20;for(const [id,value] of Object.entries(names)){
-      if(id===name||!id.startsWith('cite.')||refKey(dest[0])!==refKey(value[0]))continue;
-      const next=point(page,value);if(next>y+2)lower=Math.min(lower,next);
+    const names = await namedEntries(pdf);
+    const lines = [];
+    const links = new Set();
+    let part = page, top = y;
+    // Bibliographies can continue at the top of the next page before its
+    // first bookmark. Stop at that bookmark and exclude running page numbers.
+    for (let i = number; i <= Math.min(number + 1, pdf.numPages); i++) {
+      if (!current()) return null;
+      const viewport = part.getViewport({scale:1});
+      const boundaries = (names.get(refKey(part.ref)) || names.get(refKey(i - 1)) || []).map(value => point(part, value));
+      const following = boundaries.filter(value => value > top + 2);
+      if (i !== number && !following.length) break;
+      const bottom = following.length ? Math.min(...following) : viewport.height - 20;
+      const [rows, annotations] = await Promise.all([rowsOnPage(pdf, part), part.getAnnotations?.() || []]);
+      lines.push(...rows.filter(row => row.y >= top - 2 && row.y < bottom && !/^\d+$/.test(row.text)));
+      for (const item of annotations) {
+        if (!item.url || !item.rect) continue;
+        const [x0,y0,x1,y1] = item.rect;
+        const [, ay] = viewport.convertToViewportPoint((x0+x1)/2, (y0+y1)/2);
+        if (ay >= top-2 && ay < bottom && /^https?:\/\//i.test(item.url)) links.add(item.url);
+      }
+      if (following.length || i >= pdf.numPages || i !== number) break;
+      part = await pdf.getPage(i+1); top = 0;
     }
-    result.text=joinRows(rows.filter(row=>row.y>=y-2 && row.y<lower)).slice(0,1400);
-    if(result.text && current())return result;
+    const entry = joinRows(lines).replace(/(https?:\/\/\S+\/)\s+(?=[\w?%#.-])/g, '$1');
+    const fields = /^(.+?\b[\p{L}][\p{L}'’-]+\.)\s+(.+?[.!?])(?:\s+(?=(?:In\s|[\p{Lu}][\p{L} :–-]*,|arXiv|doi:|URL\b))|$)/u.exec(entry);
+    const url = [...links].find(link => !/^https?:\/\/(?:dx\.)?doi\.org\//i.test(link)) || [...links][0] ||
+      entry.match(/https?:\/\/[^\s<>]+/i)?.[0]?.replace(/[.,;]+$/, '');
+    const doi = entry.match(/\bdoi:\s*(10\.\d{4,9}\/\S+)/i)?.[1]?.replace(/[.,;]+$/, '');
+    const withoutLinks = entry.split(/\b(?:URL|doi:|https?:\/\/)/i)[0];
+    const year = withoutLinks.match(/\b(?:18|19|20)\d{2}[a-z]?\b/g)?.at(-1) || '';
+    const dated = /^(.+?)\s+\(((?:18|19|20)\d{2}[a-z]?)\)\.?\s+(.+?[.!?])(?:\s|$)/u.exec(entry);
+    if (fields || dated) {
+      result.citation = {
+        key: name.slice(5).replace(/^\d+@/, ''), title: (dated?.[3] || fields[2]).replace(/(?:,\s*(?:18|19|20)\d{2})?\.$/, ''),
+        author: dated?.[1] || fields[1], year: dated?.[2] || year, url, doi,
+      };
+    } else if (entry) {
+      result.text = entry.slice(0, 1400);
+      result.url = url || (doi ? 'https://doi.org/' + doi : '');
+    }
+    if ((result.citation || result.text) && current()) return result;
   }else if(kind==='figure'||kind==='table') {
     const caption=findCaption(await rowsOnPage(pdf,page),y,kind,height);
     if(caption){result.heading=caption.text;maxHeight=245;

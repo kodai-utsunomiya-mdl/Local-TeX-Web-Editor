@@ -97,12 +97,11 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.24
+Version 0.1.25
 
-• Hover over a PDF reference to check a citation, equation or figure without leaving the page.
-• Work on different projects in separate browser tabs. Rename a project from Home or the editor.
-• Review links when moving files. Export a manuscript with its figures and bibliography and test the ZIP before sending it.
-• Click an error in the expanded log to edit the affected line. If the app disconnects, pending drafts and editing positions are saved once it reconnects.
+• Jump to a chapter from the PDF outline. Choose which references to preview and see the text preceding a linked equation. Complete citations from linked external BibTeX databases and open a publication URL from its preview.
+• Edit in full screen or expand the Markdown preview. In visual editing, apply a text color and copy selections as Markdown.
+• Recover from interrupted startup connections and project-open responses.
 ```
 
 ## 日本語の掲載内容
@@ -110,32 +109,32 @@ Version 0.1.24
 ### 短い説明
 
 ```text
-PC 上の文書やコードを編集する無料のエディタです．LaTeX の原稿と PDF を並べて推敲でき，長い論文も手元で時間制限なく組版できます．
+PC 上の文書やコードを編集する無料のエディタです。LaTeX の原稿と PDF を並べて推敲でき、長い論文も手元で時間制限なく組版できます。
 ```
 
 ### 説明
 
 ```text
-普段のブラウザで手元のフォルダーを開き，原稿，参考文献，ノートやプログラムを編集できます．論文やレポートを書いてコンパイルすると，原稿の隣に PDF が表示されます．日本語の文書にも対応しています．原稿や図は自分の PC に保存され，アカウント登録は不要です．
+普段のブラウザで手元のフォルダーを開き、原稿、参考文献、ノートやプログラムを編集できます。論文やレポートを書いてコンパイルすると、原稿の隣に PDF が表示されます。日本語の文書にも対応しています。原稿や図は自分の PC に保存され、アカウント登録は不要です。
 
-長い論文を推敲するときは，PDF の直したい箇所をダブルクリックすると原稿の該当行に戻れます．文中の引用や式番号にカーソルを合わせれば，読んでいるページのまま文献や式を確認できます．コンパイルでエラーが出たときは，対処の案内を読み，行番号から原稿を開いて修正できます．
+長い論文を推敲するときは、PDF の直したい箇所をダブルクリックすると原稿の該当行に戻れます。文中の引用や式番号にカーソルを合わせれば、読んでいるページのまま文献や式を確認できます。コンパイルでエラーが出たときは、対処の案内を読み、行番号から原稿を開いて修正できます。
 
-既存の TeX Live を使って，これまでの原稿の続きを書けます．初めて LaTeX を使う方は，アプリから TeX を導入し，日本語のテンプレートで最初の PDF を作れます．組版は自分の PC で実行するため，長い原稿にもアプリによるコンパイル時間の上限はありません．
+既存の TeX Live を使って、これまでの原稿の続きを書けます。初めて LaTeX を使う方は、アプリから TeX を導入し、日本語のテンプレートで最初の PDF を作れます。組版は自分の PC で実行するため、長い原稿にもアプリによるコンパイル時間の上限はありません。
 
-Markdown では，見出しや表，数式の仕上がりを見ながらノートを編集できます．メイン原稿と関連する図・参考文献を ZIP にまとめ，展開したコピーが組版できることも確認できます．Overleaf から書き出したプロジェクトも ZIP のまま読み込めます．すべての機能を無料で使えます．
+Markdown では、見出しや表、数式の仕上がりを見ながらノートを編集できます。メイン原稿と関連する図・参考文献を ZIP にまとめ、展開したコピーが組版できることも確認できます。Overleaf から書き出したプロジェクトも ZIP のまま読み込めます。すべての機能を無料で使えます。
 ```
 
 ### 製品の機能
 
-各行を 1 件の機能として入力する．Store の入力欄には箇条書きの記号を付けない．
+各行を 1 件の機能として入力する。Store の入力欄には箇条書きの記号を付けない。
 
 ```text
-章をまたいで語句を検索し，変更箇所を選んで置換
-引用キーやラベルの定義と使用箇所を確認し，まとめて改名
-原稿を左右に並べて編集し，別のプロジェクトはブラウザの別タブで開く
-編集履歴を見比べ，戻したい箇所を選んで復元
-図を取り込み，表計算ソフトからコピーした表を挿入
-ファイルの移動時に参照元のパスを確認し，選んだ原稿のリンクを更新
+章をまたいで語句を検索し、変更箇所を選んで置換
+引用キーやラベルの定義と使用箇所を確認し、まとめて改名
+原稿を左右に並べて編集し、別のプロジェクトはブラウザの別タブで開く
+編集履歴を見比べ、戻したい箇所を選んで復元
+図を取り込み、表計算ソフトからコピーした表を挿入
+ファイルの移動時に参照元のパスを確認し、選んだ原稿のリンクを更新
 ```
 
 ### 検索語
@@ -154,20 +153,19 @@ PDF プレビュー
 
 ```text
 現在の Microsoft Edge または Google Chrome
-アプリから導入する TeX，または latexmk と SyncTeX を含む既存の TeX Live
+アプリから導入する TeX、または latexmk と SyncTeX を含む既存の TeX Live
 TeX の導入と追加パッケージの取得にはインターネット接続
-初期導入時の空き容量は約 2 GB が目安．追加パッケージによって増加
+初期導入時の空き容量は約 2 GB が目安。追加パッケージによって増加
 ```
 
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.24
+バージョン 0.1.25
 
-・PDF の参照リンクにカーソルを合わせると，ページを移動せずに文献や数式，図表を確認できます．
-・別のプロジェクトを新しいタブで開けます．ホームと編集画面のどちらからもプロジェクト名を変更できます．
-・ファイルを移動するときにリンクの変更箇所を確認できます．選んだ原稿と図・参考文献をまとめ，ZIP を展開して組版を試せます．
-・拡大したログで行番号を押すと原稿の該当箇所に移ります．接続が途切れたときは，接続が戻ると草稿と編集位置を再度保存します．
+・PDF の目次から章や節に移動できます。数式のリンクでは直前の本文も確認でき、参照のプレビューは種類ごとに設定できます。原稿から参照した外部の文献も入力候補に含め、文献の URL を別のタブで開けます。
+・原稿の編集画面と Markdown のプレビューを全画面にできます。ビジュアル編集では文字に色を付けたり、見出しやリンクの記法を含めてコピーしたりできます。
+・起動時やプロジェクトを開くときに応答が途切れた場合の復帰を改善しました。
 ```
 
 ## Images and captions
@@ -176,19 +174,19 @@ Use the 1600 × 1000 PNGs captured from the installed MSIX. The Store gallery sh
 
 | Image | English caption | 日本語の説明 |
 | --- | --- | --- |
-| `editor-tex-dark.png` | Proofread the typeset paper alongside the LaTeX source. | LaTeX の原稿と組版した PDF を見比べながら論文を推敲． |
-| `editor-markdown-dark.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し，数式，表の仕上がりを見ながら Markdown のノートを編集． |
-| `source-editors-en.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
-| `source-editors-ja.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き，組版した PDF を確認． |
-| `pdf-reference-en.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて，ページを移動せずに論文の題名と著者を確認． |
-| `pdf-reference-ja.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて，ページを移動せずに論文の題名と著者を確認． |
-| `project-search-en.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し，複数のファイルの変更前後を見て置換箇所を選択． |
-| `project-search-ja.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し，複数のファイルの変更前後を見て置換箇所を選択． |
-| `compile-guidance-en.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き，対処の案内と元のメッセージを確認． |
-| `compile-guidance-ja.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き，対処の案内と元のメッセージを確認． |
-| `edit-history-en.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ，戻したい変更箇所を選択． |
-| `edit-history-ja.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ，戻したい変更箇所を選択． |
-| `tex-setup-plan.png` | Review the tools and packages included in TeX setup. | 導入するプログラムとパッケージを確認する． |
+| `editor-tex-dark.png` | Proofread the typeset paper alongside the LaTeX source. | LaTeX の原稿と組版した PDF を見比べながら論文を推敲。 |
+| `editor-markdown-dark.png` | Edit a Markdown note with its headings, equations and tables in view. | 見出し、数式、表の仕上がりを見ながら Markdown のノートを編集。 |
+| `source-editors-en.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き、組版した PDF を確認。 |
+| `source-editors-ja.png` | Consult source code and the manuscript in two editors beside the compiled PDF. | プログラムと原稿を二つのエディタに開き、組版した PDF を確認。 |
+| `pdf-reference-en.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて、ページを移動せずに論文の題名と著者を確認。 |
+| `pdf-reference-ja.png` | Hover over a citation in the PDF to read the title and authors without leaving the page. | PDF の引用にカーソルを合わせて、ページを移動せずに論文の題名と著者を確認。 |
+| `project-search-en.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し、複数のファイルの変更前後を見て置換箇所を選択。 |
+| `project-search-ja.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し、複数のファイルの変更前後を見て置換箇所を選択。 |
+| `compile-guidance-en.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き、対処の案内と元のメッセージを確認。 |
+| `compile-guidance-ja.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き、対処の案内と元のメッセージを確認。 |
+| `edit-history-en.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ、戻したい変更箇所を選択。 |
+| `edit-history-ja.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ、戻したい変更箇所を選択。 |
+| `tex-setup-plan.png` | Review the tools and packages included in TeX setup. | 導入するプログラムとパッケージを確認する。 |
 
 For the Store app icon, export a **300 × 300 PNG** from [the existing app icon](../internal/branding/app-icon.svg). The package's manifest icons are also required by the package format and are prepared with the MSIX. A separate Store icon gives the listing a consistent image.
 
@@ -250,41 +248,41 @@ Privacy: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/
 ### 日本語
 
 ```text
-Local TeX Web Editor は，ブラウザを画面として使う Windows のデスクトップアプリです．スタートメニューから起動すると，PC の loopback アドレスでサーバーを起動し，既定のブラウザに編集画面を開きます．このページは，同じ PC にインストールされたアプリから読み込みます．アプリのログインやサブスクリプションは不要です．
+Local TeX Web Editor は、ブラウザを画面として使う Windows のデスクトップアプリです。スタートメニューから起動すると、PC の loopback アドレスでサーバーを起動し、既定のブラウザに編集画面を開きます。このページは、同じ PC にインストールされたアプリから読み込みます。アプリのログインやサブスクリプションは不要です。
 
-確認には現在の Microsoft Edge または Google Chrome を使います．下記のサンプル ZIP をダウンロードし，書き込み可能なプロジェクトフォルダーへ展開します．main.tex と notes.md が入っています．
+確認には現在の Microsoft Edge または Google Chrome を使います。下記のサンプル ZIP をダウンロードし、書き込み可能なプロジェクトフォルダーへ展開します。main.tex と notes.md が入っています。
 
 サンプルのプロジェクト: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/downloads/store-review-sample.zip
 
-1. アプリを起動し，Open からそのフォルダーを選びます．
-2. notes.md を開きます．初期状態は「直接編集」で，プレビューは閉じています．表示された文章を編集し，Ctrl + S で保存します．「ソース」へ切り替えると Markdown の記法とプレビューを使えます．「プレビューを表示 / プレビューを閉じる」で表示を変更できます．
-3. Settings の Language で英語と日本語を切り替え，テーマも変更します．原稿の内容は変わりません．
-4. v0.1.22 のセットアップを確認するため，ホームまたは「設定 → TeX をセットアップ…」を開きます．TinyTeX v2026.11，パッケージ，約 250 MB のダウンロード，アプリの LocalState 内の導入先を確認し，「ダウンロードしてインストール」を選びます．インターネット接続と約 2 GB の空き容量が必要です．進捗とログを確認し，「閉じて編集を続ける」で導入中も編集できます．試験用の最初の操作では「セットアップを停止」も試し，再度開始できることを確認します．
-5. 導入が成功すると，新しい環境が選ばれます．このサンプルのコンパイル方法には pdfLaTeX を選びます．設定で C:\texlive\2026\bin\windows などの既存の TeX を選ぶこともできます．
-6. main.tex を開き，プレビューを Auto にして Compile を押します．右側に PDF が表示されます．
-7. PDF の文章をダブルクリックして原稿の行へ移動し，その行を Ctrl + クリックして PDF へ移動します．
-8. notes.md を開き，閉じている場合は「プレビューを表示」を押します．プレビューを PDF にすると，Markdown の編集・保存中も PDF を表示します．Auto に戻すと Markdown を表示します．
-9. 原稿を保存してブラウザのタブを閉じても，アプリは動作を続けます．同じアプリを起動すると，起動中の編集画面へ戻ります．右上の終了ボタンで終了します．
+1. アプリを起動し、Open からそのフォルダーを選びます。
+2. notes.md を開きます。初期状態は「ビジュアル編集」で、プレビューは閉じています。表示された文章を編集し、Ctrl + S で保存します。「ソース編集」へ切り替えると Markdown の記法とプレビューを使えます。「プレビューを表示 / プレビューを閉じる」で表示を変更できます。
+3. Settings の Language で英語と日本語を切り替え、テーマも変更します。原稿の内容は変わりません。
+4. v0.1.22 のセットアップを確認するため、ホームまたは「設定 → TeX をセットアップ…」を開きます。TinyTeX v2026.11、パッケージ、約 250 MB のダウンロード、アプリの LocalState 内の導入先を確認し、「ダウンロードしてインストール」を選びます。インターネット接続と約 2 GB の空き容量が必要です。進捗とログを確認し、「閉じて編集を続ける」で導入中も編集できます。試験用の最初の操作では「セットアップを停止」も試し、再度開始できることを確認します。
+5. 導入が成功すると、新しい環境が選ばれます。このサンプルのコンパイル方法には pdfLaTeX を選びます。設定で C:\texlive\2026\bin\windows などの既存の TeX を選ぶこともできます。
+6. main.tex を開き、プレビューを Auto にして Compile を押します。右側に PDF が表示されます。
+7. PDF の文章をダブルクリックして原稿の行へ移動し、その行を Ctrl + クリックして PDF へ移動します。
+8. notes.md を開き、閉じている場合は「プレビューを表示」を押します。プレビューを PDF にすると、Markdown の編集・保存中も PDF を表示します。Auto に戻すと Markdown を表示します。
+9. 原稿を保存してブラウザのタブを閉じても、アプリは動作を続けます。同じアプリを起動すると、起動中の編集画面へ戻ります。右上の終了ボタンで終了します。
 
-「設定 → TeX を管理…」で，実際の保存先と導入済みのパッケージを確認します．math で検索した後に検索を解除し，blindtext などの小さい追加パッケージを入力して「追加する内容を確認…」「確認したパッケージを追加」へ進みます．一覧を更新してその項目を選び，「選んだパッケージを削除…」で削除予定と依存関係を確認します．キャンセルを試してから，「表示したパッケージを削除」で実行します．既存の共用 TeX では，tlshell が導入済みなら「TeX の管理ツールを開く」へ進めます．公式の管理ツールが必要な管理者承認を扱います．そこで変更した後，アプリの一覧を更新します．
+「設定 → TeX を管理…」で、実際の保存先と導入済みのパッケージを確認します。math で検索した後に検索を解除し、blindtext などの小さい追加パッケージを入力して「追加する内容を確認…」「確認したパッケージを追加」へ進みます。一覧を更新してその項目を選び、「選んだパッケージを削除…」で削除予定と依存関係を確認します。キャンセルを試してから、「表示したパッケージを削除」で実行します。既存の共用 TeX では、tlshell が導入済みなら「TeX の管理ツールを開く」へ進めます。公式の管理ツールが必要な管理者承認を扱います。そこで変更した後、アプリの一覧を更新します。
 
-コンパイルの確認が終わったら，試験用にアプリから導入した環境で「TeX の環境全体を削除…」を開きます．実際のパス，項目数，容量を確認します．チェックと正確なフォルダー名の入力が両方必要です．キャンセルを試してから削除し，サンプルの原稿と Markdown の編集が引き続き使えることを確認します．共用の外部環境では，「Windows の設定でアンインストール…」から OS のアプリ設定を開きます．この画面を開くだけで TeX が削除された扱いにはなりません．アプリは現在のユーザーの通常の権限で動作します．
+コンパイルの確認が終わったら、試験用にアプリから導入した環境で「TeX の環境全体を削除…」を開きます。実際のパス、項目数、容量を確認します。チェックと正確なフォルダー名の入力が両方必要です。キャンセルを試してから削除し、サンプルの原稿と Markdown の編集が引き続き使えることを確認します。共用の外部環境では、「Windows の設定でアンインストール…」から OS のアプリ設定を開きます。この画面を開くだけで TeX が削除された扱いにはなりません。アプリは現在のユーザーの通常の権限で動作します。
 
-notes.md の「直接編集」では Ctrl + ホイール，トラックパッドのピンチ，タッチ画面の 2 本指のピンチも試してください．文字サイズはソースと別のペインで共通になり，次回の起動にも使われます．
+notes.md の「ビジュアル編集」では Ctrl + ホイール、トラックパッドのピンチ、タッチ画面の 2 本指のピンチも試してください。文字サイズはソースと別のペインで共通になり、次回の起動にも使われます。
 
-main.tex の右クリックから「ダウンロード」と「名前を付けて保存…」を試します．後者では Windows の画面でフォルダーと名前を選び，未保存の変更を含む本文を保存できることとキャンセルを確認します．main.tex をコンパイルした後，「コンパイルした PDF」の項目でも両方の操作で PDF を保存します．続いて「プロジェクトへコピー…」から saved-main.pdf を作ります．同じコンパイル結果で「削除…」を開き，TeX 文書とファイルの件数を確認して「キャンセル」を試します．もう一度確認画面を開いて「削除」を押し，main.tex と通常のファイルの saved-main.pdf が一覧に残ることを確認します．main.tex を再コンパイルすると，その結果が「コンパイルした PDF」に戻ります．
+main.tex の右クリックから「ダウンロード」と「名前を付けて保存…」を試します。後者では Windows の画面でフォルダーと名前を選び、未保存の変更を含む本文を保存できることとキャンセルを確認します。main.tex をコンパイルした後、「コンパイルした PDF」の項目でも両方の操作で PDF を保存します。続いて「プロジェクトへコピー…」から saved-main.pdf を作ります。同じコンパイル結果で「削除…」を開き、TeX 文書とファイルの件数を確認して「キャンセル」を試します。もう一度確認画面を開いて「削除」を押し、main.tex と通常のファイルの saved-main.pdf が一覧に残ることを確認します。main.tex を再コンパイルすると、その結果が「コンパイルした PDF」に戻ります。
 
-未保存の編集を含む Search project と選んだ箇所の置換，原稿や PDF のリンクから Back で戻る操作，二つ目のエディタを開く操作も確認できます．Editing tools には Document history，References and citations，Insert an image，Insert a table，Manage templates があります．History settings で上限を確認し，記録を停止できます．notes.md の Markdown ツールバーから装飾・リンク・コードブロック・表を挿入できます．「ソース」の Sync scrolling では原稿とプレビューが両方向に動きます．アプリを開き直すと，タブと配置を読み戻します．F1 ではヘルプ，Settings → Appearance では配色と原稿のフォントを確認できます．
+未保存の編集を含む Search project と選んだ箇所の置換、原稿や PDF のリンクから Back で戻る操作、二つ目のエディタを開く操作も確認できます。Editing tools には Document history、References and citations、Insert an image、Insert a table、Manage templates があります。History settings で上限を確認し、記録を停止できます。notes.md の Markdown ツールバーから装飾・リンク・コードブロック・表を挿入できます。「ソース編集」の Sync scrolling では原稿とプレビューが両方向に動きます。アプリを開き直すと、タブと配置を読み戻します。F1 ではヘルプ、Settings → Appearance では配色と原稿のフォントを確認できます。
 
-main.tex で \b から \begin を選び，中括弧に i と入力して itemize を選びます．Tab / Shift + Tab で入力箇所を移動できます．「設定」の「TeX の入力補完を使う」と「入力中に候補を自動で表示する」を試し，自動表示をオフにした状態で Ctrl + Space から候補を開きます．サンプルのセクションの下に \subsection{Details} を追加し，行番号の横の矢印か Ctrl + Shift + [ でセクションを折りたたみます．アウトラインの Details を選び，原稿が展開され，上側に余白を付けて表示されることを確認します．Ctrl + Shift + ] でも展開できます．アウトラインの矢印で下位の見出しを開閉し，notes.md の見出しも折りたたんでください．コンパイルした PDF で「PDF を暗く表示」を切り替え，表示欄を狭くして常に表示される +/− と「ダウンロード」，「… (PDF の操作)」内の倍率の選択と検索を試します．操作欄が 1 行に収まり，保存した PDF が元の配色であることを確認します．
+main.tex で \b から \begin を選び、中括弧に i と入力して itemize を選びます。Tab / Shift + Tab で入力箇所を移動できます。「設定」の「TeX の入力補完を使う」と「入力中に候補を自動で表示する」を試し、自動表示をオフにした状態で Ctrl + Space から候補を開きます。サンプルのセクションの下に \subsection{Details} を追加し、行番号の横の矢印か Ctrl + Shift + [ でセクションを折りたたみます。アウトラインの Details を選び、原稿が展開され、上側に余白を付けて表示されることを確認します。Ctrl + Shift + ] でも展開できます。アウトラインの矢印で下位の見出しを開閉し、notes.md の見出しも折りたたんでください。コンパイルした PDF で「PDF を暗く表示」を切り替え、表示欄を狭くして常に表示される +/− と「ダウンロード」、「… (PDF の操作)」内の倍率の選択と検索を試します。操作欄が 1 行に収まり、保存した PDF が元の配色であることを確認します。
 
-別のブラウザタブで作業してから編集画面へ戻り，編集を続けてください．設定で言語を選ぶと直ちに表示が切り替わり，キャンセルで元へ戻り，「設定を保存して反映」で確定します．項目名は「Language / 言語設定」です．「すべてのタブを閉じる」の保存・破棄・キャンセルも確認できます．ファイル一覧の右クリックで新規ファイル・フォルダー，パスのコピー，名前の変更を試し，不要なテスト用ファイルやフォルダーを削除してください．フォルダーの確認画面には中身の一覧が表示されます．「コンピューターからファイルを追加…」では選択画面からファイルを選び，同名の項目を確認してプロジェクトへコピーします．TeX のロゴからホームへ移り，「編集に戻る」で未保存の本文から続けられます．プロジェクト削除はテスト用のフォルダーで試し，パス，中身，草稿を確認してください．チェックと正確なプロジェクト名が必要です．.py ファイルも色付けして編集・保存できます．notes.md の書式ツールバーで「画像を挿入」「表を挿入」「新しい Markdown ページ」のアイコンを試します．同じ操作は「編集の操作」からも開けます．続いて「編集の操作 → Markdown を PDF に保存 → 印刷画面で PDF に保存」を試します．コンパイルした PDF を表示して「編集の操作 → PDF をテキストに変換 → TXT をダウンロード」を使えます．この変換は PDF の文字情報を読み取り，OCR は行いません．
+別のブラウザタブで作業してから編集画面へ戻り、編集を続けてください。設定で言語を選ぶと直ちに表示が切り替わり、キャンセルで元へ戻り、「設定を保存して反映」で確定します。項目名は「Language / 言語設定」です。「すべてのタブを閉じる」の保存・破棄・キャンセルも確認できます。ファイル一覧の右クリックで新規ファイル・フォルダー、パスのコピー、名前の変更を試し、不要なテスト用ファイルやフォルダーを削除してください。フォルダーの確認画面には中身の一覧が表示されます。「コンピューターからファイルを追加…」では選択画面からファイルを選び、同名の項目を確認してプロジェクトへコピーします。TeX のロゴからホームへ移り、「編集に戻る」で未保存の本文から続けられます。プロジェクト削除はテスト用のフォルダーで試し、パス、中身、草稿を確認してください。チェックと正確なプロジェクト名が必要です。.py ファイルも色付けして編集・保存できます。notes.md の書式ツールバーで「画像を挿入」「表を挿入」「新しい Markdown ページ」のアイコンを試します。同じ操作は「編集の操作」からも開けます。続いて「編集の操作 → Markdown を PDF に保存 → 印刷画面で PDF に保存」を試します。コンパイルした PDF を表示して「編集の操作 → PDF をテキストに変換 → TXT をダウンロード」を使えます。この変換は PDF の文字情報を読み取り、OCR は行いません。
 
-notes.md の数式ダイアログでインライン数式の 3 形式を試し，直接編集とソースを切り替えます．--- の後で Enter を押して水平線を追加し，文字を入力する前に選んだ書式もボタンに表示されることを確認します．句読点に接した日本語の斜体と取り消し線を試してください．TeX と Markdown の原稿で右クリックから挿入を選び，Shift + 右クリックでブラウザのメニューを開きます．名前や日時でファイルを並べた後，ドラッグで手動の順序へ並べ替え，保存後と起動し直した後の順番を確認します．「設定を保存して反映」の後に，ライトとダークの両方で通知が読みやすいことを確認します．
+notes.md の数式ダイアログでインライン数式の 3 形式を試し、直接編集とソースを切り替えます。--- の後で Enter を押して水平線を追加し、文字を入力する前に選んだ書式もボタンに表示されることを確認します。句読点に接した日本語の斜体と取り消し線を試してください。TeX と Markdown の原稿で右クリックから挿入を選び、Shift + 右クリックでブラウザのメニューを開きます。名前や日時でファイルを並べた後、ドラッグで手動の順序へ並べ替え、保存後と起動し直した後の順番を確認します。「設定を保存して反映」の後に、ライトとダークの両方で通知が読みやすいことを確認します。
 
-TeX のコンパイルには TeX が必要で，Markdown の編集とプレビューは TeX がなくても使えます．導入とパッケージの変更は，ユーザーが内容を確認して開始します．GitHub から公式の TinyTeX を取得して SHA-256 を照合し，パッケージは CTAN または TeX Live の年度に合う過去の配布元から取得します．既存の環境には設定済みの取得先を使い，CTAN との年度の不一致が出た場合は同じ年度の配布元へ再試行します．原稿はアップロードしません．手動のパッケージ用コマンドも使えます．
+TeX のコンパイルには TeX が必要で、Markdown の編集とプレビューは TeX がなくても使えます。導入とパッケージの変更は、ユーザーが内容を確認して開始します。GitHub から公式の TinyTeX を取得して SHA-256 を照合し、パッケージは CTAN または TeX Live の年度に合う過去の配布元から取得します。既存の環境には設定済みの取得先を使い、CTAN との年度の不一致が出た場合は同じ年度の配布元へ再試行します。原稿はアップロードしません。手動のパッケージ用コマンドも使えます。
 
-Store 版のインストールとアプリの更新は Windows が管理します．原稿は選んだプロジェクトフォルダーに保存し，設定・草稿・編集履歴・自分のテンプレート・PDF の表示用コピーはアプリのローカルデータへ保存します．
+Store 版のインストールとアプリの更新は Windows が管理します。原稿は選んだプロジェクトフォルダーに保存し、設定・草稿・編集履歴・自分のテンプレート・PDF の表示用コピーはアプリのローカルデータへ保存します。
 
 TeX の導入と使い方: https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md
 プライバシー: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/ja/privacy/

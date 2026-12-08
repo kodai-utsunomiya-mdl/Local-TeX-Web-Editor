@@ -696,7 +696,7 @@ test('配布済みの古い版から保存を確認して更新し，新しい�
     await expect(updating.getByTestId('update-stop-current')).toBeDisabled();
     await updating.getByTestId('update-language').selectOption('ja');
     await expect(updating.locator('html')).toHaveAttribute('lang', 'ja');
-    await expect(updating.getByTestId('update-status')).toHaveText(`v${previousVersion} の終了を待っています．`);
+    await expect(updating.getByTestId('update-status')).toHaveText(`v${previousVersion} の終了を待っています。`);
     await updating.getByTestId('update-language').selectOption('en');
     await expect(updating.locator('html')).toHaveAttribute('lang', 'en');
     await expect(updating.getByTestId('update-status')).toHaveText(`Waiting for v${previousVersion} to close.`);
@@ -2117,7 +2117,7 @@ test('日本語の原稿を編集し，参考文献と PDF を更新する', asy
   } finally { releasePreferences(); }
   await expect(page.locator('#settings-dialog')).not.toBeVisible();
   await expect(page.getByTestId('synctex-forward')).toBeDisabled();
-  await expect(page.getByTestId('synctex-forward')).toHaveAttribute('title', 'SyncTeX が見つかりません．設定に導入の手順があります．');
+  await expect(page.getByTestId('synctex-forward')).toHaveAttribute('title', 'SyncTeX が見つかりません。設定に導入の手順があります。');
   await page.unroute('**/api/storage');
   toolMissing = false;
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -2520,7 +2520,7 @@ test('選択した TeX と Markdown のタブに合わせてアウトライン�
   await selectTab('outline.md');
   await expect(links).toHaveCount(3);
   await page.locator('#refresh-files').click();
-  await expect(page.locator('#toast')).toHaveText('ファイル一覧を更新しました．');
+  await expect(page.locator('#toast')).toHaveText('ファイル一覧を更新しました。');
   await expect(links).toHaveCount(3);
   await expect(links.last()).toContainText('追記した見出し');
   await page.locator('#file-filter').fill('詳細');
@@ -2530,13 +2530,13 @@ test('選択した TeX と Markdown のタブに合わせてアウトライン�
 
   await openOutline('empty.tex');
   await expect(links).toHaveCount(0);
-  await expect(outline).toContainText('この文書には見出しがありません．');
+  await expect(outline).toContainText('この文書には見出しがありません。');
   await openOutline('outline.png');
   await expect(links).toHaveCount(0);
-  await expect(outline).toContainText('このファイルにはアウトラインがありません．');
+  await expect(outline).toContainText('このファイルにはアウトラインがありません。');
   await openOutline('references.bib');
   await expect(links).toHaveCount(0);
-  await expect(outline).toContainText('このファイルにはアウトラインがありません．');
+  await expect(outline).toContainText('このファイルにはアウトラインがありません。');
   await selectTab('outline.md');
   await expect(links).toHaveCount(3);
   const closeButtons = page.locator('#editor-tabs .tab-close');
@@ -2545,7 +2545,7 @@ test('選択した TeX と Markdown のタブに合わせてアウトライン�
     await expect(closeButtons).toHaveCount(count - 1);
   }
   await expect(links).toHaveCount(0);
-  await expect(outline).toContainText('TeX または Markdown ファイルを開くと，その見出しが表示されます．');
+  await expect(outline).toContainText('TeX または Markdown ファイルを開くと、その見出しが表示されます。');
   expect(errors).toEqual([]);
 });
 

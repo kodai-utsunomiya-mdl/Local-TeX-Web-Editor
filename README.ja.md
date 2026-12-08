@@ -4,11 +4,11 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-windows-x64.zip)
+[![Windows 版の ZIP をダウンロード](docs/download-windows.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-windows-x64.zip)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.24/local-tex-web-editor-0.1.24-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.25/local-tex-web-editor-0.1.25-macos-universal.zip)
 
-**v0.1.24** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.25** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は，PC 上の文書やコードを普段のブラウザで編集する無料のエディタです．LaTeX の組版は手元の TeX で行うため，長い論文もコンパイル時間を気にせず，原稿と PDF を並べて推敲できます．
 
@@ -200,7 +200,7 @@ Store 版はスタートメニューから起動する．ZIP 版でショート�
 | 以前の原稿と見比べる | 「編集の操作 → 編集履歴を開く」を選ぶ |
 | 引用や相互参照を確認する | 「編集の操作 → 引用・参照を確認」で，定義や使用箇所を開く |
 | 画像や表を挿入する | 原稿で右クリックするか，「編集の操作 → 画像を挿入」または「表を挿入」を使う |
-| 原稿の文字を拡大・縮小する | ソース編集と Markdown の直接編集で，`Ctrl + ホイール`，タッチパッドのピンチ，またはタッチ画面の 2 本指のピンチを使う．両ペインと設定の文字サイズに反映し，次回の起動にも使う |
+| 原稿の文字を拡大・縮小する | ソース編集と Markdown のビジュアル編集で，`Ctrl + ホイール`，タッチパッドのピンチ，またはタッチ画面の 2 本指のピンチを使う．両ペインと設定の文字サイズに反映し，次回の起動にも使う |
 | ファイルを保存する | `Ctrl + S` を押す．開いているファイルをすべて保存する操作は `Ctrl + Shift + S` |
 | コンパイルする | `Ctrl + Enter`，または「コンパイル」を押す．ファイルを保存してから，編集対象の TeX 文書をコンパイルする |
 | エラーや警告を確認する | 「ログ」を開いて種類を選び，ファイル名と行番号がある項目をクリックして原稿へ移動する |
@@ -265,7 +265,7 @@ Mac では，保存・検索・コンパイル・SyncTeX のクリック操作�
 
 クリップボードの画像を貼り付ける，原稿へファイルをドラッグする，または「編集の操作 → 画像を挿入」を開く．PNG・JPEG・PDF を **1 個につき 8 MiB** まで取り込める．プロジェクト内の保存先を選び，挿入する原稿を確認して進める．同じ名前のファイルがある場合は，新しいコピーの末尾に番号を付ける．TeX では図の説明，ラベル，幅を指定でき，`graphicx` を使う．Markdown では相対パスの画像を挿入し，PDF は通常のリンクとして挿入する．
 
-「編集の操作 → 表を挿入」では，表計算ソフトからコピーした，タブまたはカンマで区切ったセルを貼り付けられる．「行数」と「列数」を指定して「新しい表を作る」こともできる．見本のセルを直接編集し，先頭行を見出しにするかを選び，挿入する TeX または Markdown の原稿を確認して進める．上限は 500 行，50 列，合計 10000 セルである．見本は先頭の 30 行・12 列を表示し，挿入する原稿には表全体が含まれる．
+「編集の操作 → 表を挿入」では，表計算ソフトからコピーした，タブまたはカンマで区切ったセルを貼り付けられる．「行数」と「列数」を指定して「新しい表を作る」こともできる．見本のセルで内容を編集し，先頭行を見出しにするかを選び，挿入する TeX または Markdown の原稿を確認して進める．上限は 500 行，50 列，合計 10000 セルである．見本は先頭の 30 行・12 列を表示し，挿入する原稿には表全体が含まれる．
 
 ### テンプレートからプロジェクトを作る
 
@@ -317,9 +317,9 @@ Markdown を開き，原稿の上の書式ツールバーで「新規ページ�
 
 ### Markdown を編集する
 
-`.md` または `.markdown` を開き，**直接編集 / ソース** で表示を選ぶ．直接編集では見出し，表のセル，タスク，数式を画面上で編集できる．編集内容は同じ Markdown ファイルに保存され，モードを切り替えても Undo を使える．
+`.md` または `.markdown` を開き，**ビジュアル編集 / ソース編集** で表示を選ぶ．ビジュアル編集では見出し，表のセル，タスク，数式を画面上で編集できる．編集内容は同じ Markdown ファイルに保存され，モードを切り替えても Undo を使える．
 
-![Markdown の見出し，数式，タスク，表のセルを直接編集する画面](docs/screenshots/editor-markdown-dark.png)
+![Markdown の見出し，数式，タスク，表のセルをビジュアル編集する画面](docs/screenshots/editor-markdown-dark.png)
 
 **数式・表・リンク．** ツールバーまたは右クリックメニューで挿入する．数式はインラインか別行立てかを選び，TeX と表示結果を確認する．インライン数式は `$…$`，`\(…\)`，GitHub のドルとバッククォートを組み合わせる形式に対応する．別行立てには `$$…$$` や `math` コードブロックを使える．表計算ソフトからの表の貼り付けは [画像や表を挿入する](#画像や表を挿入する) を参照．
 
@@ -421,7 +421,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るコマンドは次のとおり．
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.24" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.25" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -435,7 +435,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.24-macos-universal.zip` に，Apple Silicon と Intel で動く `.app`，日英の README，ライセンスを収録する．
+`dist/local-tex-web-editor-0.1.25-macos-universal.zip` に，Apple Silicon と Intel で動く `.app`，日英の README，ライセンスを収録する．
 
 **コマンドライン引数**
 
@@ -453,7 +453,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力する．アプリを操作できるトークンを含むため，公開するログや添付ファイルからは除く．
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.24/API.md) も参照．`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると，`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開する．リリース時はバージョンと `release-notes/v<version>.md` を更新する．
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.25/API.md) も参照．`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると，`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開する．リリース時はバージョンと `release-notes/v<version>.md` を更新する．
 
 ## 利用するライブラリ
 

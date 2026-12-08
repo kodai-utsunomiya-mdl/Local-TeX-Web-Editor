@@ -25,7 +25,14 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate' && url.pathname === '/') {
-    event.respondWith(fetch(request).catch(async () => (await caches.open(cacheName)).match('/offline.html')));
+    event.respondWith((async () => {
+      let response;
+      try {
+        response = await fetch(request);
+        if (![502, 503, 504].includes(response.status)) return response;
+      } catch { /* The local app may still be starting. */ }
+      return await caches.match('/offline.html', { cacheName }) || response || Response.error();
+    })());
   } else if (waitingFiles.includes(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => (await caches.open(cacheName)).match(url.pathname)));
   }

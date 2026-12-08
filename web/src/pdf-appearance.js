@@ -48,7 +48,7 @@ export class PDFDarkMode {
 }
 
 export class PDFFullscreen {
-  constructor(button, onError) {
+  constructor(button, onError, labelKey = 'PDF を全画面で表示') {
     this.button = button;
     if (!button) return;
     this.root = document.getElementById(button.getAttribute('aria-controls'));
@@ -57,7 +57,7 @@ export class PDFFullscreen {
 
     const update = () => {
       const active = document.fullscreenElement === this.root;
-      const label = t(active ? '全画面表示を終了' : 'PDF を全画面で表示');
+      const label = t(active ? '全画面表示を終了' : labelKey);
       button.setAttribute('aria-pressed', String(active));
       button.setAttribute('aria-label', label);
       button.title = label;
@@ -78,7 +78,7 @@ export class PDFFullscreen {
         if (document.fullscreenElement === this.root) await document.exitFullscreen();
         else await this.root.requestFullscreen();
       } catch (error) {
-        onError?.(new Error(t('PDF の全画面表示を切り替えられませんでした．') + ' ' + error.message));
+        onError?.(new Error(t('全画面表示を切り替えられませんでした。') + ' ' + error.message));
       }
     });
   }

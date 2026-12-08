@@ -1,4 +1,4 @@
-export function completionInfo({ label, title, detail, location }) {
+export function completionInfo({ label, title, detail, location, url }) {
   const document = globalThis.document;
   const content = document.createElement('div');
   content.className = 'tex-completion-description';
@@ -8,6 +8,11 @@ export function completionInfo({ label, title, detail, location }) {
     field.className = `tex-completion-${name}`;
     field.textContent = text;
     content.append(field);
+  }
+  if (url) {
+    const link = document.createElement('a');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = url;
+    content.append(link);
   }
   return content;
 }

@@ -24,7 +24,7 @@ async function drag(source, target, placement) {
   expect(bounds).toBeTruthy();
   const y = placement === 'before' ? 3 : placement === 'after' ? bounds.height - 3 : bounds.height / 2;
   await source.dragTo(target, { sourcePosition: { x: 40, y: 12 }, targetPosition: { x: 40, y } });
-  await expect(source.page().locator('.file-tree-drag-status')).toHaveText(/移動しました．$|^移動できませんでした．$/);
+  await expect(source.page().locator('.file-tree-drag-status')).toHaveText(/移動しました。$|^移動できませんでした。$/);
 }
 
 async function edit(page, text) {

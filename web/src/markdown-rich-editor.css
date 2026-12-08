@@ -3,7 +3,7 @@
 .markdown-rich-document { box-sizing: border-box; width: 100%; max-width: 920px; min-height: 100%; margin: 0 auto; padding: 32px clamp(18px, 3vw, 52px) 160px; outline: none; font: var(--editor-font-size, 14px)/1.85 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif; font-synthesis: weight style; white-space: pre-wrap; overflow-wrap: anywhere; caret-color: var(--accent, #2463b7); }
 .markdown-rich-document :is(em, i) { font-style: italic; }
 .markdown-rich-document :is(s, del) { text-decoration-line: line-through; }
-.markdown-rich-document ::selection { background: var(--selection, #b9d9ef); }
+.markdown-rich-document ::selection { background: var(--selection, #b9d9ef); color: var(--text); }
 .markdown-rich-document > :first-child { margin-top: 0; }
 .markdown-rich-document :is(p, ul, ol, blockquote, .rich-code-block, .tableWrapper) { margin: 0 0 1em; }
 .markdown-rich-document p { min-height: 1em; }

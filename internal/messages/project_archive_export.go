@@ -2,6 +2,7 @@ package messages
 
 func init() {
 	for key, value := range map[string]string{
+		"参照した文献データベースの合計が 64 MiB を超えています．":           "The referenced bibliography databases exceed 64 MiB in total.",
 		"メインの TeX 原稿を選んでください．":                       "Choose the main TeX manuscript.",
 		"追加するファイルをプロジェクト内から選んでください．":                 "Choose additional files from within the open project.",
 		"ZIP 内で同じ名前になります: %s":                        "Two files would have the same name in the ZIP: %s",

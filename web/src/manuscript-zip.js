@@ -38,7 +38,7 @@ export async function manuscriptZIP({ api, project, main, save }) {
     element(
       'small',
       {},
-      label('プロジェクトからの相対パスを 1 行に一つ入力します．', 'Enter one project-relative path per line.'),
+      label('プロジェクトからの相対パスを 1 行に一つ入力します。', 'Enter one project-relative path per line.'),
     ),
     extra,
   );
@@ -73,7 +73,7 @@ export async function manuscriptZIP({ api, project, main, save }) {
   pageControls.append(previous, range, next);
   inventory.append(fileCount, frame, pageControls);
   const verify = checkbox(
-    label('書き出す前に，展開したコピーをコンパイルする', 'Compile an extracted copy before exporting'),
+    label('書き出す前に、展開したコピーをコンパイルする', 'Compile an extracted copy before exporting'),
     true,
   );
   const status = element('p', { class: 'archive-status', role: 'status', hidden: '' });
@@ -169,7 +169,7 @@ export async function manuscriptZIP({ api, project, main, save }) {
               'p',
               {},
               label(
-                'プロジェクト外の図や文献を含めるには，共通の親フォルダーを開きます．',
+                'プロジェクト外の図や文献を含めるには、共通の親フォルダーを開きます。',
                 'To include files outside the project, open their common parent folder.',
               ),
             ),
@@ -203,10 +203,10 @@ export async function manuscriptZIP({ api, project, main, save }) {
         message(
           check
             ? label(
-                '展開したコピーの組版に成功し，ZIP を書き出しました．',
+                '展開したコピーの組版に成功し、ZIP を書き出しました。',
                 'The extracted copy compiled successfully and the ZIP was exported.',
               )
-            : label('ZIP を書き出しました．', 'ZIP exported.'),
+            : label('ZIP を書き出しました。', 'ZIP exported.'),
         );
       }
     } catch (cause) {

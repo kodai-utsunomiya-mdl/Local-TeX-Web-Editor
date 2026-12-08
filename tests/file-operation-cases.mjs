@@ -94,7 +94,7 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     await expect.poll(() => readFile(path.join(session.project, 'notes', 'readme.md'), 'utf8')).toBe('# Notes\nUnsaved text.\n');
     await action(page, page.locator('.tree-directory[data-path="notes"] > summary'), 'remove');
     await expect(dialog(page).locator('.file-action-contents')).toContainText('notes/readme.md');
-    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 1 個，フォルダー 0 個');
+    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 1 個、フォルダー 0 個');
     // Read the next control before the browser delivers the queued close event.
     const afterCancel = await dialog(page).getByRole('button', { name: 'キャンセル', exact: true }).evaluate(button => {
       button.click();
@@ -159,7 +159,7 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     await summary.focus(); await page.keyboard.press('Delete');
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator('.file-action-current')).toHaveText('remove-folder');
-    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 3 個，フォルダー 2 個');
+    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 3 個、フォルダー 2 個');
     await expect(dialog(page).locator('.file-action-contents li')).toHaveText([
       'remove-folder/first.md', 'remove-folder/nested/', 'remove-folder/nested/empty/',
       'remove-folder/nested/image.bin', 'remove-folder/nested/second.tex',
@@ -186,12 +186,12 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     await mkdir(folder); await writeFile(path.join(folder, 'first.py'), 'print("first")\n');
     await openProject(session); await openEditor(page, session);
     await action(page, page.locator('.tree-directory[data-path="review-folder"] > summary'), 'remove');
-    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 1 個，フォルダー 0 個');
+    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 1 個、フォルダー 0 個');
     await writeFile(path.join(folder, 'new.md'), '# Added after confirmation\n');
     const response = page.waitForResponse(response => response.url().endsWith('/api/entry') && response.request().method() === 'DELETE');
     await page.locator('#file-action-submit').click(); expect((await response).status()).toBe(409);
     await expect(dialog(page).locator('.form-error')).toBeVisible();
-    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 2 個，フォルダー 0 個');
+    await expect(dialog(page).locator('.file-action-counts')).toHaveText('ファイル 2 個、フォルダー 0 個');
     await expect(dialog(page).locator('.file-action-contents li')).toHaveText(['review-folder/first.py', 'review-folder/new.md']);
     await expect(dialog(page).getByRole('button', { name: 'キャンセル', exact: true })).toBeFocused();
     expect(await exists(path.join(folder, 'first.py'))).toBe(true);
@@ -208,7 +208,7 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
     await page.getByTestId('file-missing-note/draft.py').click(); await edit(page, 'print("unsaved")\n');
     await unlink(path.join(folder, 'draft.py'));
     await action(page, page.locator('.tree-directory[data-path="missing-note"] > summary'), 'remove');
-    await expect(dialog(page).locator('.file-action-counts')).toHaveText('このフォルダーは空です．');
+    await expect(dialog(page).locator('.file-action-counts')).toHaveText('このフォルダーは空です。');
     await expect(dialog(page).locator('.file-action-unsaved')).toContainText('missing-note/draft.py');
     await page.locator('#file-action-submit').click(); await expect(dialog(page)).not.toBeVisible();
     await expect(page.locator('#editor-tabs .tab-select[data-path="missing-note/draft.py"]')).toHaveCount(0);
@@ -300,7 +300,7 @@ export function registerFileOperationTests({ test, openProject, openEditor, setA
       expect(copiedStatus).toBe(201);
       await page.locator('#file-import-dialog .dialog-actions').getByRole('button', { name: '停止', exact: true }).click();
     } finally { releaseResponse(); }
-    await expect(page.locator('#file-import-progress')).toContainText('処理を停止しました．追加済み: 1 / 2 個');
+    await expect(page.locator('#file-import-progress')).toContainText('処理を停止しました。追加済み: 1 / 2 個');
     await expect(page.locator('#file-import-action-1')).toBeEnabled(); await expect(page.locator('#file-import-action-1')).toHaveValue('');
     await expect(page.getByTestId('file-first.md')).toBeVisible(); await expect(page.getByTestId('file-second.md')).toBeVisible();
     expect(await readFile(path.join(session.project, 'first.md'), 'utf8')).toBe('# First\n');

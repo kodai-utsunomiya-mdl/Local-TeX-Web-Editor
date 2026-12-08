@@ -1,11 +1,12 @@
+export { buildFailureHint } from './log-issues-data.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { buildFailureHint, extractLogIssues, issueGuidance, issueTitle, diagnosticActions, compilerWorkingFolder } from './log-issues-data.js';
 
 const labels = {
   all: ['すべて', 'All'], error: ['エラー', 'Errors'], reference: ['相互参照', 'References'], citation: ['文献', 'Citations'], box: ['本文のはみ出しなど', 'Overfull / underfull boxes'], warning: ['その他の警告', 'Other warnings'],
-  empty: ['該当するエラーや警告はありません．', 'No matching errors or warnings.'],
-  running: ['コンパイル中の結果です．', 'The compilation is still running.'],
-  finished: ['最後の TeX の実行で残った項目を表示します．', 'Showing issues from the final TeX pass.'],
+  empty: ['該当するエラーや警告はありません。', 'No matching errors or warnings.'],
+  running: ['コンパイル中の結果です。', 'The compilation is still running.'],
+  finished: ['最後の TeX の実行で残った項目を表示します。', 'Showing issues from the final TeX pass.'],
   title: ['エラーと警告', 'Errors and warnings'], log: ['ログの行', 'Log line'],
 };
 const label = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
@@ -56,7 +57,7 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
       }
       if (item.stopped) {
         const stopped = document.createElement('span'); stopped.className = 'log-issue-help';
-        stopped.textContent = getLanguage() === 'ja' ? 'このエラーで組版が止まり，新しい PDF は作成されませんでした．' : 'Compilation stopped at this error and no new PDF was produced.';
+        stopped.textContent = getLanguage() === 'ja' ? 'このエラーで組版が止まり、新しい PDF は作成されませんでした。' : 'Compilation stopped at this error and no new PDF was produced.';
         row.append(stopped);
       }
       if (title) {

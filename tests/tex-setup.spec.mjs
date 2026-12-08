@@ -139,7 +139,7 @@ test('開始したセットアップを閉じても Markdown を編集でき，�
   await page.screenshot({ path: testInfo.outputPath('tex-setup-packages.png') });
 
   await page.evaluate(async () => { setSnapshot({ status: 'succeeded', stage: 'complete', bin: '/managed/tex/bin', managed: true, log: 'All tools available' }); await setup.refresh(); });
-  await expect(page.locator('#tex-setup-stage')).toHaveText('TeX のセットアップが完了しました．');
+  await expect(page.locator('#tex-setup-stage')).toHaveText('TeX のセットアップが完了しました。');
   await expect(progress).toBeHidden();
   await expect(page.locator('#tex-setup-compile')).toBeEnabled();
   await page.screenshot({ path: testInfo.outputPath('tex-setup-complete.png') });

@@ -46,21 +46,25 @@ export function calculatePanelLayout({ width, height, viewportHeight = height, o
 export function createPanelLayout({ workbench, shell, handles, getPreferences, onChange }) {
   let drag = null;
 
-  function measurements() {
+  function dimensions() {
     const bounds = workbench.getBoundingClientRect();
-    return calculatePanelLayout({
+    return {
       width: bounds.width, height: bounds.height, viewportHeight: innerHeight,
       overlay: matchMedia('(max-width: 640px)').matches,
       singlePane: matchMedia('(max-width: 900px)').matches,
       sidebarCollapsed: shell.classList.contains('sidebar-collapsed'),
       defaultSidebar: parseFloat(getComputedStyle(workbench).getPropertyValue('--sidebar-width')) || 226,
-      preferences: getPreferences(),
-    });
+    };
+  }
+  function measurements() {
+    return calculatePanelLayout({ ...dimensions(), preferences:getPreferences() });
   }
 
   function refresh() {
     shell.classList.toggle('preview-hidden', !normalizePanelLayout(getPreferences()).previewVisible);
-    const sizes = measurements();
+    renderSizes(measurements());
+  }
+  function renderSizes(sizes) {
     if (!sizes) { finishDrag(); return; }
     workbench.style.setProperty('--sidebar-size', sizes.sidebar.value + 'px');
     workbench.style.setProperty('--log-height', sizes.log.value + 'px');
@@ -74,7 +78,7 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
       handle.setAttribute('aria-valuenow', String(Math.round(size.value)));
       handle.setAttribute('aria-valuetext', t(name === 'log' ? '高さ {value0} px' : '幅 {value0} px', { value0: Math.round(size.value) }));
     }
-    if (drag && !drag.handle.getClientRects().length) finishDrag();
+
   }
 
   function setPreviewVisible(visible) {
@@ -88,7 +92,8 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
   }
 
   function setSize(name, requested, persist) {
-    const sizes = measurements();
+    const bounds = drag?.bounds || dimensions();
+    const sizes = calculatePanelLayout({ ...bounds, preferences: getPreferences() });
     if (!sizes) return false;
     const size = sizes[name];
     const value = clamp(requested, size.minimum, size.maximum);
@@ -96,9 +101,9 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
     if (name === 'sidebar') preferences.sidebarWidth = Math.round(value);
     else if (name === 'log') preferences.logHeight = Math.round(value);
     else if (sizes.editorSpace > 0) preferences.editorRatio = value / sizes.editorSpace;
-    if (JSON.stringify(preferences) === JSON.stringify(sizes.preferences)) return false;
+    if (value === size.value) return false;
     onChange(preferences, persist);
-    refresh();
+    renderSizes(calculatePanelLayout({ ...bounds, preferences }));
     return true;
   }
 
@@ -114,6 +119,9 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
   function finishDrag(event) {
     if (!drag || (event && 'pointerId' in event && event.pointerId !== drag.pointerId)) return;
     const current = drag;
+    if (event?.type === 'pointerup') current.nextPointer = current.name === 'log' ? event.clientY : event.clientX;
+    cancelAnimationFrame(current.frame);
+    applyDrag();
     drag = null;
     current.handle.removeEventListener('pointermove', moveDrag);
     current.handle.removeEventListener('pointerup', finishDrag);
@@ -127,9 +135,15 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
 
   function moveDrag(event) {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const delta = drag.name === 'log' ? drag.startPointer - event.clientY : event.clientX - drag.startPointer;
-    const changed = setSize(drag.name, drag.startSize + delta, false);
-    if (drag) drag.changed ||= changed;
+    drag.nextPointer = drag.name === 'log' ? event.clientY : event.clientX;
+    if (!drag.frame) drag.frame = requestAnimationFrame(applyDrag);
+  }
+  function applyDrag() {
+    if (!drag || drag.nextPointer == null) return;
+    drag.frame = 0;
+    const delta = (drag.nextPointer - drag.startPointer) * (drag.name === 'log' ? -1 : 1);
+    drag.nextPointer = null;
+    drag.changed = setSize(drag.name, drag.startSize + delta, false) || drag.changed;
   }
 
   for (const name of ['sidebar', 'editor', 'log']) {
@@ -146,7 +160,7 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
       event.preventDefault();
       handle.focus({ preventScroll: true });
       handle.setPointerCapture(event.pointerId);
-      drag = { name, handle, pointerId: event.pointerId, startPointer: name === 'log' ? event.clientY : event.clientX, startSize: sizes[name].value, changed: false };
+      drag = { bounds:dimensions(), frame:0, name, handle, pointerId: event.pointerId, startPointer: name === 'log' ? event.clientY : event.clientX, startSize: sizes[name].value, changed: false };
       handle.classList.add('dragging');
       document.body.classList.add('resizing');
       document.body.classList.toggle('resizing-log', name === 'log');
@@ -172,7 +186,7 @@ export function createPanelLayout({ workbench, shell, handles, getPreferences, o
     });
   }
   window.addEventListener('blur', finishDrag);
-  window.addEventListener('resize', refresh);
+  window.addEventListener('resize', () => { finishDrag(); refresh(); });
   const observer = new ResizeObserver(refresh);
   observer.observe(workbench);
   refresh();

@@ -1,3 +1,4 @@
+import { markdownColor } from './markdown-color.js';
 import MarkdownIt from 'markdown-it';
 import cjkFriendly from 'markdown-it-cjk-friendly';
 import { markdownMath } from './markdown-math.js';
@@ -69,6 +70,14 @@ let nodes = basicSchema.spec.nodes
 let marks = basicSchema.spec.marks
   .update('em', { ...basicSchema.spec.marks.get('em'), attrs: { markup: { default: '*' } } })
   .update('strong', { ...basicSchema.spec.marks.get('strong'), attrs: { markup: { default: '**' } } })
+  .addBefore('code', 'text_color', {
+    attrs: { color: {} },
+    parseDOM: [{ tag: 'span[data-md-color]', getAttrs(dom) {
+      const color = dom.dataset.mdColor;
+      return /^#[\da-f]{6}$/i.test(color) ? { color } : false;
+    } }],
+    toDOM: mark => ['span', { 'data-md-color': mark.attrs.color, style: 'color:' + mark.attrs.color }, 0],
+  })
   .addBefore('code', 'strike', {
     parseDOM: [{ tag: 's' }, { tag: 'del' }, { style: 'text-decoration=line-through' }],
     toDOM: () => ['s'],
@@ -76,7 +85,7 @@ let marks = basicSchema.spec.marks
 
 export const markdownSchema = new Schema({ nodes, marks });
 
-const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownMath, {
+const tokenizer = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false }).use(cjkFriendly).use(markdownColor).use(markdownMath, {
   engine: katex,
   katexOptions: { trust: false, throwOnError: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, macros: {} },
 });
@@ -110,6 +119,7 @@ const parseRules = {
   image: { node: 'image', getAttrs: token => ({ src: token.attrGet('src') || '', title: token.attrGet('title') || null, alt: token.children?.map(child => child.content).join('') || null }) },
   em: { mark: 'em', getAttrs: token => ({ markup: token.markup || '*' }) },
   strong: { mark: 'strong', getAttrs: token => ({ markup: token.markup || '**' }) },
+  text_color: { mark: 'text_color', getAttrs: token => ({ color: token.attrGet('style').slice(6) }) },
   s: { mark: 'strike' },
   math_inline: { node: 'math_inline', getAttrs: mathTokenAttrs },
   math_inline_double: { node: 'math_inline', getAttrs: mathTokenAttrs },
@@ -304,6 +314,7 @@ const serializer = new MarkdownSerializer({
   ...defaultMarkdownSerializer.marks,
   em: { ...defaultMarkdownSerializer.marks.em, open: (_state, mark, parent, index) => emphasisDelimiter(mark, parent, index, false), close: (_state, mark, parent, index) => emphasisDelimiter(mark, parent, index, true) },
   strong: { ...defaultMarkdownSerializer.marks.strong, open: (_state, mark, parent, index) => emphasisDelimiter(mark, parent, index, false), close: (_state, mark, parent, index) => emphasisDelimiter(mark, parent, index, true) },
+  text_color: { open: (_state, mark) => '<span style="color:' + mark.attrs.color + '">', close: '</span>', mixable: true },
   strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
 }, { escapeExtraCharacters: /\$/g });
 

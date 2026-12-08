@@ -37,7 +37,7 @@ func TestAPIExplainsErrorsAndToolSettingsInTheRequestedLanguage(t *testing.T) {
 			t.Fatalf("language response headers: %#v", response.Header())
 		}
 	}
-	for _, test := range []struct{ language, expected string }{{"en", "Select a .tex file to compile."}, {"ja", "コンパイルする文書には .tex ファイルを選んでください．"}} {
+	for _, test := range []struct{ language, expected string }{{"en", "Select a .tex file to compile."}, {"ja", "コンパイルする文書には .tex ファイルを選んでください。"}} {
 		response := apiRequest(a, http.MethodPost, "/api/build", map[string]string{"main": "notes.md"}, map[string]string{"Accept-Language": test.language})
 		var result struct{ Error string }
 		if response.Code != http.StatusBadRequest || json.Unmarshal(response.Body.Bytes(), &result) != nil || result.Error != test.expected {
@@ -57,7 +57,7 @@ func TestBuildLanguageChangesLeaveCompilerOutputAndDocumentNamesIntact(t *testin
 	a.finishBuild(run, &code, messages.Errorf("latexmk が終了コード %d で終了しました．上のログを確認してください．", code), "", "")
 	for _, test := range []struct{ language, errorText, folderText, exitText string }{
 		{"en", "latexmk exited with code 12. Check the log above.", "[Working folder]", "[Exit code: 12]"},
-		{"ja", "latexmk が終了コード 12 で終了しました．上のログを確認してください．", "[作業フォルダー]", "[終了コード: 12]"},
+		{"ja", "latexmk が終了コード 12 で終了しました。上のログを確認してください。", "[作業フォルダー]", "[終了コード: 12]"},
 	} {
 		for _, endpoint := range []string{"/api/build", "/api/state"} {
 			response := apiRequest(a, http.MethodGet, endpoint, nil, map[string]string{"Accept-Language": test.language})

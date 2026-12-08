@@ -8,7 +8,7 @@ const script = await readFile(new URL('../web/src/theme-init.js', import.meta.ur
 function initialTheme({ appearance = null, legacy = null, systemDark = false, blocked = false } = {}) {
   const root = { dataset: {}, style: {} };
   runInNewContext(script, {
-    document: { documentElement: root },
+    window: { addEventListener() {} }, document: { documentElement: root },
     localStorage: { getItem(key) {
       if (blocked) throw new Error('Browser storage is unavailable');
       return key.endsWith('-appearance') ? JSON.stringify(appearance) : legacy;

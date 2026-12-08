@@ -1,3 +1,4 @@
+import { referenceURL } from './citation-url.js';
 import { getLanguage } from './i18n.js';
 const linkSelector = '.annotationLayer [data-internal-link] a[href]';
 let nextTooltipId = 0;
@@ -34,16 +35,29 @@ export function citationsForDestination(destination, entries) {
   return section ? index.get(section[1]) || [] : [];
 }
 
+
 const details = entry => [entry.author, entry.year].filter(Boolean).join(' · ');
 const summary = entries => entries.map(entry => [entry.title, details(entry), entries.length > 1 ? entry.path : ''].filter(Boolean).join('\n')).join('\n\n');
 const restoreAttribute = (element, name, value) => value === null ? element.removeAttribute(name) : element.setAttribute(name, value);
 
+export function previewCategory(destination) {
+  if (destination.startsWith('nameddest=')) destination = new URLSearchParams(destination).get('nameddest') || '';
+  const kind = destination.split('.')[0].toLowerCase();
+  if (kind === 'cite') return 'citation';
+  if (/^(equation|align|gather|multline)$/.test(kind)) return 'equation';
+  if (kind === 'figure' || kind === 'table') return kind;
+  if (/^(theorem|lemma|proposition|definition|assumption|corollary|remark|example|thm|lem|prop|defn|assump|cor)$/.test(kind)) return 'theorem';
+  if (/^((sub)*section|chapter|part|appendix|paragraph)$/.test(kind)) return 'section';
+  return 'other';
+}
+
 export class PDFCitationTitles {
-  constructor({ container, eventBus, getCitations = () => [], getPDF = () => null }) {
+  constructor({ container, eventBus, getCitations = () => [], getPDF = () => null, previewEnabled = () => true }) {
     this.container = container;
     this.eventBus = eventBus;
     this.getCitations = getCitations;
     this.getPDF = getPDF;
+    this.previewEnabled = previewEnabled;
     this.previewSequence = 0;
     this.document = container.ownerDocument;
     this.window = this.document.defaultView;
@@ -58,9 +72,16 @@ export class PDFCitationTitles {
 
     container.addEventListener('pointerover', event => {
       if (event.pointerType === 'touch') return;
+      this.pointer = { x:event.clientX, y:event.clientY };
       const link = event.target.closest?.(linkSelector);
       if (link && !link.contains(event.relatedTarget)) this.show(link);
     }, { signal });
+    container.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch') return;
+      this.pointer = {x:event.clientX, y:event.clientY};
+      const link = event.target.closest?.(linkSelector);
+      if (link && link !== this.activeLink) this.show(link);
+    }, {signal, passive:true});
     container.addEventListener('pointerout', event => {
       if (!this.activeLink?.contains(event.target) || this.activeLink.contains(event.relatedTarget) || this.tooltip?.contains(event.relatedTarget)) return;
       this.deferHide();
@@ -69,18 +90,33 @@ export class PDFCitationTitles {
       const link = event.target.closest?.(linkSelector);
       if (link) this.show(link);
     }, { signal });
+    container.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || event.shiftKey || event.target !== this.activeLink || this.tooltip?.hidden) return;
+      const url = this.tooltip?.querySelector('a[href]');
+      if (url) { event.preventDefault(); url.focus(); }
+    }, { signal });
     container.addEventListener('focusout', () => this.deferHide(), { signal });
-    this.document.addEventListener('keydown', event => { if (event.key === 'Escape') this.hide(); }, { signal });
+    this.document.addEventListener('keydown', event => { if (event.key === 'Escape') { this.pointer = null; this.hide(); } }, { signal });
     this.document.addEventListener('pointerdown', event => { if (!this.tooltip?.contains(event.target)) this.hide(); }, { signal, capture: true });
-    this.document.addEventListener('scroll', event => { if (!this.tooltip?.contains(event.target)) this.hide(); }, { signal, capture: true });
+    this.document.addEventListener('scroll', event => { if (!this.tooltip?.contains(event.target)) { this.hide(); this.restoreHover(); } }, { signal, capture: true });
     this.window.addEventListener('resize', () => this.hide(), { signal });
 
     this.onAnnotations = event => {
-      if (!event.error && event.source?.div && container.contains(event.source.div)) this.refresh(event.source.div);
+      if (!event.error && event.source?.div && container.contains(event.source.div)) { this.refresh(event.source.div); this.restoreHover(); }
     };
-    this.onViewChange = () => this.hide();
+    this.onViewChange = () => { this.hide(); this.restoreHover(); };
     eventBus.on('annotationlayerrendered', this.onAnnotations);
     for (const name of ['pagesinit', 'pagesdestroy', 'scalechanging', 'pagechanging']) eventBus.on(name, this.onViewChange);
+  }
+
+  restoreHover() {
+    clearTimeout(this.hoverTimer);
+    if (!this.pointer) return;
+    this.hoverTimer = setTimeout(() => {
+      if (!this.pointer || this.activeLink) return;
+      const link = this.document.elementFromPoint(this.pointer.x, this.pointer.y)?.closest(linkSelector);
+      if (link && this.container.contains(link) && link.matches(':hover')) this.show(link);
+    }, 120);
   }
 
   getIndex() {
@@ -93,7 +129,8 @@ export class PDFCitationTitles {
   }
 
   updateLink(link) {
-    const entries = citationsForDestination(citationDestinationFromHref(link.getAttribute('href')), this.getIndex());
+    const destination = citationDestinationFromHref(link.getAttribute('href'));
+    const entries = destination.startsWith('cite.') && this.previewEnabled('citation') ? citationsForDestination(destination, this.getIndex()) : [];
     if (!entries.length) {
       const original = this.original.get(link);
       if (original) {
@@ -133,6 +170,13 @@ export class PDFCitationTitles {
     tooltip.setAttribute('role', 'tooltip');
     tooltip.hidden = true;
     const signal = this.abortController.signal;
+    tooltip.addEventListener('keydown', event => {
+      if (event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey)) {
+        event.preventDefault(); this.activeLink?.focus();
+        if (event.key === 'Escape') { this.pointer = null; this.hide(); }
+      }
+    }, { signal });
+    tooltip.addEventListener('focusout', () => this.deferHide(), { signal });
     tooltip.addEventListener('pointerenter', () => clearTimeout(this.hideTimer), { signal });
     tooltip.addEventListener('pointerleave', () => this.deferHide(), { signal });
     host.append(tooltip);
@@ -142,6 +186,9 @@ export class PDFCitationTitles {
   show(link) {
     clearTimeout(this.hideTimer);
     if (!this.container.contains(link)) return;
+    if (!this.previewEnabled(previewCategory(citationDestinationFromHref(link.getAttribute('href'))))) {
+      this.hide(); this.updateLink(link); return;
+    }
     const entries = this.updateLink(link);
     if (!entries.length) {
       if (link !== this.activeLink || this.displayMode !== 'destination') { this.hide(); this.activeLink = link; this.displayMode='destination'; this.showDestination(link); }
@@ -160,15 +207,27 @@ export class PDFCitationTitles {
     link.setAttribute('aria-describedby', [...describedBy].join(' '));
     this.tooltip.replaceChildren();
     for (const entry of entries) {
-      const item = this.document.createElement('div'); item.className = 'pdf-citation-entry';
-      const title = this.document.createElement('strong'); title.textContent = entry.title; item.append(title);
-      const authors = details(entry);
-      if (authors) { const text = this.document.createElement('p'); text.textContent = authors; item.append(text); }
-      const source = this.document.createElement('p'); source.className = 'pdf-citation-source';
-      source.textContent = [entry.key, entries.length > 1 ? entry.path : ''].filter(Boolean).join(' · '); item.append(source);
-      this.tooltip.append(item);
+      this.appendCitation(entry, entries.length > 1);
     }
     this.position(link);
+  }
+
+  appendURL(parent, url) {
+    if (!url) return;
+    const anchor = this.document.createElement('a');
+    anchor.href = url; anchor.textContent = url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+    parent.append(anchor);
+  }
+
+  appendCitation(entry, showPath = false) {
+    const item = this.document.createElement('div'); item.className = 'pdf-citation-entry';
+    const title = this.document.createElement('strong'); title.textContent = entry.title; item.append(title);
+    const authors = details(entry);
+    if (authors) { const text = this.document.createElement('p'); text.textContent = authors; item.append(text); }
+    const source = this.document.createElement('p'); source.className = 'pdf-citation-source';
+    source.textContent = [entry.key, showPath ? entry.path : ''].filter(Boolean).join(' · '); item.append(source);
+    this.appendURL(item, referenceURL(entry));
+    this.tooltip.append(item);
   }
 
   showDestination(link) {
@@ -183,7 +242,9 @@ export class PDFCitationTitles {
         if (!result || !current()) return;
         this.createTooltip(); this.tooltip.replaceChildren();
         const label=this.document.createElement('strong'); label.textContent=(getLanguage()==='ja'?'参照先':'Reference')+' · PDF p. '+result.number;
-        this.tooltip.append(label);
+        if (result.citation) this.appendCitation(result.citation);
+        else this.tooltip.append(label);
+        if (result.url) this.appendURL(this.tooltip, referenceURL(result));
         if(result.heading){const heading=this.document.createElement('p');heading.className='pdf-destination-heading';heading.textContent=result.heading;this.tooltip.append(heading);}
         if(result.text){const p=this.document.createElement('p'); p.textContent=result.text; this.tooltip.append(p);}
         if(result.canvas)this.tooltip.append(result.canvas);
@@ -209,7 +270,7 @@ export class PDFCitationTitles {
   deferHide() {
     clearTimeout(this.hideTimer);
     this.hideTimer = setTimeout(() => {
-      if (this.document.activeElement !== this.activeLink && !this.tooltip?.matches(':hover')) this.hide();
+      if (!this.activeLink?.matches(':hover') && this.document.activeElement !== this.activeLink && !this.tooltip?.contains(this.document.activeElement) && !this.tooltip?.matches(':hover')) this.hide();
     }, 160);
   }
 
@@ -228,6 +289,7 @@ export class PDFCitationTitles {
   }
 
   destroy() {
+    clearTimeout(this.hoverTimer); this.pointer = null;
     this.hide();
     this.abortController.abort();
     this.eventBus.off('annotationlayerrendered', this.onAnnotations);

@@ -1,3 +1,4 @@
+import { referenceURL } from './citation-url.js';
 import { completionInfo } from './completion-info.js';
 
 // Positions use JavaScript / CodeMirror's UTF-16 offsets. Blanking comments
@@ -100,7 +101,12 @@ function skipSpace(text, offset) {
   return offset;
 }
 
+const combiningAccents = { '"': '\u0308', "'": '\u0301', '\x60': '\u0300', '^': '\u0302', '~': '\u0303', '=': '\u0304', '.': '\u0307', v: '\u030c', c: '\u0327', H: '\u030b', u: '\u0306' };
+
 function readable(text) {
+  text = text.replace(/\\(["'\x60^~=.])(?:\{([a-zA-Z])\}|([a-zA-Z]))|\\([vcHu])(?:\{([a-zA-Z])\}|\s+([a-zA-Z]))/g,
+    (_, symbol, braced, plain, command, argument, spaced) =>
+      ((braced || plain || argument || spaced) + combiningAccents[symbol || command]).normalize('NFC'));
   return text.replace(/\\(?:textbf|textit|textrm|textsf|texttt|emph|mathrm|mathbf|mathit|text)\s*(?=\{)/g, '')
     .replace(/\\([%&#_$])/g, '$1').replace(/[{}]/g, '').replace(/~/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -231,7 +237,10 @@ function bibFields(text) {
       if (!value) break;
       content += value.content; end = value.end;
     }
-    result[match[1].toLowerCase()] = readable(content);
+    const name = match[1].toLowerCase();
+    result[name] = name === 'url' || name === 'doi'
+      ? content.trim().replace(/\\url\{([^{}]*)\}/g, '$1').replace(/\\([%&#_$])/g, '$1')
+      : readable(content);
     pattern.lastIndex = end;
   }
   return result;
@@ -260,7 +269,7 @@ export function extractCitations(content, path = '') {
     const key = /^\s*([^\s,{}()]+)\s*,/.exec(entry.content);
     if (!key) continue;
     const fields = bibFields(entry.content.slice(key[0].length));
-    result.push({ key: key[1], title: fields.title || '', author: fields.author || fields.editor || '', year: fields.year || fields.date || '', path, line: lineAt(match.index) });
+    result.push({ key: key[1], title: fields.title || '', author: fields.author || fields.editor || '', year: fields.year || fields.date || '', ...(fields.url && { url: fields.url }), ...(fields.doi && { doi: fields.doi }), path, line: lineAt(match.index) });
   }
   return result;
 }
@@ -287,6 +296,7 @@ export function texCompletionSource(getItems) {
       const info = () => completionInfo({
         label: item.key,
         title: citation ? item.title : item.context,
+        url: citation ? referenceURL(item) : '',
         detail: citation ? detail : '',
         location: item.path && `${item.path}:${item.line || 1}`,
       });
