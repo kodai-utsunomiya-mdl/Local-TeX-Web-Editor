@@ -44,7 +44,7 @@ export function previewCategory(destination) {
   if (destination.startsWith('nameddest=')) destination = new URLSearchParams(destination).get('nameddest') || '';
   const kind = destination.split('.')[0].toLowerCase();
   if (kind === 'cite') return 'citation';
-  if (/^(equation|align|gather|multline)$/.test(kind)) return 'equation';
+  if (/^(?:equation|eqnarray|align(?:at)?|flalign|gather|multline|ams)\*?$/.test(kind)) return 'equation';
   if (kind === 'figure' || kind === 'table') return kind;
   if (/^(theorem|lemma|proposition|definition|assumption|corollary|remark|example|thm|lem|prop|defn|assump|cor)$/.test(kind)) return 'theorem';
   if (/^((sub)*section|chapter|part|appendix|paragraph)$/.test(kind)) return 'section';

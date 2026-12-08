@@ -1,3 +1,5 @@
+import { previewCategory } from './pdf-citations.js';
+
 // Only the hovered destination is rendered. Keep text from a handful of pages
 // for nearby links, without rasterizing a document or changing its viewers.
 const documents = new WeakMap();
@@ -20,7 +22,7 @@ function rowsOnPage(pdf, page) {
     for(const word of words) {
       let row=rows.at(-1);
       if(!row || word.y-row.y>2) {row={y:word.y,words:[],height:word.height};rows.push(row);}
-      row.words.push(word);
+      row.words.push(word); row.height=Math.max(row.height,word.height);
     }
     return rows.map(row=>{
       row.words.sort((a,b)=>a.x-b.x);
@@ -29,7 +31,9 @@ function rowsOnPage(pdf, page) {
         if(text && word.x-right>1.4)text+=' ';
         text+=word.text;right=word.x+word.width;
       }
-      return {y:row.y,height:row.height,text:text.trim()};
+      const edge = row.words.find(word => (word.x > viewport.width*.73 || word.x < viewport.width*.19) &&
+        /^\s*\(\s*(?:[A-Za-z]\.?)?\d+(?:[.-]\d+)*[a-z]?\s*\)\s*$/.test(word.text));
+      return {y:row.y,left:row.words[0].x,height:row.height,text:text.trim(),number:edge?.text.trim().slice(1,-1).trim()};
     });
   });
   cache.set(key,pending);if(cache.size>6)cache.delete(cache.keys().next().value);
@@ -94,6 +98,50 @@ function findCaption(rows,y,kind,height) {
   return {text:joinRows(lines).slice(0,340),first:rows[first].y,last:lines.at(-1).y};
 }
 
+// A multi-line display often anchors at its final tag. Walk from the printed
+// number to the surrounding prose so a high first line stays inside the crop.
+export function equationBounds(rows, anchor, name, height) {
+  if (!rows.length) return {top:0,bottom:height};
+  const label = name.replace(/^[^.]+\./,'');
+  const numbered = rows.filter(r=>r.number);
+  const same = numbered.filter(r=>r.number===label);
+  const nearest = (list,y) => list.reduce((best,r)=>!best || Math.abs(r.y-y)<Math.abs(best.y-y)?r:best,null);
+  const tag = nearest(same.length?same:numbered,anchor);
+  const target = tag && (same.length || Math.abs(tag.y-anchor)<58) ? tag : nearest(rows,anchor);
+  const index = rows.indexOf(target);
+  const prose = row => {
+    if (row.number) return false;
+    // Natural-language lines and section headings bracket display math. Short
+    // operators, indices, and isolated identifiers are part of the formula.
+    const ideographs=row.text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) || [];
+    const words=(row.text.match(/[A-Za-z]{2,}/g) || []).filter(w=>!/^(?:arg|min|max|log|exp|sin|cos|sup|inf|lim|det|diag|tr)$/i.test(w));
+    return ideographs.length>=4 || words.length>=3 || /^\d+(?:\.\d+)*\s+\p{L}/u.test(row.text);
+  };
+  const textLines=rows.filter(prose);
+  const lefts=textLines.map(r=>r.left).filter(Number.isFinite).sort((a,b)=>a-b);
+  const margin=lefts[Math.floor(lefts.length/4)] ?? Infinity;
+  const isBody=r=>prose(r) && (r.left??0)<=margin+2*r.height;
+  let before=index-1, after=index+1;
+  while(before>=0 && !isBody(rows[before]))before--;
+  while(after<rows.length && !isBody(rows[after]))after++;
+  let top=0, bottom=height;
+  if (before>=0) {
+    const last=rows[before];
+    let context=last;
+    // Include up to two adjacent lines of introduction. Inline subscripts can
+    // have their own baselines in between, so examine their vertical distance.
+    for(let i=before-1;i>=0 && last.y-rows[i].y<=Math.max(34,3*last.height);i--){
+      if(isBody(rows[i])){context=rows[i];break;}
+    }
+    top=context.y-context.height-6;
+  }
+  if (after<rows.length) bottom=rows[after].y+6;
+  // Retain a small amount of preceding context in sparse displays as well.
+  top=Math.min(top,anchor-74,target.y-target.height-8);
+  for(const r of rows) if(r.y+2>=top && r.y-r.height-3<top){top=r.y-r.height-3;break;}
+  return {top:Math.max(0,top),bottom:Math.min(height,Math.max(target.y+8,bottom))};
+}
+
 async function crop(page,start,end,width,current,onRender,maxHeight=185) {
   const natural=page.getViewport({scale:1});
   start=Math.max(0,Math.min(start,natural.height-1));end=Math.max(start+1,Math.min(end,natural.height));
@@ -122,17 +170,11 @@ export async function destinationPreview(pdf,name,width,current,onRender) {
   const y=point(page,dest),height=page.getViewport({scale:1}).height;
   const kind=name.split('.')[0].toLowerCase(), result={number};
   let start=y-14, end=y+150, maxHeight=185;
-  if (/^(equation|align|gather|multline)$/.test(kind)) {
-    start = y - 62;
+  if (previewCategory(name) === 'equation') {
     const rows = await rowsOnPage(pdf,page);
-    // Include the whole line when a glyph crosses the upper crop edge.
-    for (const row of rows) {
-      if (row.y+3 >= start && row.y-row.height-4 < start) {
-        start = row.y-row.height-4;
-        break;
-      }
-    }
-    maxHeight = 210;
+    const region = equationBounds(rows,y,name,height);
+    start = region.top; end = region.bottom;
+    maxHeight = Math.max(210, Math.min(440, window.innerHeight*.66));
   }
   if(kind==='cite') {
     const names = await namedEntries(pdf);

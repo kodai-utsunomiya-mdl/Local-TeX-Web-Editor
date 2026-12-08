@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { destinationPreview } from '../web/src/pdf-destination-preview.js';
+import { destinationPreview, equationBounds } from '../web/src/pdf-destination-preview.js';
 
 test('a citation ends at the next named destination returned by PDF.js', async () => {
   const ref = { num: 15, gen: 0 };
@@ -36,4 +36,13 @@ test('a tall figure includes all embedded panels and a table includes its bottom
   const b=await floatBounds(table,{first:75,last:90},'table',[],pdfjs);
   assert.ok(b.top<=75 && b.bottom>=595);
   assert.deepEqual(await floatBounds(currentPage([]),null,'table',[],pdfjs),{top:0,bottom:800});
+});
+
+test('a number on the last line includes a tall equation and the two preceding text lines', () => {
+  const row=(y,text,left=60,number=null)=>({y,height:11,left,text,number});
+  const rows=[row(100,'The equation follows.'),row(117,'Write the quantities as follows.'),
+    row(151,'E + x',110),row(200,'= ∑',110),row(245,'+ y',110),row(270,'≤ z (1)',110,'1'),
+    row(302,'A second inequality follows.'),row(355,'a ≤ b (2)',110,'2')];
+  const box=equationBounds(rows,256,'equation.1',800);
+  assert.ok(box.top < 90 && box.bottom > 270 && box.bottom < 344);
 });
