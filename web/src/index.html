@@ -83,6 +83,10 @@
 
     <div id="application-update-banner" class="application-update-banner" role="status" hidden>
       <span id="application-update-message"></span>
+      <div id="application-update-meter" class="application-update-meter" aria-live="off" hidden>
+        <progress id="application-update-progress" max="1" aria-label="App updates" data-i18n-aria-label="アプリの更新"></progress>
+        <span id="application-update-progress-label"></span>
+      </div>
       <div class="application-update-banner-actions"><button type="button" id="application-update-install" class="button button-small" data-i18n="保存して更新・再起動" hidden>Save, update and restart</button><a id="application-update-notes" href="https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="更新内容を見る">View release notes</a><button type="button" id="application-update-defer" class="button button-small" data-i18n="1 時間後に更新">Update in one hour</button></div>
     </div>
 

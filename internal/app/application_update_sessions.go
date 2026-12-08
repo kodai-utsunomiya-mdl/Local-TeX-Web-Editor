@@ -235,7 +235,16 @@ func (a *App) commitApplicationUpdate(id string) {
 			}
 		case "store":
 			var result platform.StoreUpdateState
-			result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "install", Interactive: !automatic, Restart: true, ConfigDir: a.options.ConfigDir})
+			result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "install", Interactive: !automatic, Restart: true, ConfigDir: a.options.ConfigDir,
+				RestartWaitUntil: func(until time.Time) {
+					u.mu.Lock()
+					defer u.mu.Unlock()
+					u.state.RestartWaitUntil = ""
+					if !until.IsZero() {
+						u.state.RestartWaitUntil = until.UTC().Format(time.RFC3339Nano)
+					}
+				},
+			})
 			if err == nil && result.Status != "installed" {
 				err = messages.Errorf("Microsoft Store の設定や接続状況により，更新を待っています．")
 			}

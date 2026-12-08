@@ -97,11 +97,9 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.26
+Version 0.1.27
 
-• Choose from 20 templates with previews, including NeurIPS, ICML, ACL, JMLR and Physical Review Letters. Import conference or publisher templates from ZIP archives, tar.gz files or extracted folders.
-• Search project files by name or path when building a template. Changing the filter keeps your selected files.
-• Interrupted Markdown component downloads can recover without reloading the editor.
+• Fixed project deletion in OneDrive folders and made existing template projects easier to reopen. Update progress appears in the editor. Missing TeX files now lead straight to the corresponding package installer.
 ```
 
 ## 日本語の掲載内容
@@ -161,11 +159,9 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.26
+バージョン 0.1.27
 
-・NeurIPS、ICML、ACL、JMLR、Physical Review Letters など、20 種のテンプレートを見本付きで選べます。会議や出版社の配布 ZIP、tar.gz、展開済みフォルダーも登録できます。
-・テンプレートに含めるファイルを名前やパスで検索できます。検索条件を変えても選んだファイルは残ります。
-・Markdown などの編集機能の読み込みが中断された場合は、同じタブで再試行します。
+・OneDrive にあるプロジェクトの削除を修正しました。同名のテンプレート作成先をそのまま開けます。アプリの更新中は上部に進捗を表示し、組版エラーから不足する TeX パッケージを選んで追加できます。
 ```
 
 ## Images and captions

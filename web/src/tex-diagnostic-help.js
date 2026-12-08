@@ -7,9 +7,9 @@ export function texDiagnosticHelp(message, language = 'en') {
   if ((m = /(?:LaTeX Error:\s*File|I can't find file)\s+['"\x60]([^'"\x60]+)['"]/i.exec(message)) ||
       (m = /(?:Package .*? Error: File)\s+['"\x60]([^'"\x60]+)['"]\s+not found/i.exec(message))) {
     const name = m[1];
-    if (/\.(sty|cls)$/i.test(name)) return answer(name + ' を読み込めません',
-      'ファイル名の綴りを確認してください。配布パッケージなら「TeX の導入と管理」で該当パッケージを追加し、独自のファイルなら原稿から読み込めるフォルダーに置いてください。',
-      'Missing LaTeX package or class file: ' + name, 'Check the name. Install the corresponding package in TeX setup, or place a custom file where the manuscript can load it.');
+    if (/^[A-Z0-9][A-Z0-9._+-]{0,127}\.(sty|cls)$/i.test(name)) return answer(name + ' を読み込めません',
+      '下のボタンから ' + name + ' を含む TeX パッケージを追加できます。自作の書式なら、そのファイルを原稿のフォルダーに置いてください。',
+      'Missing LaTeX package or class file: ' + name, 'Use the button below to install the TeX package that provides ' + name + '. For a custom style, place the supplied file in the manuscript folder.');
     return answer('ファイル「' + name + '」が見つかりません',
       '指定したファイルがあるか、フォルダー名・拡張子・大文字小文字が一致するかを確認してください。相対パスの基準は元のログの「作業フォルダー」で確認できます。',
       'File not found: ' + name, 'Check the folder, extension and capitalization. For a relative path, see the working folder in the raw log.');

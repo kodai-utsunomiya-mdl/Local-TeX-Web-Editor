@@ -236,3 +236,5 @@ A browser can pass its `clientId` to `GET /api/instance` to count other connecte
 - `POST /api/templates/create-project` は `id`，`parent`，`name` を受け取り，作成したフォルダーとメイン原稿を返す．投稿先の書式は初回使用時にサーバー側で公式配布元から取得し，内容を確認してキャッシュする．
 - `POST /api/templates/from-zip?filename=…` は ZIP または tar.gz のバイト列を受け取り，対象ファイルとメイン原稿の候補を返す．展開済みの配布物には `folder` を指定する．同じ配布物とともに `register=1`，`name`，`main` を指定すると登録する．
 - `PUT /api/templates/preview?id=…` にユーザーのテンプレートの見本画像 (JPEG，256 KiB 以内) を送る．`GET` で登録済みの見本を取得する．
+
+`GET /api/tex/packages/lookup?file=algorithmic.sty` は選択中の TeX Live でファイルを提供するパッケージの候補，追加先とその revision を返す．`local=1` ではインストール済みと手元にあるリポジトリのデータベースのみを読む．

@@ -1,4 +1,5 @@
 export const applicationUpdatesEnglish = {
+  'アプリを再起動できるまで残り {seconds} 秒':'App restart available in {seconds} s',
   'アプリの更新': 'App updates',
   'アプリを自動で更新する (推奨)': 'Update the app automatically (recommended)',
   '新しい版をバックグラウンドで取得し，原稿の保存と実行中の処理が済んで，操作が落ち着いたときに更新します．更新後は同じ編集画面へ戻ります．': 'Download new versions in the background. Updates are applied after documents are saved, running tasks finish, and editing pauses. Return to the same editor after the update.',

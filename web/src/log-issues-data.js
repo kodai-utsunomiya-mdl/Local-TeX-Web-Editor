@@ -141,6 +141,7 @@ export function buildFailureHint(log, language = 'en') {
   if (/needs format\s+['\x60](?:pLaTeX2e|upLaTeX2e)/i.test(source))
     return ja ? 'この原稿には日本語用の TeX エンジンが必要です。設定で「upLaTeX + dvipdfmx」を選び、再度コンパイルしてください。' : 'This document needs a Japanese TeX engine. Select upLaTeX + dvipdfmx in Settings and compile again.';
   const missing = /(?:LaTeX Error: File|I can't find file)\s+['"\x60]([^'"\x60\r\n]+)['"]/i.exec(source);
+  if (missing && /^[A-Z0-9][A-Z0-9._+-]{0,127}\.(sty|cls)$/i.test(missing[1])) return ja ? '「'+missing[1]+'」が見つからず、組版が止まりました。' : 'Compilation stopped because '+missing[1]+' could not be found.';
   if (missing) return ja ? '必要なファイル「' + missing[1] + '」が見つかりません。ファイルの場所と TeX パッケージのインストール状況を確認してください。' : 'TeX could not find ' + missing[1] + '. Check its path or install the corresponding TeX package.';
   if (/Undefined control sequence/.test(source)) {
     const lines = source.split(/\r?\n/);
@@ -233,7 +234,7 @@ export function diagnosticActions(issue, files, root, workingDirectory = root) {
   const base = missing[1].replaceAll('\\', '/').split('/').at(-1);
   if (!base) return [];
   const result = [];
-  if (/\.(sty|cls)$/i.test(base)) result.push({kind:'package', query:base.replace(/\.[^.]+$/, '')});
+  if (missing[1] === base && /^[a-z0-9][a-z0-9._+-]{0,127}\.(sty|cls)$/i.test(base)) result.push({kind:'package', file:base});
   const normalize = value => value.replaceAll('\\','/').replace(/\/+$/,'');
   const windows = /^[A-Za-z]:[\\/]|^[\\/]{2}/.test(root);
   const match = value => windows ? value.toLowerCase() : value;

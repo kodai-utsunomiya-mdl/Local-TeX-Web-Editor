@@ -8,7 +8,11 @@ export function choiceFilter(select){
   const input=select.ownerDocument.createElement('input');
   input.type='search';input.className='choice-filter';input.hidden=true;
   input.setAttribute('aria-controls',select.id); input.dataset.i18nAriaLabel='候補を検索';input.dataset.i18nPlaceholder='候補を検索';
-  input.setAttribute('aria-label',t('候補を検索'));input.placeholder=t('候補を検索');select.before(input);
+  input.setAttribute('aria-label',t('候補を検索'));input.placeholder=t('候補を検索');
+  const fields = select.ownerDocument.createElement('div');
+  fields.className = 'searchable-select';
+  select.before(fields);
+  fields.append(input,select);
   let options=[];
   function filter(){
     const current=select.value, chosen=options.find(o=>o.value===current);

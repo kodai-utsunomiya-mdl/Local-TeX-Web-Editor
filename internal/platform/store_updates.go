@@ -10,10 +10,11 @@ import (
 // StoreUpdateOptions selects a Store operation. Install may cause Windows to
 // close this process, so callers must finish saving work before requesting it.
 type StoreUpdateOptions struct {
-	Action      string
-	Interactive bool
-	Restart     bool
-	ConfigDir   string
+	RestartWaitUntil func(time.Time)
+	Action           string
+	Interactive      bool
+	Restart          bool
+	ConfigDir        string
 }
 
 type StoreUpdateState struct {

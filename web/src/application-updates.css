@@ -9,3 +9,6 @@
 .application-update-banner-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
 .application-update-banner a { color: var(--accent); text-underline-offset: 3px; }
 .application-update-open { color: var(--accent); font-size: 10px; padding: 0; border: 0; background: transparent; }
+.application-update-meter { display:flex; flex:1 1 180px; max-width:28rem; align-items:center; gap:10px; }
+.application-update-meter progress { flex:1 1 80px; min-width:44px; height:7px; accent-color:var(--accent); }
+.application-update-meter span { font-variant-numeric:tabular-nums; }

@@ -11,7 +11,7 @@ const labels = {
 };
 const label = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
 
-export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
+export function createLogIssues({ container, onOpen, onLogLine, onAction, lookupLocalPackage }) {
   const filters = document.createElement('div'); filters.className = 'log-issue-filters'; filters.setAttribute('role', 'group');
   const status = document.createElement('p'); status.className = 'log-issue-status';
   const list = document.createElement('div'); list.className = 'log-issue-list'; list.dataset.testid = 'log-issue-list';
@@ -19,6 +19,7 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
   container.replaceChildren(guidance, filters, status, list); container.classList.add('log-issues');
   let selected = 'all', issues = [], running = false, failedLog = '', previousKey = '';
   let projectFiles = [], root = '', cwd = '';
+  const fileProviders = new Map();
   const matching = kind => kind === 'all' ? issues : issues.filter(item => kind === 'error' ? item.severity === 'error' : item.category === kind);
   function render() {
     container.hidden = false;
@@ -71,9 +72,22 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'button button-small';
         const ja = getLanguage() === 'ja';
         button.textContent = action.kind === 'compiler' ? (ja ? 'コンパイラー設定を開く' : 'Open compiler settings')
-          : action.kind === 'package' ? (ja ? 'パッケージ管理で確認' : 'Check package manager')
+          : action.kind === 'package' ? (ja ? action.file + ' のパッケージを追加…' : 'Install package for ' + action.file + '…')
           : (ja ? '同名ファイルのパスをコピー: ' : 'Copy path to matching file: ') + action.path;
-        button.addEventListener('click', () => onAction(action)); group.append(button);
+        let provider;
+        button.addEventListener('click', () => onAction(provider ? {...action, provider} : action)); group.append(button);
+        if (action.kind === 'package' && !running && lookupLocalPackage) {
+          if (!fileProviders.has(action.file)) fileProviders.set(action.file,lookupLocalPackage(action.file).catch(() => null));
+          fileProviders.get(action.file).then(result => {
+            if (!button.isConnected || result?.candidates?.length !== 1 || !result.environment?.canInstallPackages) return;
+            const {name,installed} = result.candidates[0];
+            provider = {name,installed,directory:result.directory,revision:result.revision};
+            button.textContent = ja ? name + (installed ? ' を再インストール' : ' を追加') : (installed ? 'Reinstall ' : 'Install ') + name;
+            const target = document.createElement('span');
+            target.className = 'field-help'; target.textContent = (ja ? '追加先: ' : 'Install in: ') + result.directory;
+            button.after(target);
+          });
+        }
       }
       list.append(group);
     }
@@ -81,8 +95,9 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction }) {
   const unsubscribe = onLanguageChange(render);
   return {
     update(log, files, projectRoot, options = {}) {
-      const key = `${options.running}:${options.failed}:${options.main}:${projectRoot}:${log}`;
+      const key = `${options.buildId}:${options.texBin}:${options.running}:${options.failed}:${options.main}:${projectRoot}:${log}`;
       if (key === previousKey) return;
+      fileProviders.clear();
       previousKey = key; projectFiles = files; root = projectRoot || ''; cwd = compilerWorkingFolder(log, root); running = !!options.running; failedLog = options.failed ? log : '';
       issues = extractLogIssues(log, files, projectRoot, options);
       issues.sort((a, b) => Number(b.severity === "error") - Number(a.severity === "error")); render();

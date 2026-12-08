@@ -1,6 +1,11 @@
 package messages
 
 func init() {
+	english["TeX の配布元からファイルを検索できませんでした: %s"] = "Could not search the TeX package repository: %s"
+	english["TeX のスタイルまたはクラスのファイル名を確認してください。"] = "Check the TeX class or style filename."
+	english["同じ名前の項目があります。別の名前を入力してください。"] = "This name is already in use. Enter another name."
+	english["このフォルダーは既にあります。既存の原稿を開くか、新しく作成するには別の名前を入力してください。"] = "This folder already exists. Open its existing files, or enter another name to create a project."
+	english["原稿を作成しましたが、最近のプロジェクトを保存できませんでした: %v"] = "Your files were created, but the recent project list could not be saved: %v"
 	english["テンプレート内に選んだファイルがありません．"] = "The selected file is not in this template."
 	english["ZIP を読み取れません。"] = "Could not read the ZIP archive."
 	english["テンプレートに登録できるファイルは 200 個、合計 32 MiB、1 ファイル 8 MiB までです。"] = "A template supports 200 files, up to 32 MiB in total and 8 MiB per file."

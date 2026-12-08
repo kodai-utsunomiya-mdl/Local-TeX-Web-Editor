@@ -2872,7 +2872,7 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
 const applicationUpdatePreparation = new UpdatePreparation({
   clientId: browserClientId, api, prepare: prepareApplicationUpdate,
   release: () => { if (applicationUpdateLocked) releaseApplicationUpdate(); },
-  onApplying: () => { void applicationUpdates?.refresh(); },
+  onApplying: () => { applicationUpdates?.applying(); },
   onError: () => { void applicationUpdates?.refresh(); },
 });
 const browserSession = new BrowserSession({ token, clientId: browserClientId, onMessage: message => applicationUpdatePreparation.handle(message), onConnectionChange: connected => {
@@ -3610,6 +3610,7 @@ function loadLogIssues() {
 function initializeLogIssues(createLogIssues) {
   return createLogIssues({
     container: $('log-locations'), onLogLine: revealRawLogLine,
+    lookupLocalPackage: file => api('/api/tex/packages/lookup?local=1&file='+encodeURIComponent(file),{projectRoot:null,timeout:15000}),
     onOpen: (path, line) => runTask(async () => {
       setLogExpanded(false);
       if ($('app-shell').classList.contains('preview-mode')) switchView(false);
@@ -3618,7 +3619,7 @@ function initializeLogIssues(createLogIssues) {
     }),
     onAction: action => runTask(async () => {
       if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
-      else if (action.kind === 'package') await openTeXManagement({query:action.query});
+      else if (action.kind === 'package') await texSetup.open({reason:'compile',operation:'packages',missingFile:action.file,confirmedProvider:action.provider});
       else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
     }),
   });
@@ -3628,7 +3629,7 @@ function renderLogLocations() {
     if (!$('log-panel').hidden) runTask(async () => { await loadLogIssues(); renderLogLocations(); });
     return;
   }
-  logIssues?.update(state.fullLog, state.meta?.project?.files || [], state.meta?.project?.root, { running: isRunning(), failed: state.build?.status === 'failed', main: state.build?.main || state.meta?.project?.main });
+  logIssues?.update(state.fullLog, state.meta?.project?.files || [], state.meta?.project?.root, { buildId:state.build?.id, texBin:state.meta?.texBin, running: isRunning(), failed: state.build?.status === 'failed', main: state.build?.main || state.meta?.project?.main });
 }
 
 async function goToSource(path, lineNumber, column = 1, { align = 'start', from = null, to = null } = {}) {

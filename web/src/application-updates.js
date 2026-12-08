@@ -130,6 +130,9 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
   const status = byId('application-updates-status');
   const checked = byId('application-updates-checked');
   const progress = byId('application-updates-progress');
+  const meter = byId('application-update-meter');
+  const bannerProgress = byId('application-update-progress');
+  const progressLabel = byId('application-update-progress-label');
   const error = byId('application-updates-error');
   const check = byId('application-updates-check');
   const install = byId('application-updates-install');
@@ -139,6 +142,29 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
   const postpone = byId('application-update-defer');
   const indicator = byId('application-update-open');
   let state = null, busy = false, reading = false, started = false, timer = null, localError = '', pendingAutomatic = null, revision = 0;
+  let countdown = null;
+
+  function renderProgress() {
+    clearTimeout(countdown);
+    const phase = state?.phase;
+    const active = ['downloading','preparing','applying'].includes(phase);
+    meter.hidden = progress.hidden = !active;
+    const remaining = phase === 'applying' ? Date.parse(state.restartWaitUntil) - Date.now() : 0;
+    let fraction = null, label = '';
+    if (remaining > 0) {
+      fraction = 1 - Math.min(1,remaining/60000);
+      label = t('アプリを再起動できるまで残り {seconds} 秒',{seconds:Math.ceil(remaining/1000)});
+      if (started) countdown = setTimeout(renderProgress, 1000);
+    } else if (phase === 'downloading' && Number.isFinite(state.progress) && state.progress > 0) {
+      fraction = Math.min(1,state.progress);
+      label = Math.round(100*fraction) + '%';
+    }
+    progressLabel.textContent = label;
+    for (const bar of [progress,bannerProgress]) {
+      if (fraction === null) bar.removeAttribute('value'); else bar.value = fraction;
+      if (label) bar.setAttribute('aria-valuetext',label); else bar.removeAttribute('aria-valuetext');
+    }
+  }
 
   function render() {
     const supported = state?.supported === true;
@@ -157,14 +183,12 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
     checked.hidden = !state?.lastCheckedAt;
     const date = new Date(state?.lastCheckedAt || '');
     checked.textContent = Number.isNaN(date.valueOf()) ? '' : t('最終確認: {time}', { time: date.toLocaleString(getLanguage() === 'ja' ? 'ja-JP' : 'en-US') });
-    progress.hidden = state?.phase !== 'downloading';
-    if (Number.isFinite(state?.progress) && state.progress > 0) progress.value = Math.max(0, Math.min(1, state.progress));
-    else progress.removeAttribute('value');
+    renderProgress();
     error.textContent = localError || state?.error || '';
     error.hidden = !error.textContent;
     for (const id of ['application-updates-notes', 'application-update-notes']) byId(id).href = updateReleaseNotesURL(state?.releaseNotesURL);
     byId('application-updates-store-note').hidden = state?.channel !== 'store';
-    banner.hidden = !available || deferred;
+    banner.hidden = !available || (deferred && !preparing);
     bannerText.textContent = applicationUpdateMessage(state);
     bannerInstall.hidden = !state?.canInstall;
     bannerInstall.disabled = busy || preparing;
@@ -198,10 +222,10 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
 
   async function perform(action) {
     if (busy) return;
-    busy = true; ++revision; localError = ''; render();
+    busy = true; const actionRevision = ++revision; localError = ''; render();
     try {
       const result = await action();
-      if (result && typeof result === 'object' && typeof result.phase === 'string') state = result;
+      if (revision === actionRevision && result && typeof result === 'object' && typeof result.phase === 'string') state = result;
     } catch (cause) { localError = cause.message || String(cause); }
     finally { busy = false; render(); void refresh(); }
   }
@@ -223,9 +247,14 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
   render();
   return {
     refresh,
+    applying() {
+      ++revision;
+      state = {...state,supported:true,phase:'applying',canInstall:false,message:''};
+      render(); void refresh();
+    },
     start() { if (started) return; started = true; void refresh(); },
-    stop() { started = false; clearTimeout(timer); },
-    destroy() { started = false; clearTimeout(timer); removeLanguage(); },
+    stop() { started = false; clearTimeout(timer); clearTimeout(countdown); },
+    destroy() { started = false; clearTimeout(timer); clearTimeout(countdown); removeLanguage(); },
     get snapshot() { return state; },
   };
 }

@@ -24,5 +24,6 @@
 .log-excerpt { padding: 3px 6px; border-left: 2px solid var(--border); }
 .log-original { color: var(--muted); font-size: 11px; }
 
-.log-action-group .log-issue { width: 100%; }
-.log-action-group > .button { margin: 4px 6px 0 0; }
+.log-action-group { display:flex; flex-wrap:wrap; align-items:center; gap:14px 12px; }
+.log-action-group .log-issue { width:100%; }
+.log-action-group > .field-help { margin:0; min-width:0; }

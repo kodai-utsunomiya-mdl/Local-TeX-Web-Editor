@@ -295,7 +295,11 @@ func removeInspectedEntry(root string, entry projectEntry) error {
 	if entry.Revision == "" || current.Revision != entry.Revision || entry.info == nil || !os.SameFile(entry.info, current.info) {
 		return entryChangedError()
 	}
-	entries := append([]projectEntryItem{{Path: entry.Path, Directory: entry.Directory, ContentRevision: current.ContentRevision, info: current.info}}, current.Entries...)
+	return removeVerifiedEntry(root, current)
+}
+
+func removeVerifiedEntry(root string, current projectEntry) error {
+	entries := append([]projectEntryItem{{Path: current.Path, Directory: current.Directory, ContentRevision: current.ContentRevision, info: current.info}}, current.Entries...)
 	for index := len(entries) - 1; index >= 0; index-- {
 		item := entries[index]
 		path, info, err := entryTreePath(root, item.Path)
@@ -329,11 +333,18 @@ func removeInspectedEntry(root string, entry projectEntry) error {
 				return entryChangedError()
 			}
 		}
-		if err := os.Remove(path); err != nil {
+		if err := removeEntryPath(path, info); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+func removeEntryPath(path string, info os.FileInfo) error {
+	if info.IsDir() {
+		return platform.RemoveEmptyDirectory(path, info)
+	}
+	return os.Remove(path)
 }
 
 func changedEntryPath(path, from, to string, directory bool) string {

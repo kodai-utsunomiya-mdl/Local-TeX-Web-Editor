@@ -26,6 +26,22 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   const name = labelledInput('template-project-name', '新しいプロジェクトのフォルダー名', 'input', { value: 'new-project', maxlength: '120' });
   const create = translated('button', '作成して開く', { type: 'button', class: 'button button-primary', id: 'template-create-project' });
   const cancel = translated('button', '閉じる', { type: 'button', class: 'button' });
+  let existingPath = '';
+  const existing = element('div', {class:'template-existing', hidden:''});
+  const existingName = element('code', {dir:'auto'});
+  const openExisting = translated('button','このフォルダーを開く',{type:'button',class:'button',id:'template-open-existing'});
+  existing.append(existingName,openExisting);
+  function offerExisting(path) {
+    existingPath = path;
+    existingName.textContent = path;
+    existing.hidden = !path;
+  }
+  for (const input of [name.input,parent.input]) input.addEventListener('input',() => {
+    if (existingPath) { offerExisting(''); ui.clearError(); }
+  });
+  openExisting.onclick = () => ui.run(async () => {
+    if (existingPath && await openProject(existingPath) !== false) ui.dialog.close();
+  });
   ui.footer.append(cancel, create);
   cancel.onclick = () => ui.close();
   const userDetails = element('details', { class: 'template-section', id: 'template-manage' });
@@ -133,6 +149,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
   details.append(description, larger);
   const catalog = element('section', {id:'template-catalog'});
   catalog.append(filters,list,details,parent.group,name.group,userDetails);
+  ui.dialog.insertBefore(existing,ui.footer);
   const tabs = element('div', {class:'template-tabs', role:'tablist', 'aria-labelledby':'template-dialog-title'});
   const panels = [catalog,captureDetails,importSection];
   const labels = ['テンプレートを使う','現在のプロジェクトから追加','配布ファイルから追加'];
@@ -166,6 +183,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
       if (active && focusTab) buttons[index].focus();
     });
     create.hidden = panel !== catalog;
+    existing.hidden = panel !== catalog || !existingPath;
     ui.clearError();
     ui.body.scrollTop = 0;
     if (panel === captureDetails) renderChoices();
@@ -319,7 +337,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     ui.clearError();
     try {
       const result = await api('/api/project/pick', { method: 'POST', body: {}, timeout: 0, signal: picker.signal });
-      if (result?.path) parent.input.value = result.path;
+      if (result?.path) { parent.input.value = result.path; offerExisting(''); }
     } catch (error) { if (error.name !== 'AbortError') ui.showError(error); }
     finally { picker = null; browse.textContent = t('フォルダーを選ぶ'); }
   };
@@ -328,11 +346,15 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     if (picker) throw new Error(t('フォルダーの選択を終えてから作成してください．'));
     if (!entry()) return false;
     if (!parent.input.value.trim() || !name.input.value.trim()) throw new Error(t('保存先と新しいフォルダー名を入力してください．'));
-    const result = await api('/api/templates/create-project', { method: 'POST', body: { id: selected, parent: parent.input.value.trim(), name: name.input.value.trim() }, timeout: 90000 });
-    ui.dialog.close();
-    try { await openProject(result.path); }
-    catch (error) { onError(error); }
-    return true;
+    let result;
+    try {
+      result = await api('/api/templates/create-project', {method:'POST', projectRoot:null, body:{id:selected,parent:parent.input.value.trim(),name:name.input.value.trim()}, timeout:90000});
+    } catch (error) {
+      if (error.data?.existingPath) offerExisting(error.data.existingPath);
+      throw error;
+    }
+    offerExisting(result.path);
+    if (await openProject(result.path) !== false) ui.dialog.close();
   });
   capture.onclick = () => ui.run(async () => {
     const paths = selectedPaths();
@@ -356,6 +378,7 @@ export function createTemplateManager({ api, getProject, saveAll, openProject, g
     });
   };
   async function open() {
+    offerExisting('');
     category.input.value='all';gallerySearch.input.value=''; renderFiles(); userDetails.open = false; showPanel(catalog); ui.open();
     const root = getProject()?.root || '';
     parent.input.value = root ? root.replace(/[\\/][^\\/]+[\\/]?$/, '') : '';

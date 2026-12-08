@@ -1,4 +1,10 @@
 export const texSetupEnglish = {
+  '不足している TeX パッケージを追加':'Install a missing TeX package',
+  '次のパッケージに {file} が含まれています。':'The following package provides {file}.',
+  '原稿が必要とするファイル: {file}':'File required by the manuscript: {file}',
+  '「{name}」をインストール':'Install {name}',
+  '「{name}」を再インストール':'Reinstall {name}',
+  'このファイルを提供する TeX Live パッケージが見つかりません。独自の書式の場合は、配布元のファイルを原稿のフォルダーに追加してください。':'No TeX Live package was found for this file. For a custom class or style, place the file supplied by its publisher in the manuscript folder.',
   'TeX をセットアップ': 'Set up TeX',
   'TeX をセットアップ…': 'Set up TeX…',
   'TeX の導入と管理': 'TeX installation and management',

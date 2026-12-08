@@ -291,7 +291,9 @@ export async function checkExistingTeX({ api, request, temporary, output, instal
     assert.equal(packages.environment.canInstallPackages, true);
     assert.equal(packages.environment.canRemovePackages, true);
     assert.equal(packages.environment.requiresElevation, false);
-    const started = await teXManagementAPI(request, '/api/tex/setup', { operation: 'packages', consent: true, packages: ['siunitx'], directory: packages.directory, revision: packages.revision });
+    const missing = await teXManagementAPI(request, '/api/tex/packages/lookup?file=siunitx.sty');
+    assert.deepEqual(missing.candidates,[{name:'siunitx',installed:false}]);
+    const started = await teXManagementAPI(request, '/api/tex/setup', { operation: 'packages', consent: true, packages: missing.candidates.map(p=>p.name), directory: missing.directory, revision: missing.revision });
     const added = await waitForSetup(api, started.id, output, 5 * 60_000);
     assert.equal(added.status, 'succeeded', setupFailure(added));
     assert.equal(added.managed, false);

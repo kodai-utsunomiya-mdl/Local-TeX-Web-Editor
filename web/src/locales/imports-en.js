@@ -1,4 +1,5 @@
 export const importsEnglish = {
+  'このフォルダーを開く':'Open this folder',
   'ソースの見本':'Source preview',
   '会議・ジャーナル':'Conferences and journals','一般の文書':'General documents',
   'テンプレートを使う':'Use a template','現在のプロジェクトから追加':'Add from current project','配布ファイルから追加':'Import publisher files',

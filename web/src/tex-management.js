@@ -65,7 +65,7 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
   deleteActions.append(deleteEnvironment);
   danger.append(translated('summary', 'TeX の環境全体を削除'),
     translated('p', '選択中の TeX の環境全体を削除します．実際の保存先と内容を，次の画面で確認します．', { class: 'field-help' }), uninstallError, deleteActions);
-  ui.body.append(environmentDetails, inventorySection, adding, danger);
+  ui.body.append(environmentDetails, adding, inventorySection, danger);
   const refresh = translated('button', 'パッケージ一覧を更新', { id: 'tex-package-refresh', type: 'button', class: 'button' });
   const close = translated('button', '閉じる', { type: 'button', class: 'button' });
   ui.footer.append(refresh, close);
@@ -309,15 +309,16 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
     finally { mutating = false; update(); if (action.dialog.open) (action === removal ? removeCancel : deleteCancel).focus(); }
   }
 
-  async function open({ openManager = false, packages = null, reinstall = false, query = '' } = {}) {
+  async function open({ openManager = false, packages = null, reinstall: reinstallPackages = false, query = '' } = {}) {
     if (destroyed || isBlocked()) return;
     returnFocus = document.activeElement; const opened = ++generation;
     selected.clear(); limit = 100; search.input.value = query; inventory = null;
+    names.input.value = ''; reinstall.checked = false;
     ui.open(); renderList(); close.focus();
     await refreshList();
     if (opened !== generation || !ui.dialog.open || busy()) return;
     const additions = packages && parseTeXPackageNames(Array.isArray(packages) ? packages.join(' ') : packages);
-    if (additions && environment().canInstallPackages) { ui.close(); onAdd({ packages: additions, reinstall }); return; }
+    if (additions && environment().canInstallPackages) { ui.close(); onAdd({ packages: additions, reinstall: reinstallPackages }); return; }
     if ((openManager || additions) && !manager.hidden && !manager.disabled) await launchManager();
   }
 

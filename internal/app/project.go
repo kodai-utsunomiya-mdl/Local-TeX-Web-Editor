@@ -129,6 +129,16 @@ func cloneConfig(config configuration) configuration {
 	return copy
 }
 
+func (config *configuration) rememberProject(root string) {
+	recent := []string{root}
+	for _, previous := range config.RecentProjects {
+		if !samePath(root, previous) && len(recent) < 12 {
+			recent = append(recent, previous)
+		}
+	}
+	config.RecentProjects = recent
+}
+
 func (a *App) openProjectLocked(rawPath string) error {
 	rawPath = strings.TrimSpace(rawPath)
 	if !filepath.IsAbs(rawPath) {
@@ -178,12 +188,7 @@ func (a *App) openProjectLocked(rawPath string) error {
 	}
 	config := cloneConfig(a.config)
 	config.Projects[root] = settings
-	config.RecentProjects = []string{root}
-	for _, previous := range a.config.RecentProjects {
-		if !samePath(root, previous) && len(config.RecentProjects) < 12 {
-			config.RecentProjects = append(config.RecentProjects, previous)
-		}
-	}
+	config.rememberProject(root)
 	if err := a.saveConfig(config); err != nil {
 		return messages.Errorf("プロジェクトの設定を保存できません: %w", err)
 	}

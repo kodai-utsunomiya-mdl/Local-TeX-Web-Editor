@@ -65,8 +65,17 @@ func ManageStoreUpdates(ctx context.Context, options StoreUpdateOptions) (StoreU
 		if err != nil {
 			return StoreUpdateState{}, err
 		}
-		if err := waitStoreRestartAge(ctx, startedAt); err != nil {
-			return StoreUpdateState{}, err
+		if until := startedAt.Add(time.Minute); time.Now().Before(until) {
+			if options.RestartWaitUntil != nil {
+				options.RestartWaitUntil(until)
+			}
+			err := waitStoreRestartAge(ctx, startedAt)
+			if options.RestartWaitUntil != nil {
+				options.RestartWaitUntil(time.Time{})
+			}
+			if err != nil {
+				return StoreUpdateState{}, err
+			}
 		}
 	}
 	runtime.LockOSThread()

@@ -29,6 +29,7 @@ test.beforeAll(async () => {
       onSetup: () => setup.open({ reason: 'settings' }), onOpenManager: () => managerOpened++ });
     const api = async (endpoint, options = {}) => {
       requests.push({ endpoint, method: options.method || 'GET', body: options.body, projectRoot: options.projectRoot });
+      if (endpoint === '/api/tex/packages/lookup?file=algorithmic.sty') return {directory:'/managed/TeX',revision:'db1',environment:{managed:true,canInstallPackages:true,directory:'/managed/TeX'},candidates:[{name:'algorithms',installed:false}]};
       if (endpoint.endsWith('/pick')) return new Promise(resolve => window.resolvePicker = resolve);
       if (endpoint.endsWith('/stop')) { setSnapshot({ status: 'cancelling' }); return { ...server }; }
       if (options.method === 'POST') {
@@ -79,6 +80,27 @@ test.beforeEach(async ({ page }) => {
 });
 
 const starts = page => page.evaluate(() => requests.filter(value => value.endpoint === '/api/tex/setup' && value.method === 'POST'));
+
+test('不足ファイルを提供するパッケージを名前の入力なしで追加し，文字選択では閉じない', async ({page}) => {
+  await page.evaluate(() => setup.open({reason:'compile',operation:'packages',missingFile:'algorithmic.sty'}));
+  const button = page.locator('#tex-setup-start');
+  await expect(button).toHaveText('「algorithms」をインストール');
+  const box = await page.locator('#tex-setup-contents').boundingBox();
+  await page.mouse.move(box.x+3,box.y+6); await page.mouse.down();
+  await page.mouse.move(1,1,{steps:6}); await page.mouse.up();
+  await expect(page.locator('#tex-setup-dialog')).toBeVisible();
+  await button.click();
+  expect((await starts(page))[0].body).toMatchObject({packages:['algorithms'],operation:'packages',directory:'/managed/TeX',revision:'db1'});
+});
+
+test('エラー欄で選んだ追加先とパッケージを再確認してインストールを開始する',async({page})=>{
+  const provider={name:'algorithms',directory:'/managed/TeX',revision:'db1',installed:false};
+  await page.evaluate(p=>setup.open({operation:'packages',missingFile:'algorithmic.sty',confirmedProvider:p}),{...provider,revision:'old'});
+  expect(await starts(page)).toHaveLength(0);
+  await page.locator('#tex-setup-close').click();
+  await page.evaluate(p=>setup.open({operation:'packages',missingFile:'algorithmic.sty',confirmedProvider:p}),provider);
+  await expect.poll(async()=>(await starts(page)).length).toBe(1);
+});
 
 test('TeX がないホームから内容と保存先を確認し，開始前はダウンロードしない', async ({ page }, testInfo) => {
   await expect(page.locator('#home-tex-setup')).toHaveText('TeX をセットアップ…');

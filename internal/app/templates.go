@@ -557,7 +557,7 @@ func captureTemplate(project Project, selected []string) (templateContents, erro
 	return result, nil
 }
 
-func createTemplateProject(parent, name string, item templateContents) (string, error) {
+func templateDestination(parent, name string) (string, error) {
 	if !filepath.IsAbs(parent) {
 		return "", fail(http.StatusBadRequest, "保存先のフォルダーを選んでください．")
 	}
@@ -573,11 +573,12 @@ func createTemplateProject(parent, name string, item templateContents) (string, 
 	if err != nil || strings.Contains(clean, "/") {
 		return "", fail(http.StatusBadRequest, "新しいプロジェクトのフォルダー名を入力してください．")
 	}
-	root := filepath.Join(parent, clean)
-	if err := os.Mkdir(root, 0755); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return "", fail(http.StatusConflict, "同じ名前のフォルダーがあります．新しい名前を選んでください．")
-		}
+	return filepath.Join(parent, clean), nil
+}
+
+func createTemplateProject(destination string, item templateContents) (string, error) {
+	root, err := os.MkdirTemp(filepath.Dir(destination), ".local-tex-create-")
+	if err != nil {
 		return "", err
 	}
 	created := []string{}
@@ -591,7 +592,9 @@ func createTemplateProject(parent, name string, item templateContents) (string, 
 			_ = os.Remove(path)
 		}
 		for index := len(directories) - 1; index >= 0; index-- {
-			_ = os.Remove(directories[index])
+			if info, err := os.Lstat(directories[index]); err == nil {
+				_ = platform.RemoveEmptyDirectory(directories[index], info)
+			}
 		}
 	}()
 	paths := make([]string, 0, len(item.Files))
@@ -631,8 +634,36 @@ func createTemplateProject(parent, name string, item templateContents) (string, 
 			return "", closeErr
 		}
 	}
+	if err := platform.MoveWithoutReplace(root, destination); err != nil {
+		return "", err
+	}
 	success = true
-	return root, nil
+	return destination, nil
+}
+
+func templateDestinationTaken(w http.ResponseWriter, path, language string) bool {
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	if err != nil {
+		writeError(w, err)
+		return true
+	}
+	result := map[string]string{"error": messages.Text(language, "同じ名前の項目があります。別の名前を入力してください。")}
+	if info.IsDir() {
+		linked, err := platform.IsReparsePoint(path)
+		if err != nil {
+			writeError(w, err)
+			return true
+		}
+		if !linked {
+			result["existingPath"] = path
+			result["error"] = messages.Text(language, "このフォルダーは既にあります。既存の原稿を開くか、新しく作成するには別の名前を入力してください。")
+		}
+	}
+	writeJSON(w, http.StatusConflict, result)
+	return true
 }
 
 func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
@@ -648,20 +679,37 @@ func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	language := messages.LanguageFromContext(r.Context())
+	destination, err := templateDestination(input.Parent, input.Name)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if templateDestinationTaken(w, destination, language) {
+		return
+	}
 	item, err := a.loadProjectTemplate(r.Context(), input.ID)
 	var root string
 	if err == nil {
-		root, err = createTemplateProject(input.Parent, input.Name, item)
+		root, err = createTemplateProject(destination, item)
+		if err != nil && templateDestinationTaken(w, destination, language) {
+			return
+		}
 	}
 	if err == nil {
 		a.mu.Lock()
 		config := cloneConfig(a.config)
 		config.Projects[root] = projectSettings{Main: item.Main, Mode: item.Mode, DocumentDefaultApplied: true}
+		config.rememberProject(root)
 		err = a.saveConfig(config)
 		if err == nil {
 			a.config = config
 		}
 		a.mu.Unlock()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"existingPath": root, "error": messages.Text(language, "原稿を作成しましたが、最近のプロジェクトを保存できませんでした: %v", err)})
+			return
+		}
 	}
 	if err != nil {
 		writeError(w, err)

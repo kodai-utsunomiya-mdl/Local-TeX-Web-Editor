@@ -35,10 +35,17 @@ export function createImportDialog(id, title) {
   const closeDialog = () => { if (!busy) dialog.close(); };
   close.addEventListener('click', closeDialog);
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
+  function outside(event) {
+    if (event.target !== dialog) return false;
     const rect = dialog.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDialog();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  }
+  let backdropPress = false;
+  dialog.addEventListener('pointerdown', event => { backdropPress = event.button === 0 && outside(event); });
+  dialog.addEventListener('pointercancel', () => { backdropPress = false; });
+  dialog.addEventListener('click', event => {
+    if (backdropPress && outside(event)) closeDialog();
+    backdropPress = false;
   });
   return {
     dialog, body, footer, error,

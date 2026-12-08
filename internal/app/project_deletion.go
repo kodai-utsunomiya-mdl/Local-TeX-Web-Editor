@@ -357,6 +357,44 @@ func (a *App) removeDeletedProjectStateLocked(inspection projectDeletion) error 
 	return errors.Join(failures...)
 }
 
+// Move the entire confirmed folder before unlinking any files. Until the
+// detached tree is verified, it can be put back with all its sources intact.
+func detachProjectForDeletion(root string, before projectEntry) (cleanup func() error, err error) {
+	stage, err := os.MkdirTemp(filepath.Dir(root), ".local-tex-delete-")
+	if err != nil {
+		return nil, err
+	}
+	removeStage := func() error {
+		info, err := os.Lstat(stage)
+		if err != nil {
+			return err
+		}
+		return platform.RemoveEmptyDirectory(stage, info)
+	}
+	moved := filepath.Join(stage, filepath.Base(root))
+	if err := platform.MoveWithoutReplace(root, moved); err != nil {
+		_ = removeStage()
+		return nil, fail(http.StatusLocked, "フォルダーを削除できません。使用中のファイルを閉じ、フォルダーのアクセス権を確認してください: %s (%v)", root, err)
+	}
+	tree, err := inspectEntryTree(context.Background(), moved, "")
+	if err == nil && (tree.Revision != before.Revision || !os.SameFile(before.info, tree.info)) {
+		err = entryChangedError()
+	}
+	if err != nil {
+		if undo := platform.MoveWithoutReplace(moved, root); undo != nil {
+			return nil, fail(http.StatusConflict, "元の場所にフォルダーを戻せませんでした。原稿は次の場所にあります: %s (%v)", moved, undo)
+		}
+		_ = removeStage()
+		return nil, err
+	}
+	return func() error {
+		if err := removeVerifiedEntry(moved, tree); err != nil {
+			return fmt.Errorf("%s: %w", moved, err)
+		}
+		return removeStage()
+	}, nil
+}
+
 func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet, http.MethodDelete) {
 		return
@@ -394,7 +432,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	inspection, err := a.inspectProjectDeletionLocked(r.Context(), root)
 	if err != nil {
 		if r.Method == http.MethodDelete {
-			if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil {
+			if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil && current.Revision != input.Revision {
 				writeJSON(w, http.StatusConflict, map[string]any{
 					"error":   messages.Text(messages.LanguageFromContext(r.Context()), "プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．"),
 					"project": current,
@@ -421,8 +459,9 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := removeInspectedEntry(root, inspection.entry); err != nil {
-		if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil {
+	cleanup, err := detachProjectForDeletion(root, inspection.entry)
+	if err != nil {
+		if current, inspectErr := a.inspectProjectDeletionLocked(r.Context(), root); inspectErr == nil && current.Revision != inspection.Revision {
 			writeJSON(w, http.StatusConflict, map[string]any{"error": messages.ErrorText(language, err), "project": current})
 		} else {
 			writeError(w, err)
@@ -436,6 +475,10 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	if cleanupErr != nil {
 		result["warning"] = messages.Text(language, "プロジェクトを削除しましたが，一部の設定，草稿，PDF の記録を消去できませんでした: %v", cleanupErr)
+	}
+	if err := cleanup(); err != nil {
+		warning, _ := result["warning"].(string)
+		result["warning"] = strings.TrimSpace(warning + "\n" + messages.Text(language, "プロジェクトを削除しました。一時フォルダーに残った項目をご確認ください: %v", err))
 	}
 	writeJSON(w, http.StatusOK, result)
 }

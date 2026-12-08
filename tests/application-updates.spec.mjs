@@ -28,6 +28,17 @@ async function mockUpdates(context, initial) {
   return { requests, get state() { return state; }, set state(value) { state = value; } };
 }
 
+test('the update banner counts down the Store restart wait and shows activity during installation',async({page,context,session})=>{
+  const updates=await mockUpdates(context,updateState({phase:'applying',channel:'store',restartWaitUntil:new Date(Date.now()+55000).toISOString()}));
+  await openProject(session);await openEditor(page,session);
+  const bar=page.locator('#application-update-progress');
+  await expect(bar).toBeVisible();
+  await expect(page.locator('#application-update-progress-label')).toHaveText(/\d+/);
+  updates.state={...updates.state,restartWaitUntil:''};
+  await expect(bar).not.toHaveAttribute('value',/.+/, {timeout:12000});
+  await expect(bar).toBeVisible();
+});
+
 for (const language of ['ja', 'en']) {
   test.describe(`アプリの自動更新 (${language})`, () => {
     test.use({ interfaceLanguage: language });
@@ -45,6 +56,7 @@ for (const language of ['ja', 'en']) {
       await page.locator('#application-updates-check').click();
       await expect(page.locator('#application-updates-status')).toHaveAttribute('data-phase', 'downloading');
       await expect(page.locator('#application-updates-progress')).toHaveAttribute('value', '0.4');
+      await expect(page.locator('#application-update-progress')).toHaveAttribute('value', '0.4');
       await expect(page.locator('#application-updates-status')).toContainText(language === 'ja' ? 'ダウンロード' : 'Downloading');
       await page.locator('#application-updates').scrollIntoViewIfNeeded();
       await page.screenshot({ path: testInfo.outputPath(`application-update-settings-${language}.png`) });

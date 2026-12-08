@@ -115,6 +115,9 @@ func TestBuiltinTemplateCreatesANewFolderAndLeavesTheCurrentProjectOpen(t *testi
 	// Use the path returned by the API, which expands aliases such as /var on
 	// macOS and temporary folders with 8.3 names on Windows.
 	path := created.Path
+	if len(a.config.RecentProjects) == 0 || a.config.RecentProjects[0] != path {
+		t.Fatal("newly created project is missing from recent projects")
+	}
 	content, err := os.ReadFile(filepath.Join(path, "main.tex"))
 	if err != nil || !bytes.Contains(content, []byte("ltjsarticle")) {
 		t.Fatalf("Japanese source: %s (%v)", content, err)
@@ -131,6 +134,12 @@ func TestBuiltinTemplateCreatesANewFolderAndLeavesTheCurrentProjectOpen(t *testi
 	response = apiRequest(a, http.MethodPost, "/api/templates/create-project", map[string]string{"id": "builtin-article", "parent": parent, "name": "日本語の原稿"}, nil)
 	if response.Code != http.StatusConflict {
 		t.Fatalf("existing folder: %d %s", response.Code, response.Body.String())
+	}
+	var collision struct {
+		ExistingPath string `json:"existingPath"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &collision); err != nil || collision.ExistingPath != path {
+		t.Fatalf("cannot reopen existing folder: %s", response.Body.String())
 	}
 	after, _ := os.ReadFile(filepath.Join(path, "main.tex"))
 	if !bytes.Equal(content, after) {

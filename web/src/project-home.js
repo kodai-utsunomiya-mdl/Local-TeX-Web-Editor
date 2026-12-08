@@ -325,10 +325,10 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
       }
     } catch (failure) {
       if (!dialog.open) onError(failure);
-      else if (failure.status === 409) {
+      else if (failure.status === 409 && (failure.data?.project || failure.data?.inspection)) {
         acknowledge.checked = false; name.value = ''; active.inspection = null;
         try {
-          const latest = failure.data?.project || failure.data?.inspection || await api(`/api/project/delete?path=${encodeURIComponent(inspection.path)}`, { projectRoot: null, timeout: 120000 });
+          const latest = failure.data.project || failure.data.inspection;
           renderInspection(latest);
           message.textContent = t('確認後に内容が変わりました．最新の一覧を確認し，チェックとプロジェクト名をもう一度入力してください．'); message.hidden = false;
           focusCancel = true;

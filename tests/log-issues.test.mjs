@@ -121,5 +121,5 @@ test('a missing file suggests existing project paths relative to the compiler', 
     {kind:'path',path:'../figures/figure.pdf'}, {kind:'path',path:'art/figure.pdf'}
   ]);
   const missing = {severity:'error',message:"LaTeX Error: File 'localstyle.sty' not found."};
-  assert.deepEqual(diagnosticActions(missing,[],'/p'),[{kind:'package',query:'localstyle'}]);
+  assert.deepEqual(diagnosticActions(missing,[],'/p'),[{kind:'package',file:'localstyle.sty'}]);
 });

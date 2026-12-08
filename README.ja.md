@@ -4,13 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-macos-universal.zip)
 &nbsp;&nbsp;
-[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-linux-x64.tar.gz)
+[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-linux-x64.tar.gz)
 
-[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.26/local-tex-web-editor-0.1.26-windows-x64.zip)
+[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.27/local-tex-web-editor-0.1.27-windows-x64.zip)
 
-**v0.1.26** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.27** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザで編集する無料のエディタです。LaTeX の組版は手元の TeX で行うため、長い論文もコンパイル時間を気にせず、原稿と PDF を並べて推敲できます。
 
@@ -392,6 +392,8 @@ PDF のツールバーの **全画面表示** で、組版した PDF または�
 
 ### コンパイルのエラーと警告を確認する
 
+スタイルやクラスが見つからない場合は、ログに表示されるパッケージ名と追加先を確認し、「追加」を押すとインストールできます。提供元を調べる必要があるときは「パッケージを追加…」から候補を選べます。完了後は同じ原稿を再コンパイルできます。
+
 **ログ → エラーと警告** には場所、TeX のメッセージの意味、対処の案内が表示されます。例えば未解決の引用なら、引用キーと `.bib` の項目名、原稿が読み込む文献ファイルを照合します。種類別に文献、相互参照、本文のはみ出しなどを絞り込めます。
 
 ファイル名と行番号を押すと原稿の該当行が開きます。**拡大** して読んでいる場合も、その行を選ぶと通常の高さに戻ります。ソースの位置がない項目はログの対応行を表示します。**元のログ** からコンパイラーの出力をそのまま読めます。入力ファイルと同名のファイルがプロジェクト内にある場合は、案内から相対パスをコピーできます。
@@ -468,7 +470,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るには、次のコマンドを実行します。
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.26" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.27" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -482,7 +484,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.26-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
+`dist/local-tex-web-editor-0.1.27-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
 
 **コマンドライン引数**
 
@@ -500,7 +502,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力します。アプリを操作できるトークンを含むため、公開するログや添付ファイルからは除きます。
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.26/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.27/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
 
 ## 利用するライブラリ
 

@@ -21,19 +21,20 @@ import (
 )
 
 type ApplicationUpdateState struct {
-	Automatic       bool    `json:"automatic"`
-	Supported       bool    `json:"supported"`
-	Channel         string  `json:"channel"`
-	CurrentVersion  string  `json:"currentVersion"`
-	LatestVersion   string  `json:"latestVersion"`
-	Phase           string  `json:"phase"`
-	LastCheckedAt   string  `json:"lastCheckedAt"`
-	Progress        float64 `json:"progress"`
-	Message         string  `json:"message"`
-	Error           string  `json:"error"`
-	CanInstall      bool    `json:"canInstall"`
-	ReleaseNotesURL string  `json:"releaseNotesURL"`
-	DeferredUntil   string  `json:"deferredUntil"`
+	Automatic        bool    `json:"automatic"`
+	Supported        bool    `json:"supported"`
+	Channel          string  `json:"channel"`
+	CurrentVersion   string  `json:"currentVersion"`
+	LatestVersion    string  `json:"latestVersion"`
+	Phase            string  `json:"phase"`
+	LastCheckedAt    string  `json:"lastCheckedAt"`
+	Progress         float64 `json:"progress"`
+	RestartWaitUntil string  `json:"restartWaitUntil,omitempty"`
+	Message          string  `json:"message"`
+	Error            string  `json:"error"`
+	CanInstall       bool    `json:"canInstall"`
+	ReleaseNotesURL  string  `json:"releaseNotesURL"`
+	DeferredUntil    string  `json:"deferredUntil"`
 }
 
 type updateCommand struct {
@@ -522,6 +523,7 @@ func (a *App) checkStoreUpdate(manual bool) error {
 	}
 	u.mu.Lock()
 	u.state.Phase = "downloading"
+	u.state.Progress = 0
 	u.mu.Unlock()
 	result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "download", Interactive: manual, ConfigDir: a.options.ConfigDir})
 	if err != nil {

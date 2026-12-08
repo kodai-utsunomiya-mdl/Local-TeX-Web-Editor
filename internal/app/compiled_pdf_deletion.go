@@ -391,7 +391,7 @@ func (a *App) removeCompiledPDFDeletionLocked(ctx context.Context, inspection co
 		if !os.SameFile(item.info, latest) || (!item.Directory && !sameEntryInfo(item.info, latest)) {
 			return compiledPDFDeletionChanged()
 		}
-		if err := os.Remove(path); err != nil {
+		if err := removeEntryPath(path, latest); err != nil {
 			return err
 		}
 	}

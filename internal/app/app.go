@@ -287,6 +287,7 @@ func (a *App) projectRoutes() http.Handler {
 	mux.HandleFunc("/api/tex/setup/delete", a.texSetupDeleteHandler)
 	mux.HandleFunc("/api/tex/setup/uninstaller", a.texSetupUninstallerHandler)
 	mux.HandleFunc("/api/tex/packages", a.texPackagesHandler)
+	mux.HandleFunc("/api/tex/packages/lookup", a.texPackageLookupHandler)
 	mux.HandleFunc("/api/tex/packages/remove-preview", a.texPackageRemovalPreviewHandler)
 	mux.HandleFunc("/api/tex/packages/manager", a.texPackageManagerHandler)
 	mux.HandleFunc("/api/shortcuts", a.shortcutsHandler)

@@ -42,6 +42,9 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const review = element('section', { id: 'tex-setup-review' });
   const contentsTitle = translated('h3', 'インストールするもの');
   const contents = element('p', { id: 'tex-setup-contents' });
+  const providers = labelledInput('tex-package-provider','追加するパッケージ','select');
+  const manageInstead = translated('button','TeX を管理',{type:'button',class:'button button-small',hidden:''});
+  manageInstead.onclick = () => { ui.close(); onManage(); };
   const release = element('p', { class: 'field-help', id: 'tex-setup-release' });
   const packageList = element('ul', { id: 'tex-setup-package-list', class: 'tex-setup-package-list' });
   const reinstallNote = translated('p', '選んだパッケージのファイルを再取得します．', { class: 'field-help', hidden: '' });
@@ -71,7 +74,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const destination = element('p', { id: 'tex-setup-package-destination', class: 'tex-setup-path', hidden: '' });
   const reviewStatus = translated('p', '追加先の TeX の環境を確認しています…', { id: 'tex-setup-review-status', class: 'field-help', role: 'status', hidden: '' });
   const unsupported = translated('p', 'この環境ではアプリからの導入に対応していません．設定で既存の TeX を指定してください．', { class: 'field-help', hidden: '' });
-  review.append(contentsTitle, contents, release, packageList, reinstallNote, externalNote, sharedNote, elevationNote, sources, capacity, estimate, parent.group, pickerStatus, destination, reviewStatus, unsupported);
+  review.append(contentsTitle, contents, providers.group, release, packageList, reinstallNote, externalNote, sharedNote, elevationNote, sources, capacity, estimate, parent.group, pickerStatus, destination, reviewStatus, unsupported, manageInstead);
   const progressPanel = element('section', { id: 'tex-setup-progress-panel', hidden: '' });
   const status = element('p', { id: 'tex-setup-stage', role: 'status', 'aria-live': 'polite' });
   const progress = element('progress', { id: 'tex-setup-progress', max: '1', 'aria-label': t('TeX のセットアップの進捗'), 'data-i18n-aria-label': 'TeX のセットアップの進捗' });
@@ -166,6 +169,14 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     contents.textContent = packagesMode
       ? t('選んだパッケージと，それらが必要とするパッケージを，選択中の TeX の環境へ追加します．')
       : t('TinyTeX と基本ツールに，日本語の組版，数式，定理，相互参照，TikZ，tcolorbox，アルゴリズム，文献処理など，研究用の原稿で使うパッケージを追加します．');
+    introduction.hidden = packagesMode;
+    environment.hidden = !!context.missingFile && view === 'review';
+    providers.group.hidden = !context.missingFile || (context.providers?.length || 0) < 2;
+    manageInstead.hidden = !context.missingFile || packageReviewLoading || (!localError && context.providers?.length && selectedEnvironment.canInstallPackages);
+    if (context.missingFile && view === 'review') {
+      ui.dialog.querySelector('h2').textContent = t('不足している TeX パッケージを追加');
+      contents.textContent = t(context.providers?.length ? '次のパッケージに {file} が含まれています。' : '原稿が必要とするファイル: {file}',{file:context.missingFile});
+    }
     release.hidden = packagesMode || !installation?.release;
     release.textContent = installation?.release ? `TinyTeX ${installation.release}` : '';
     const names = packagesMode ? context.packages : snapshot?.install?.packages || (!snapshot?.operation || snapshot.operation === 'install' ? snapshot?.packages || [] : []);
@@ -229,6 +240,9 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     logDetails.hidden = !nextLog; copyLog.disabled = !nextLog;
     start.hidden = view !== 'review';
     start.textContent = t(packagesMode ? '確認したパッケージを追加' : 'ダウンロードしてインストール');
+    if (context.missingFile && context.packages.length === 1) {
+      start.textContent = t(context.reinstall ? '「{name}」を再インストール' : '「{name}」をインストール',{name:context.packages[0]});
+    }
     start.disabled = locked || working || !!picker || session.loading || session.checking || packageReviewLoading || !!localError || !!session.error || !snapshot
       || (packagesMode ? !selectedEnvironment.canInstallPackages || !parseTeXPackageNames(context.packages.join(' ')) : !snapshot.supported);
     stop.hidden = !working || snapshot?.cancelable === false;
@@ -270,30 +284,51 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const controller = new AbortController();
     packageReader?.abort(); packageReader = controller; packageReviewLoading = true; localError = null; render();
     try {
-      const inventory = await api('/api/tex/packages', { projectRoot: null, signal: controller.signal, timeout: 120000 });
+      const endpoint = context.missingFile ? '/api/tex/packages/lookup?file='+encodeURIComponent(context.missingFile) : '/api/tex/packages';
+      const inventory = await api(endpoint, { projectRoot: null, signal: controller.signal, timeout: 120000 });
       if (opened !== generation || controller.signal.aborted || !ui.dialog.open) return;
       context.directory = inventory.directory || inventory.environment?.directory || '';
       context.revision = inventory.revision || '';
       context.environment = inventory.environment || teXEnvironment(session.snapshot);
+      if (inventory.environment && session.snapshot) session.accept({...session.snapshot,environment:inventory.environment});
+      if (context.missingFile) {
+        context.providers = inventory.candidates || [];
+        providers.input.replaceChildren(...context.providers.map(p => new Option(p.name,p.name)));
+        useProvider();
+        if (!context.providers.length) throw new Error(t('このファイルを提供する TeX Live パッケージが見つかりません。独自の書式の場合は、配布元のファイルを原稿のフォルダーに追加してください。'));
+      }
       if (!context.environment.managed && (!context.directory || !context.revision)) throw new Error(t('追加先の TeX を確認できませんでした．環境を再確認してください．'));
     } catch (error) { if (opened === generation && !controller.signal.aborted) localError = error; }
     finally { if (packageReader === controller) { packageReader = null; packageReviewLoading = false; render(); } }
   }
 
+  function useProvider() {
+    const candidate = context.providers.find(p => p.name === providers.input.value);
+    context.packages = candidate ? [candidate.name] : [];
+    context.reinstall = !!candidate?.installed;
+  }
+  providers.input.addEventListener('change', () => { useProvider(); render(); });
+
   async function open(options = {}) {
     if (destroyed || isBlocked()) return;
     returnFocus = document.activeElement;
     const opened = ++generation; localError = null; copyStatus.textContent = '';
-    context = { reason: options.reason || 'settings', operation: options.operation || 'install',
+    context = { reason: options.reason || 'settings', operation: options.operation || 'install', missingFile: options.missingFile || '', providers: [],
       packages: parseTeXPackageNames(Array.isArray(options.packages) ? options.packages.join(' ') : options.packages) || [],
       reinstall: !!options.reinstall, target: options.target || getCompileTarget(), directory: '', revision: '', environment: null };
     parentEdited = false; parent.input.value = session.snapshot?.install?.parent || session.snapshot?.parent || '';
     view = options.progress || session.busy ? 'progress' : 'review';
-    if (context.operation === 'packages' && !context.packages.length) localError = new Error(t('パッケージ名をスペースで区切って入力してください．例: latexmk synctex'));
+    if (context.operation === 'packages' && !context.missingFile && !context.packages.length) localError = new Error(t('パッケージ名をスペースで区切って入力してください．例: latexmk synctex'));
     session.error = null;
     ui.open(); render(); close.focus();
     await session.refresh();
     if (opened === generation && ui.dialog.open && context.operation === 'packages' && view === 'review') await loadPackageReview();
+    const confirmed = options.confirmedProvider;
+    if (confirmed && opened === generation && ui.dialog.open && !start.disabled && context.providers.length === 1 &&
+        confirmed.name === context.packages[0] && confirmed.directory === context.directory &&
+        confirmed.revision === context.revision && confirmed.installed === context.reinstall) {
+      start.click();
+    }
   }
 
   parent.input.addEventListener('input', () => { parentEdited = true; localError = null; if (!session.toolsError) session.clearError(); });
