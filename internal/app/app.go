@@ -114,6 +114,7 @@ type State struct {
 	Synctex                string                    `json:"synctex"`
 	SynctexError           string                    `json:"synctexError,omitempty"`
 	SynctexInstallCommands []string                  `json:"synctexInstallCommands"`
+	ShowInitialSetup       bool                      `json:"showInitialSetup,omitempty"`
 	ShowStartPinOffer      bool                      `json:"showStartPinOffer,omitempty"`
 	ShortcutsSupported     bool                      `json:"shortcutsSupported"`
 	Project                *Project                  `json:"project"`
@@ -287,6 +288,7 @@ func (a *App) projectRoutes() http.Handler {
 	mux.HandleFunc("/api/tex/packages/lookup", a.texPackageLookupHandler)
 	mux.HandleFunc("/api/tex/packages/remove-preview", a.texPackageRemovalPreviewHandler)
 	mux.HandleFunc("/api/tex/packages/manager", a.texPackageManagerHandler)
+	mux.HandleFunc("/api/initial-setup/dismiss", a.dismissInitialSetupHandler)
 	mux.HandleFunc("/api/shortcuts", a.shortcutsHandler)
 	mux.HandleFunc("/api/startup", a.startupHandler)
 	mux.HandleFunc("/api/startup/settings", a.startupSettingsHandler)
@@ -454,6 +456,7 @@ func (a *App) stateWithListingLocked(refresh bool, selected, known string) State
 		PackageIdentity: a.packageIdentity,
 		ExecutablePath:  executable, InstallationError: messages.ErrorText(selected, a.options.InstallationError),
 		ShortcutsSupported: runtime.GOOS == "windows",
+		ShowInitialSetup:   a.config.ShowInitialSetup,
 		ShowStartPinOffer:  runtime.GOOS == "windows" && a.config.ShowStartPinOffer,
 		TexBin:             a.config.TexBin, RecentProjects: append([]string{}, a.config.RecentProjects...),
 		TexSetup: a.texSetupSnapshotLocked(selected),
@@ -577,13 +580,26 @@ func (a *App) settingsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		TexBin *string `json:"texBin"`
-		Main   *string `json:"main"`
-		Mode   *string `json:"mode"`
+		TeXDirectory *string `json:"texDirectory"`
+		TexBin       *string `json:"texBin"`
+		Main         *string `json:"main"`
+		Mode         *string `json:"mode"`
 	}
 	if err := readJSON(w, r, &input); err != nil {
 		writeError(w, err)
 		return
+	}
+	if input.TeXDirectory != nil {
+		if input.TexBin != nil {
+			writeError(w, fail(400, "TeX のフォルダーは 1 つ選んでください。"))
+			return
+		}
+		bin, err := selectedTeXBin(*input.TeXDirectory)
+		if err != nil {
+			writeError(w, err)
+			return
+		}
+		input.TexBin = &bin
 	}
 	a.mu.Lock()
 	err := a.checkProjectLocked(r.Header.Get("X-Project-Root"), true)

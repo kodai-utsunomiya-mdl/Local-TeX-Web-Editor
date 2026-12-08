@@ -72,6 +72,9 @@ Windows または macOS のフォルダー選択ダイアログを開く．成�
 
 ### PUT /api/settings
 
+ホームから既存環境を選ぶ場合は `{"texDirectory":"..."}` を送る．TeX Live のインストール先，bin フォルダー，または OS 別の実行ファイルのフォルダーを指定できる．TeX を確認できない場合はエラーを返し，現在の設定を引き続き使う．
+
+
 入力 `{ "texBin": "絶対パスまたは空", "main": "main.tex", "mode": "project" }`．state を返す．texBin は TeX の実行ファイルがあるフォルダー．main / mode は開いた project 用．未指定の値は変更しない．
 
 main は，コンパイルのリクエストに文書の指定がない場合に使う既定の文書．main の変更は，表示中の PDF とその更新状態を変更しない．mode / texBin が変わった場合は，build の `sourceChanged` と，成功済みの PDF がある場合の `pdfSourceChanged` を true にする．同じ設定の再送と空の入力では，これらのフラグを現在の値のままにする．文字サイズ等の UI 設定は `/api/storage` へ保存する．
@@ -167,6 +170,10 @@ CLI の形式と座標は TeX Live の [synctex_main.c](https://github.com/TeX-L
 ### POST /api/shutdown
 
 コンパイルを停止し，`{"ok":true}` を返してサーバーを終了する．UI は未保存の編集がある場合に確認し，保存または草稿の記録を済ませてから呼ぶ．成功後に `window.close()` を呼び，ブラウザがタブを残した場合は終了画面へ切り替える．
+
+### POST /api/initial-setup/dismiss
+
+初回の案内を閉じ，次回起動時に自動で開かないよう設定を保存する．ホームからは再度開ける．
 
 ### POST /api/shortcuts
 

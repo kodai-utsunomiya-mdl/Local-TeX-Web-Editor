@@ -24,7 +24,7 @@ test.beforeAll(async () => {
         { name: 'latexmk', available: false, packages: ['latexmk'] }, { name: 'pdflatex', available: false }, { name: 'synctex', available: false, packages: ['synctex'] } ] } };
     window.setSnapshot = value => { server = { ...server, ...value }; localStorage.setItem('setup', JSON.stringify(server)); };
     window.renderHelper = () => renderTeXPackagesHelp(document.getElementById('package-helper'), meta.texPackages, {
-      canInstall: teXEnvironment(server).canInstallPackages, canSetup: server.supported, managerApplication: teXEnvironment(server).managerApplication,
+      directory:teXEnvironment(server).directory, canInstall: teXEnvironment(server).canInstallPackages, canSetup: server.supported, managerApplication: teXEnvironment(server).managerApplication,
       busy: setup?.busy, onInstall: values => setup.open({ reason: 'packages', operation: 'packages', ...values }),
       onSetup: () => setup.open({ reason: 'settings' }), onOpenManager: () => managerOpened++ });
     const api = async (endpoint, options = {}) => {
@@ -103,9 +103,9 @@ test('エラー欄で選んだ追加先とパッケージを再確認してイ�
 });
 
 test('TeX がないホームから内容と保存先を確認し，開始前はダウンロードしない', async ({ page }, testInfo) => {
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をセットアップ…');
-  await expect(page.locator('#home-tex-management')).toBeVisible();
-  await expect(page.locator('#home-tex-management')).toBeDisabled();
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
+  await expect(page.locator('#home-tex-management')).toBeHidden();
+  await expect(page.locator('#home-tex-existing')).toBeVisible();
   await page.locator('#home-tex-setup').click();
   await expect(page.locator('#tex-setup-dialog')).toBeVisible();
   await expect(page.locator('#tex-setup-close')).toBeFocused();
@@ -192,7 +192,7 @@ test('再読込で実行中の処理へ戻り，停止が完了するまで待�
   expect(await starts(page)).toHaveLength(0);
 });
 
-test('管理された TeX へのパッケージ追加は有効な名前を確認してから実行する', async ({ page }) => {
+test('入力したパッケージは追加先を照合して 1 回の操作でインストールする', async ({ page }) => {
   await page.evaluate(async () => {
     setSnapshot({ managed: true, directory: '/managed/TeX', bin: '/managed/TeX/bin' });
     meta.texBin = '/managed/TeX/bin'; meta.latexmk = '/managed/TeX/bin/latexmk';
@@ -206,10 +206,7 @@ test('管理された TeX へのパッケージ追加は有効な名前を確認
   await expect(page.locator('[data-testid="tex-package-add"]')).toBeDisabled();
   await page.locator('[data-testid="tex-package-names"]').fill('siunitx siunitx cleveref');
   await page.locator('[data-testid="tex-package-add"]').click();
-  await expect(page.locator('#tex-setup-package-list > li')).toHaveText(['siunitx', 'cleveref']);
-  await expect(page.locator('#tex-setup-parent')).toBeHidden();
-  expect(await starts(page)).toHaveLength(0);
-  await page.locator('#tex-setup-start').click();
+  await expect.poll(async ()=>(await starts(page)).length).toBe(1);
   expect((await starts(page))[0].body).toMatchObject({ consent: true, operation: 'packages', packages: ['siunitx', 'cleveref'] });
 });
 
@@ -254,13 +251,13 @@ test('最後の処理がパッケージ追加でも，新規導入では固定�
     await setup.refresh();
   });
   await expect(page.locator('#tex-setup-home')).toBeVisible();
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をセットアップ…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
   await expect(page.locator('#home-tex-management')).toHaveText('TeX を管理…');
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
   expect(await page.evaluate(() => managementOpened)).toBe(1);
   await page.evaluate(() => setLanguage('en'));
-  await expect(page.locator('#home-tex-setup')).toHaveText('Set up TeX…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('Install a new TeX environment…');
   await expect(page.locator('#home-tex-management')).toHaveText('Manage TeX…');
   await page.locator('#home-tex-setup').click();
   await expect(page.locator('#tex-setup-source')).toHaveAttribute('href', /TinyTeX-1-windows-v2026\.11\.exe$/);

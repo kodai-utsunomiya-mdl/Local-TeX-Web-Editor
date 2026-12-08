@@ -53,3 +53,21 @@
   .tex-setup-home { margin-top: 26px; padding-top: 20px; }
   #tex-setup-status { max-width: 120px; }
 }
+
+.tex-setup-home-actions { max-width: 410px; }
+.home-tex-tools { grid-column: 1 / -1; min-width: 0; }
+.home-tex-tools .tex-packages { margin: 6px 0 0; }
+.home-tex-tools .tex-packages p { margin: 8px 0; }
+
+.initial-setup { width:min(760px,calc(100vw - 32px)); }
+.initial-setup .start-pin-offer { margin:4px 0 14px; padding:12px; border:1px solid var(--border); border-radius:6px; }
+.initial-setup .tex-setup-home { margin:0; padding:8px 0; border:0; display:block; }
+.initial-setup .tex-setup-home-actions { justify-content:flex-start; max-width:none; margin:12px 0; }
+.initial-setup .tex-setup-home h2 { margin-bottom:6px; }
+.initial-setup .home-tex-tools { margin-top:12px; }
+
+.home-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+.initial-setup #start-pin-dismiss { display:none; }
+
+.initial-setup .tex-setup-home:has(.tex-missing-selection) { display:flex; flex-direction:column; align-items:stretch; }
+.initial-setup .tex-setup-home:has(.tex-missing-selection) .tex-setup-home-actions { order:1; }

@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -544,6 +543,7 @@ func findLatexmk(texBin string) (string, string, error) {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
+	texBin = texPackageBin(texBin)
 	if texBin != "" {
 		path := filepath.Join(texBin, name)
 		if info, err := os.Stat(path); err == nil {
@@ -553,25 +553,6 @@ func findLatexmk(texBin string) (string, string, error) {
 			}
 		}
 		return "", texBin, messages.Errorf("%s が見つかりません．設定で latexmk が入っている TeX Live のフォルダーを指定してください．", path)
-	}
-	if path, err := exec.LookPath(name); err == nil {
-		absolute, err := filepath.Abs(path)
-		return absolute, filepath.Dir(absolute), err
-	}
-	if runtime.GOOS == "windows" {
-		drive := os.Getenv("SystemDrive")
-		if drive == "" {
-			drive = "C:"
-		}
-		candidates, _ := filepath.Glob(filepath.Join(drive+`\`, "texlive", "*", "bin", "windows", name))
-		sort.Sort(sort.Reverse(sort.StringSlice(candidates)))
-		for _, candidate := range candidates {
-			if info, err := os.Stat(candidate); err == nil {
-				if regular, err := platform.IsRegularFile(candidate, info); err == nil && regular {
-					return candidate, filepath.Dir(candidate), nil
-				}
-			}
-		}
 	}
 	return "", "", messages.Errorf("latexmk が見つかりません．設定で TeX Live の bin フォルダーを指定してください．")
 }

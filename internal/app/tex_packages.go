@@ -26,8 +26,7 @@ type TeXPackageStatus struct {
 	Programs      []TeXProgramStatus `json:"programs"`
 }
 
-// This reads file metadata only. Package installation and searches happen in
-// the user's terminal after they choose and copy a command from the settings.
+// Read program metadata without starting TeX or the package manager.
 func texPackagesStatus(bin string) TeXPackageStatus {
 	bin = texPackageBin(bin)
 	result := TeXPackageStatus{Bin: bin, Shell: "posix", Programs: []TeXProgramStatus{}}
@@ -57,6 +56,7 @@ func texPackagesStatus(bin string) TeXPackageStatus {
 		{"pdflatex", []string{"latex-bin", "pdftex"}},
 		{"lualatex", []string{"latex-bin", "luahbtex", "luaotfload"}},
 		{"xelatex", []string{"latex-bin", "xetex"}},
+		{"xdvipdfmx", []string{"dvipdfmx"}},
 		{"uplatex", []string{"uplatex", "uptex"}},
 		{"platex", []string{"platex", "ptex"}},
 		{"dvipdfmx", []string{"dvipdfmx"}},
@@ -91,31 +91,84 @@ func texPackageBin(configured string) string {
 		return configured
 	}
 	manager := "tlmgr"
+	latexmk := "latexmk"
+	ext := ""
 	if runtime.GOOS == "windows" {
 		manager += ".bat"
+		latexmk += ".exe"
+		ext = ".exe"
 	}
-	if executable, err := exec.LookPath(manager); err == nil {
-		if absolute, err := filepath.Abs(executable); err == nil {
-			return filepath.Dir(absolute)
+	names := []string{latexmk, manager, "kpsewhich" + ext, "pdflatex" + ext, "lualatex" + ext, "xelatex" + ext, "uplatex" + ext, "platex" + ext}
+	for _, name := range names {
+		if executable, err := exec.LookPath(name); err == nil && filepath.IsAbs(executable) {
+			return filepath.Dir(executable)
 		}
 	}
-	var candidates []string
-	if runtime.GOOS == "darwin" {
-		candidates = append(candidates, "/Library/TeX/texbin/tlmgr")
-	} else if runtime.GOOS == "windows" {
+	var directories []string
+	switch runtime.GOOS {
+	case "darwin":
+		directories = []string{"/Library/TeX/texbin"}
+	case "windows":
 		drive := os.Getenv("SystemDrive")
 		if drive == "" {
 			drive = "C:"
 		}
-		candidates, _ = filepath.Glob(filepath.Join(drive+`\`, "texlive", "*", "bin", "windows", manager))
-		sort.Sort(sort.Reverse(sort.StringSlice(candidates)))
+		directories, _ = filepath.Glob(filepath.Join(drive+string(filepath.Separator), "texlive", "*", "bin", "windows"))
+		sort.Sort(sort.Reverse(sort.StringSlice(directories)))
 	}
-	for _, candidate := range candidates {
-		if texProgramExists(candidate) {
-			return filepath.Dir(candidate)
+	for _, bin := range directories {
+		for _, name := range names {
+			if texProgramExists(filepath.Join(bin, name)) {
+				return bin
+			}
 		}
 	}
 	return ""
+}
+
+// Accept an installation root, its bin directory, or the platform directory.
+func selectedTeXBin(path string) (string, error) {
+	path = strings.TrimSpace(path)
+	if !filepath.IsAbs(path) {
+		return "", fail(400, "TeX のインストール先か bin フォルダーの絶対パスを指定してください。")
+	}
+	candidates := []string{path, filepath.Join(path, "bin")}
+	var platforms []string
+	switch runtime.GOOS {
+	case "windows":
+		platforms = []string{"windows", "win32"}
+	case "darwin":
+		candidates = append(candidates, filepath.Join(path, "texbin"))
+		platforms = []string{"universal-darwin"}
+		if runtime.GOARCH == "arm64" {
+			platforms = append(platforms, "aarch64-darwin", "arm64-darwin")
+		} else {
+			platforms = append(platforms, "x86_64-darwin")
+		}
+	case "linux":
+		if runtime.GOARCH == "arm64" {
+			platforms = []string{"aarch64-linux"}
+		} else {
+			platforms = []string{"x86_64-linux", "x86_64-linuxmusl"}
+		}
+	}
+	for _, p := range platforms {
+		candidates = append(candidates, filepath.Join(path, "bin", p), filepath.Join(path, p))
+	}
+	extension := ""
+	manager := "tlmgr"
+	if runtime.GOOS == "windows" {
+		extension = ".exe"
+		manager += ".bat"
+	}
+	for _, bin := range candidates {
+		for _, file := range []string{manager, "kpsewhich" + extension, "latexmk" + extension, "pdflatex" + extension, "xelatex" + extension, "lualatex" + extension, "uplatex" + extension, "platex" + extension} {
+			if texProgramExists(filepath.Join(bin, file)) {
+				return filepath.Clean(bin), nil
+			}
+		}
+	}
+	return "", fail(400, "このフォルダーに TeX が見つかりません。TeX Live のインストール先か、実行ファイルがある bin フォルダーを選んでください。")
 }
 
 func posixLiteral(text string) string {

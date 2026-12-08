@@ -124,7 +124,7 @@ test('導入を背景で進めながら Markdown の編集と保存を続け，�
   expect((await json(session, '/api/state')).project.root).toBe(meta.project.root);
   await page.locator('#go-home').click();
   await expect(page.locator('#tex-setup-home')).toBeVisible();
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をセットアップ…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
   await expect(page.locator('#tex-management-dialog')).toBeVisible();
@@ -153,18 +153,12 @@ test('SyncTeX がない設定からパッケージと追加先を確認して導
   setup.setSnapshot({ directory: path.dirname(setup.installedBin) });
   setup.setMissingSyncTeX(true);
   await openEditor(page, session);
-  await page.getByTestId('settings-button').click();
-  await expect(page.locator('#install-synctex')).toHaveText('SyncTeX を追加…');
-  await expect(page.locator('#synctex-setup pre, #copy-synctex-setup')).toHaveCount(0);
-  await page.locator('#install-synctex').click();
-  await expect(page.locator('#tex-setup-package-list > li')).toHaveText(setup.synctexPackages);
-  await expect(page.locator('#tex-setup-package-destination')).toContainText(path.dirname(setup.installedBin));
-  await expect(page.locator('#tex-setup-start')).toBeEnabled();
+  await expect(page.locator('#tex-tools-notice')).toContainText('原稿と PDF の対応箇所へ移動できません');
   expect(setup.calls).toEqual([]);
-  await page.locator('#tex-setup-start').click();
+  await page.locator('#tex-tools-notice-action').click();
   await expect(page.locator('#tex-setup-stage')).toHaveText('TeX をダウンロードしています…');
   expect(setup.calls).toHaveLength(1);
-  expect(setup.calls[0]).toMatchObject({ operation: 'packages', packages: setup.synctexPackages, reinstall: true, consent: true });
+  expect(setup.calls[0]).toMatchObject({ operation: 'packages', packages: setup.synctexPackages, reinstall: false, consent: true });
 });
 
 test('停止できない環境削除中は終了ボタンを無効にし，Markdown の編集を続けられる', async ({ page, session }, testInfo) => {

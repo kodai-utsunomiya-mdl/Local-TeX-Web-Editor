@@ -28,6 +28,8 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 
 ## First document
 
+On first launch, the app checks your existing TeX environment and preselects missing components by purpose. Clear any you do not need and choose **Install selected components**. If TeX is missing, choose **Install a new TeX environment…** for TinyTeX. You can choose **Set up later** and return from **Open setup…** on Home.
+
 1. Start the app and choose **Open project folder** on Home. Select the file you want to edit. For a new note, choose **Create from a template → Markdown notes**.
 2. For LaTeX, [install TeX](#set-up-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.
 3. Open `main.tex` and choose **Compile** to see the PDF beside the source.
@@ -189,7 +191,7 @@ For a ZIP installation of v0.1.16 or earlier, install a version with automatic u
 
 ### Launch from the Start menu or desktop (Windows)
 
-Both Windows editions create a desktop shortcut on first launch and appear in the Start menu app list. Choose **Pin to Start…** on first launch or later under **Settings → App shortcuts**. The same settings section lets you recreate a deleted desktop shortcut. Store shortcuts open the registered app; the ZIP edition installs its copy at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
+Both Windows editions create a desktop shortcut on first launch and appear in the Start menu app list. Choose **Pin to Start…** on first launch or later under **Settings → App shortcuts**. The same settings section lets you recreate a deleted desktop shortcut. Store shortcuts open the registered app. The ZIP edition installs its copy at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
 
 ## Edit documents
 

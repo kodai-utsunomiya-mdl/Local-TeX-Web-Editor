@@ -64,6 +64,7 @@ type configuration struct {
 	TeXInstallations       []managedTeXInstallation   `json:"texInstallations,omitempty"`
 	RecentProjects         []string                   `json:"recentProjects"`
 	Projects               map[string]projectSettings `json:"projects"`
+	ShowInitialSetup       bool                       `json:"showInitialSetup,omitempty"`
 	ShowStartPinOffer      bool                       `json:"showStartPinOffer,omitempty"`
 	ShortcutSetupPending   bool                       `json:"shortcutSetupPending,omitempty"`
 	StartupEnabled         *bool                      `json:"startupEnabled,omitempty"`
@@ -81,6 +82,7 @@ func (a *App) loadConfig() error {
 	if !exists {
 		config.ShortcutSetupPending = a.canInitializeShortcuts()
 		config.ShowStartPinOffer = config.ShortcutSetupPending
+		config.ShowInitialSetup = platform.IsDefaultConfigDirectory(a.options.ConfigDir)
 	}
 	a.config = config
 	return nil

@@ -51,13 +51,11 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
   const adding = element('section', { id: 'tex-package-addition' });
   const names = labelledInput('tex-managed-package-names', '追加するパッケージ', 'input', { autocomplete: 'off', spellcheck: 'false', placeholder: 'siunitx cleveref' });
   const addError = element('p', { class: 'field-help', role: 'status' });
-  const reinstallLabel = element('label', { class: 'checkbox-field' });
-  const reinstall = element('input', { type: 'checkbox', id: 'tex-managed-package-reinstall' });
-  reinstallLabel.append(reinstall, translated('span', 'ファイルが欠けている場合は，同じパッケージを再取得する'));
-  const add = translated('button', '追加する内容を確認…', { id: 'tex-managed-package-add', type: 'button', class: 'button' });
+  const add = translated('button', 'パッケージを追加', { id: 'tex-managed-package-add', type: 'button', class: 'button' });
+  const reinstall = translated('button', '再インストール', { id: 'tex-managed-package-reinstall', type: 'button', class: 'button' });
   const addActions = element('div', { class: 'tex-management-actions' });
-  addActions.append(add);
-  adding.append(translated('h3', 'パッケージを追加'), names.group, reinstallLabel, addError, addActions);
+  addActions.append(add, reinstall);
+  adding.append(translated('h3', 'パッケージを追加'), names.group, addError, addActions);
   const danger = element('details', { class: 'tex-environment-removal', id: 'tex-environment-removal' });
   const deleteEnvironment = translated('button', 'TeX の環境全体を削除…', { id: 'tex-environment-delete', type: 'button', class: 'button button-danger' });
   const uninstallError = element('p', { id: 'tex-management-uninstall-error', class: 'field-help', hidden: '' });
@@ -152,7 +150,9 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
     uninstallError.textContent = current.uninstallError || '';
     const packageNames = parseTeXPackageNames(names.input.value);
     add.disabled = blocked || !packageNames || !current.canInstallPackages;
-    names.input.disabled = reinstall.disabled = mutating || isBusy();
+    names.input.disabled = mutating || isBusy();
+    reinstall.hidden = !packageNames || !packageNames.every(name => inventory?.packages?.some(pkg => pkg.name === name));
+    reinstall.disabled = add.disabled || reinstall.hidden;
     addError.textContent = names.input.value.trim() && !packageNames ? t('パッケージ名をスペースで区切って入力してください．例: latexmk synctex') : '';
     const count = filtered().length;
     status.textContent = loading ? t('パッケージの一覧を読み込んでいます…')
@@ -313,7 +313,7 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
     if (destroyed || isBlocked()) return;
     returnFocus = document.activeElement; const opened = ++generation;
     selected.clear(); limit = 100; search.input.value = query; inventory = null;
-    names.input.value = ''; reinstall.checked = false;
+    names.input.value = '';
     ui.open(); renderList(); close.focus();
     await refreshList();
     if (opened !== generation || !ui.dialog.open || busy()) return;
@@ -336,7 +336,14 @@ export function createTeXManagement({ api, getMeta, getSetup, isBusy = () => fal
   names.input.addEventListener('input', update);
   selectVisible.addEventListener('click', () => { for (const item of filtered().slice(0, limit)) if (!item.protected) selected.add(item.name); renderList(); });
   clear.addEventListener('click', () => { selected.clear(); renderList(); });
-  add.addEventListener('click', () => { if (!add.disabled) { const values = { packages: parseTeXPackageNames(names.input.value), reinstall: reinstall.checked }; ui.close(); onAdd(values); } });
+  for (const button of [add, reinstall]) {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+      const values = { packages: parseTeXPackageNames(names.input.value), reinstall: button === reinstall,
+        submitToDirectory: environment().directory };
+      ui.close(); onAdd(values);
+    });
+  }
   install.addEventListener('click', () => { if (!install.disabled) { ui.close(); onInstall(); } });
   manager.addEventListener('click', launchManager);
   remove.addEventListener('click', () => { void inspectRemoval(); });

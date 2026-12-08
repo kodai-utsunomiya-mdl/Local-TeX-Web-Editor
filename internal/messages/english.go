@@ -3,6 +3,10 @@ package messages
 // Keys are application templates. Values and paths supplied as formatting
 // arguments are never searched or replaced by the translation layer.
 var english = map[string]string{
+    "TeX のフォルダーは 1 つ選んでください。": "Choose one TeX folder.",
+    "TeX のインストール先か bin フォルダーの絶対パスを指定してください。": "Enter the absolute path to the TeX installation or its bin folder.",
+    "このフォルダーに TeX が見つかりません。TeX Live のインストール先か、実行ファイルがある bin フォルダーを選んでください。": "No TeX tools were found. Select the TeX installation or the bin folder containing its programs.",
+
 	"ピン留めをキャンセルしました。":                                  "Pinning was cancelled.",
 	"Windows に登録されたアプリを取得できません。":                       "Could not find the registered Windows app.",
 	"スタートメニューのアプリ一覧に登録されています。":                         "This app is in the Start menu app list.",

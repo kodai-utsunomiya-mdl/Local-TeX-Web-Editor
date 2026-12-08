@@ -199,6 +199,7 @@ func (a *App) settingsResetHandler(w http.ResponseWriter, r *http.Request) {
 		config.TexBin, config.RecentProjects, config.Projects = "", []string{}, map[string]projectSettings{}
 		config.ShortcutSetupPending = false
 		config.ShowStartPinOffer = false
+		config.ShowInitialSetup = false
 		startupEnabled := true
 		config.StartupEnabled = &startupEnabled
 		config.StartupRegistration = ""

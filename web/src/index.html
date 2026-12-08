@@ -86,6 +86,10 @@
       <button type="button" id="start-pin-accept" class="button button-small" data-i18n="スタートにピン留め…">Pin to Start…</button>
       <button type="button" id="start-pin-dismiss" class="icon-button" data-i18n-aria-label="閉じる" aria-label="Close">×</button>
     </div>
+    <div id="tex-tools-notice" class="tex-tools-notice" hidden>
+      <span id="tex-tools-notice-text" role="status"></span>
+      <button id="tex-tools-notice-action" type="button" class="button button-small"></button>
+    </div>
     <div id="application-update-banner" class="application-update-banner" role="status" hidden>
       <span id="application-update-message"></span>
       <div id="application-update-meter" class="application-update-meter" aria-live="off" hidden>
@@ -97,7 +101,7 @@
 
     <main id="welcome" class="welcome">
       <div class="welcome-card">
-        <h1 id="home-title" tabindex="-1"><span data-i18n="プロジェクト">Projects</span></h1>
+        <div class="home-heading"><h1 id="home-title" tabindex="-1"><span data-i18n="プロジェクト">Projects</span></h1><button type="button" class="button button-small" id="home-reopen-setup" data-i18n="セットアップを開く…">Open setup…</button></div>
         <div class="welcome-project-actions">
           <button type="button" id="welcome-open" class="button button-primary"><span data-i18n="プロジェクトフォルダーを開く">Open project folder</span></button>
           <button type="button" id="welcome-template" class="button"><span data-i18n="テンプレートから作成">Create from a template</span></button>

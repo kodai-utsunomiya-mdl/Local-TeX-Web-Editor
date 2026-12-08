@@ -100,6 +100,7 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 Version 0.1.28
 
 • A desktop shortcut is created on first launch. You can pin the editor to Start during setup or later from Settings → App shortcuts, where you can also recreate the desktop shortcut.
+• On Home, choose an existing TeX installation or install TinyTeX. Missing components are preselected for one-step installation.
 ```
 
 ## 日本語の掲載内容
@@ -162,6 +163,7 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 バージョン 0.1.28
 
 ・初回起動時にデスクトップのショートカットを作成します。「スタートにピン留め…」は初回画面と「設定 → 起動用のショートカット」から選べます。削除したショートカットも設定から作り直せます。
+・ホームで既存の TeX を選ぶか、TinyTeX を新しく導入できます。初回画面には検出した環境と不足項目が表示され、選んだものをまとめて追加できます。
 ```
 
 ## Images and captions

@@ -50,6 +50,7 @@ import { SessionStore } from './session-store.js';
 import { BrowserSession } from './browser-session.js';
 import { browserTokenKey, editorLaunchScheme, restoreBrowserToken, rememberBrowserLanguage, registerConnectionPage } from './browser-connection.js';
 import { isMac, shortcutModifier } from './platform-keys.js';
+import { missingDocumentPrograms } from './tex-setup-session.js';
 import { renderTeXPackagesHelp } from './tex-packages.js';
 import { createTeXSetup, isTeXSetupRunning, missingTeXPrograms, teXEnvironment } from './tex-setup.js';
 import { createSettingsReset } from './settings-reset.js';
@@ -1642,6 +1643,7 @@ function updateBuildNotice() {
 }
 function renderWorkspaceView() {
   updateBuildNotice();
+  renderEditorToolsNotice();
   const project = state.meta?.project;
   const home = state.homeVisible || !project;
   $('app-shell').classList.toggle('home-mode', home);
@@ -1846,6 +1848,85 @@ function cancelPicker() {
   state.folderPicker.controller.abort(); state.folderPicker = null; renderPickerState();
 }
 
+function missingEditorTools() {
+  const meta = state.meta;
+  const programs = state.texPackages?.programs || [];
+  if (!meta || !(meta.latexmk || programs.some(p => p.available) || teXEnvironment(texSetup?.snapshot).directory)) return [];
+  const core = ['latexmk', 'synctex'].filter(name => meta[name] === '');
+  const documentTools = state.homeVisible ? [] : missingDocumentPrograms(meta, state.build, currentCompileTarget());
+  return [...new Set([...core, ...documentTools])];
+}
+
+let inspectedPackageBin = '';
+let collectionCheck;
+let initialSetupView;
+let initialSetupAutoShown = false;
+async function openInitialSetup(manual = false) {
+  if (state.closed || document.querySelector('dialog[open]') ||
+      (!manual && (!state.meta?.showInitialSetup || initialSetupAutoShown))) return;
+  initialSetupAutoShown = true;
+  try {
+    initialSetupView ||= loadFeature('initial-setup',()=>import('./initial-setup.js')).then(({createInitialSetup}) =>
+      createInitialSetup({api, getMeta:()=>state.meta, onDismiss:()=>{
+        state.meta.showInitialSetup=false;
+        state.meta.showStartPinOffer=false;
+        pinOfferFeedback=false;
+        renderPinOffer();
+      }}));
+    const dialog = await initialSetupView;
+    if (!state.closed && !document.querySelector('dialog[open]')) dialog.open(manual);
+  } catch (error) { initialSetupView=null; initialSetupAutoShown=false; showError(error); }
+}
+
+function homeCollectionStatus(snapshot, current) {
+  if (!current.directory || !state.texPackages?.manager || isTeXSetupRunning(snapshot)) return null;
+  const key = JSON.stringify([current.directory,state.texPackages.bin,snapshot?.id,snapshot?.status]);
+  if (collectionCheck?.key === key) return collectionCheck;
+  const check = collectionCheck = {key,loading:true};
+  check.pending = api('/api/tex/packages?summary=1',{projectRoot:null,timeout:30000}).then(result=>{
+    if (result.directory === current.directory) check.installed = result.japaneseInstalled;
+  }).catch(()=>{}).finally(()=>{
+    check.loading=false;
+    if (collectionCheck === check && !state.closed) renderEditorToolsNotice();
+  });
+  return check;
+}
+function renderEditorToolsNotice() {
+  const snapshot = texSetup?.snapshot || state.meta?.texSetup;
+  const info = state.texPackages;
+  if (state.homeVisible || !state.meta?.project || state.meta.showInitialSetup) renderPackageActions($('home-tex-tools'), snapshot, true);
+  if (state.meta?.showInitialSetup) queueMicrotask(()=>openInitialSetup(false));
+  if (texSetup && info?.manager && !snapshot?.environment && !snapshot?.managed && info.bin !== inspectedPackageBin) {
+    inspectedPackageBin = info.bin;
+    queueMicrotask(() => { if (state.texPackages?.bin === info.bin && !state.closed) void texSetup.refresh(); });
+  }
+  const missing = missingEditorTools();
+  const home = state.homeVisible || !state.meta?.project;
+  const doc = activeDocument();
+  const texDocument = doc ? /\.(tex|ltx|bib|sty|cls)$/i.test(doc.path) : !!state.meta?.project?.main;
+  const banner = $('tex-tools-notice');
+  const pdf = !home && !$('pdf-preview').hidden && viewer.ready && currentCompiledPDF();
+  const noMap = pdf && pdf.synctexReady === false && !missing.includes('synctex');
+  banner.hidden = state.closed || (!missing.length && !noMap) || (!home && !texDocument && !pdf);
+  const anchor = pdf ? $('pdf-note') : $('application-update-banner');
+  if (banner.nextElementSibling !== anchor) anchor.before(banner);
+  if (banner.hidden) return;
+  const details = [];
+  if (missing.includes('latexmk')) details.push(t('latexmk が見つからないため、TeX 原稿をコンパイルできません。'));
+  if (missing.includes('synctex')) details.push(t('SyncTeX が見つかりません。PDF は表示できますが、原稿と PDF の対応箇所へ移動できません。'));
+  const required = missing.filter(name => name !== 'latexmk' && name !== 'synctex');
+  if (required.length) details.push(t('この原稿の組版に必要な {tools} が見つかりません。',{tools: required.join(' / ')}));
+  if (noMap) details.push(t('この PDF に対応する位置情報がありません。latexmkrc で SyncTeX を有効にして再コンパイルしてください。'));
+  const message = details.join(' ');
+  if ($('tex-tools-notice-text').textContent !== message) $('tex-tools-notice-text').textContent = message;
+  const current = teXEnvironment(texSetup?.snapshot);
+  const action = $('tex-tools-notice-action');
+  action.hidden = !missing.length;
+  const tool = missing.map(name => name === 'synctex' ? 'SyncTeX' : name).join(' / ');
+  action.textContent = current.canInstallPackages || (!snapshot?.environment && info?.manager) ? t('{tools} を追加', {tools: tool})
+    : current.managerApplication ? t('TeX の管理ツールを開く') : t('TeX の導入と管理');
+  action.disabled = !!state.operation || isRunning() || state.texSetupBusy;
+}
 function renderToolStatus() {
   $('tex-tool-status').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : state.meta?.toolError || t("例: C:\\texlive\\2025\\bin\\windows．空欄の場合は自動で検索します．");
   $('synctex-tool-status').textContent = state.meta?.synctex ? `synctex: ${state.meta.synctex}` : state.meta?.synctexError || t("SyncTeX で，原稿と PDF の対応する位置へ移動できます．");
@@ -1855,15 +1936,24 @@ function renderToolStatus() {
   const environmentKnown = !!snapshot?.environment || !!snapshot?.managed;
   const canReviewSyncTeX = current.canInstallPackages || (!environmentKnown && !!state.texPackages?.manager);
   $('synctex-setup').hidden = !state.meta || typeof state.meta.synctex !== 'string' || !!state.meta.synctex;
-  $('install-synctex').firstElementChild.textContent = t(canReviewSyncTeX ? 'SyncTeX を追加…'
+  $('install-synctex').firstElementChild.textContent = t(canReviewSyncTeX ? 'SyncTeX を追加'
     : current.managerApplication ? 'TeX の管理ツールを開く' : hasEnvironment ? 'TeX を管理…' : 'TeX をセットアップ…');
-  $('synctex-setup-help').textContent = t(canReviewSyncTeX ? 'SyncTeX のパッケージと追加先を確認してから開始します．'
+  $('synctex-setup-help').textContent = t(canReviewSyncTeX ? '選択中の TeX 環境に SyncTeX を追加します。'
     : current.managerApplication ? '公式の TeX 管理ツールを開き，SyncTeX のパッケージを追加できます．'
       : hasEnvironment ? 'TeX の管理画面で，この環境で利用できる操作を確認できます．' : 'TeX の標準構成には SyncTeX も含まれます．');
-  renderTeXPackagesHelp($('tex-packages-help'), state.texPackages, {
-    canInstall: current.canInstallPackages, canSetup: !!snapshot?.supported, managerApplication: current.managerApplication, environmentKnown,
+  renderPackageActions($('tex-packages-help'), snapshot);
+}
+function renderPackageActions(host, snapshot, home = false) {
+  if (!host) return;
+  const current = teXEnvironment(snapshot);
+  const environmentKnown = !!snapshot?.environment || !!snapshot?.managed;
+  renderTeXPackagesHelp(host, state.texPackages, {
+    home, collection: home ? homeCollectionStatus(snapshot,current) : null, directory: current.directory, canInstall: current.canInstallPackages, canSetup: !!snapshot?.supported, managerApplication: current.managerApplication, environmentKnown,
     busy: state.texSetupBusy || !!state.operation || isRunning(),
-    onInstall: values => texSetup?.open({ reason: 'packages', operation: 'packages', ...values }),
+    onInstall: async values => {
+      if (collectionCheck?.loading) await collectionCheck.pending;
+      return texSetup?.open({reason:'packages',operation:'packages',...values});
+    },
     onSetup: () => texSetup?.open({ reason: 'settings' }),
     onOpenManager: () => openTeXManagement({ openManager: true }),
     onManage: () => openTeXManagement(),
@@ -1976,6 +2066,7 @@ function updateTools(meta) {
   state.texPackages = state.meta.texPackages;
   updateApplicationDetails(meta);
   if ($('settings-dialog').open) renderToolStatus();
+  renderEditorToolsNotice();
   renderControls();
 }
 
@@ -2172,7 +2263,8 @@ async function saveSettings(event) {
 
 let pinOfferFeedback = false;
 function renderPinOffer() {
-  $('start-pin-offer').hidden = state.closed || !(pinOfferFeedback || state.meta?.showStartPinOffer);
+  const inSetup = $('initial-setup-dialog')?.open && state.meta?.platform === 'windows';
+  $('start-pin-offer').hidden = state.closed || !(inSetup || pinOfferFeedback || state.meta?.showStartPinOffer);
 }
 
 async function dismissPinOffer() {
@@ -3927,6 +4019,15 @@ const openTemplates = openOnDemand(async () => {
     getProject: visibleProject,
     getRecentProjects: () => state.meta?.recentProjects || [], saveAll, openProject: openCreatedProject, onError: showError });
 });
+const selectExistingTeX = openOnDemand(async () => {
+  const {createExistingTeXPicker} = await loadFeature('tex-existing',()=>import('./tex-existing.js'));
+  return createExistingTeXPicker({api, getMeta:()=>state.meta, useDirectory:async path=>{
+    const meta = await api('/api/settings',{method:'PUT',body:{texDirectory:path},projectRoot:null});
+    ++state.toolsGeneration;
+    updateTools(meta);
+    await texSetup.refresh();
+  }});
+});
 texSetup = createTeXSetup({
   api, getMeta: () => state.meta, home: $('tex-setup-home'), indicator: $('tex-setup-status'),
   isBlocked: () => !!state.operation || state.closed || isRunning(),
@@ -3963,7 +4064,7 @@ texSetup = createTeXSetup({
     }
     await startBuild();
   },
-  onCreateSample: () => openTemplates(), onManage: () => openTeXManagement(), onClose: scheduleAutoSave,
+  onSelectExisting: () => selectExistingTeX(), onCreateSample: () => openTemplates(), onManage: () => openTeXManagement(), onClose: scheduleAutoSave,
 });
 const openTeXManagement = openOnDemand(async () => {
   const {createTeXManagement} = await loadFeature('tex-management',()=>import('./tex-management.js'));
@@ -4143,21 +4244,37 @@ onClick('settings-button', showSettings); onClick('main-document', showSettings)
 onClick('application-reload', () => { $('settings-dialog').close(); return reloadUpdatedApplication(); });
 onClick('settings-tex-setup', () => texSetup.open({ reason: 'settings', progress: state.texSetupBusy }));
 onClick('settings-tex-management', () => openTeXManagement());
-onClick('install-synctex', () => {
+async function installNavigationTools(names) {
+  if (!names.length) return;
+  const bin = state.texPackages?.bin;
+  if (collectionCheck?.loading) await collectionCheck.pending;
+  if (!texSetup.snapshot?.environment && !texSetup.snapshot?.managed && state.texPackages?.manager) await texSetup.refresh();
+  if (bin !== state.texPackages?.bin) return;
   const current = teXEnvironment(texSetup.snapshot);
-  const program = state.texPackages?.programs?.find(value => value.name === 'synctex');
-  const packages = program?.packages?.length ? program.packages : ['synctex', ...(state.meta?.platform === 'windows' ? ['synctex.windows'] : [])];
+  const programs = state.texPackages?.programs || [];
+  const packages = [...new Set(names.flatMap(name => {
+    const entry = programs.find(p => p.name === name);
+    if (entry?.packages?.length) return entry.packages;
+    return name === 'synctex' && state.meta?.platform === 'windows' ? ['synctex', 'synctex.windows'] : [name];
+  }))];
   if (current.canInstallPackages) {
-    return texSetup.open({ reason: 'packages', operation: 'packages', packages, reinstall: true });
+    return texSetup.open({ reason: 'packages', operation: 'packages', packages, repairMissing: true,
+      submitToDirectory: current.directory });
   }
   if (current.managerApplication) return openTeXManagement({ openManager: true });
-  if (current.directory || state.meta?.latexmk || state.texPackages?.manager) return openTeXManagement({ packages, reinstall: true });
+  if (current.directory || state.meta?.latexmk || state.texPackages?.manager) {
+    return openTeXManagement({ packages, reinstall: true });
+  }
   return texSetup.open({ reason: 'settings' });
-});
+}
+onClick('install-synctex', () => installNavigationTools(['synctex']));
+onClick('tex-tools-notice-action', () => installNavigationTools(missingEditorTools()));
 $('language-setting').addEventListener('change', event => {
   if ($('settings-dialog').open) applyLanguage(event.target.value, { preview: true });
 });
 $('settings-dialog').addEventListener('close', () => {
+  const packageNames = $('tex-packages-help').querySelector('[data-testid="tex-package-names"]');
+  if (packageNames) { packageNames.value = ''; packageNames.dispatchEvent(new Event('input')); }
   if (getLanguage() !== state.preferences.language) applyLanguage(state.preferences.language);
 });
 onClick('close-all-tabs', closeAllDocuments);
@@ -4197,6 +4314,7 @@ $('appearance-dialog').addEventListener('close', () => {
   appearanceDraft = null;
   applyAppearance(state.preferences.appearance);
 });
+onClick('home-reopen-setup',()=>openInitialSetup(true));
 onClick('start-pin-accept', () => createShortcut('pin-start',true)); onClick('start-pin-dismiss', dismissPinOffer);
 onClick('shortcut-start-menu', () => createShortcut('pin-start')); onClick('shortcut-desktop', () => createShortcut('desktop'));
 onClick('pick-project', pickProject); onClick('cancel-picker', cancelPicker); onClick('shutdown-button', shutdown);

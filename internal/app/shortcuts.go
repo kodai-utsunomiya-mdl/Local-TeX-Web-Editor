@@ -133,3 +133,22 @@ func (a *App) InitializeShortcuts() error {
 	}
 	return nil
 }
+
+func (a *App) dismissInitialSetupHandler(w http.ResponseWriter, r *http.Request) {
+	if !requireMethod(w, r, http.MethodPost) {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.config.ShowInitialSetup || a.config.ShowStartPinOffer {
+		config := cloneConfig(a.config)
+		config.ShowInitialSetup = false
+		config.ShowStartPinOffer = false
+		if err := a.saveConfig(config); err != nil {
+			writeError(w, err)
+			return
+		}
+		a.config = config
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"dismissed": true})
+}

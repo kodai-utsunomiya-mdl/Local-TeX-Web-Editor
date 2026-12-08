@@ -173,16 +173,17 @@ try {
       reviewedParent = initial.install?.parent || initial.parent;
       await page.goto(`${ready.url}#token=${encodeURIComponent(ready.token)}`);
       await expect(page.locator('#home-tex-setup')).toBeVisible();
-      if ((await api('/api/state')).showStartPinOffer) {
-        await expect(page.locator('#start-pin-accept')).toBeVisible();
-        await page.locator('#start-pin-dismiss').click();
-        await expect(page.locator('#start-pin-offer')).toBeHidden();
+      if ((await api('/api/state')).showInitialSetup) {
+        const first=page.locator('#initial-setup-dialog');
+        await expect(first).toBeVisible();
+        await expect(first.locator('#start-pin-accept')).toBeVisible();
+        await first.locator('#initial-setup-finish').click();
+        await expect(first).toBeHidden();
         assert.equal(Boolean((await api('/api/state')).showStartPinOffer), false);
       }
-      await expect(page.locator('#home-tex-setup')).toBeEnabled();
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.locator('#home-tex-setup')).toBeInViewport({ ratio: 1 });
-      await expect(page.locator('#home-tex-management')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#home-tex-existing')).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: path.join(output, 'tex-setup-home.png') });
       await page.locator('#home-tex-setup').click();
       await expect(page.locator('#tex-setup-review')).toBeVisible();

@@ -75,9 +75,8 @@ test('インストール済みの一覧を検索し，TeX の管理に必要な�
   await page.locator('#tex-managed-package-names').fill('siunitx; rm');
   await expect(page.locator('#tex-managed-package-add')).toBeDisabled();
   await page.locator('#tex-managed-package-names').fill('siunitx microtype siunitx');
-  await page.locator('#tex-managed-package-reinstall').check();
-  await page.locator('#tex-managed-package-add').click();
-  expect(await page.evaluate(() => added)).toEqual([{ packages: ['siunitx', 'microtype'], reinstall: true }]);
+  await page.locator('#tex-managed-package-reinstall').click();
+  expect(await page.evaluate(() => added)).toEqual([{ packages: ['siunitx', 'microtype'], reinstall: true, submitToDirectory:'/Users/Example/Applications/TinyTeX' }]);
   expect(await page.evaluate(() => removed)).toEqual([]);
   await page.evaluate(() => management.open({ packages: ['synctex', 'synctex.windows'], reinstall: true }));
   expect(await page.evaluate(() => added[1])).toEqual({ packages: ['synctex', 'synctex.windows'], reinstall: true });

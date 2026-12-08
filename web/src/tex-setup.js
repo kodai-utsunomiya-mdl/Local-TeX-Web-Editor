@@ -30,7 +30,7 @@ const stages = {
 
 export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget = () => null,
   onToolsChanged = async () => {}, onStateChange = () => {}, onCompile = async () => {},
-  onCreateSample = () => {}, onManage = () => {}, isBlocked = () => false, getFallbackFocus = () => null, onClose = () => {} }) {
+  onSelectExisting = () => {}, onCreateSample = () => {}, onManage = () => {}, isBlocked = () => false, getFallbackFocus = () => null, onClose = () => {} }) {
   const ui = createImportDialog('tex-setup-dialog', 'TeX をセットアップ');
   ui.dialog.classList.add('tex-setup-dialog');
   const introduction = translated('p', 'TeX 原稿を PDF に組版するための環境を、この PC に導入します。', { class: 'dialog-description' });
@@ -104,11 +104,15 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const homeTitle = translated('h2', 'TeX の導入と管理', { id: 'tex-setup-home-title' });
   const homeStatus = element('p', { id: 'tex-setup-home-status' });
   const homeNote = translated('p', 'TeX のインストールは、TeX 原稿から PDF を作るときに必要です。', { class: 'field-help' });
-  const homeOpen = translated('button', 'TeX をセットアップ…', { id: 'home-tex-setup', type: 'button', class: 'button' });
+  const homeOpen = translated('button', 'TeX を新しくインストール…', { id: 'home-tex-setup', type: 'button', class: 'button' });
   const homeManage = translated('button', 'TeX を管理…', { id: 'home-tex-management', type: 'button', class: 'button' });
   const homeActions = element('div', { class: 'tex-setup-home-actions' });
-  homeActions.append(homeOpen, homeManage);
-  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, homeStatus, homeNote, homeActions); }
+  const useExisting = translated('button','インストール済みの TeX を使う…',{id:'home-tex-existing',type:'button',class:'button'});
+  useExisting.addEventListener('click',()=>onSelectExisting());
+  const installationGuide = translated('a','TeX Live の導入手順',{class:'button',href:'https://www.tug.org/texlive/quickinstall.html',target:'_blank',rel:'noreferrer'});
+  homeActions.append(useExisting, homeOpen, installationGuide, homeManage);
+  const homeTools = element('div',{id:'home-tex-tools',class:'home-tex-tools'});
+  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, homeStatus, homeNote, homeActions, homeTools); }
 
   let session;
   let view = 'review';
@@ -261,15 +265,30 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const error = localError || session.error || (view === 'progress' ? snapshot?.error : '');
     if (error) ui.showError(error); else ui.clearError();
     if (home) {
-      const missing = missingTeXPrograms(meta);
       const current = teXEnvironment(snapshot);
       home.hidden = !snapshot;
+      const location = current.directory || current.bin || meta.texBin || meta.latexmk;
+      const detected = !!(current.directory || meta.latexmk || meta.texPackages?.programs?.some(p=>p.available));
       homeStatus.textContent = working || ['failed', 'cancelled'].includes(snapshot?.status) ? describeStatus()
-        : missing.length ? t('必要なプログラムが見つかりません: {programs}', { programs: missing.join(', ') })
-          : t('利用中: {path}', { path: current.directory || current.bin || meta.texBin || meta.latexmk });
-      homeOpen.textContent = t(working ? 'セットアップの進捗を見る' : 'TeX をセットアップ…');
+        : detected ? t('使用する TeX: {path}',{path:location || meta.texPackages?.bin || ''}) : t('TeX 環境が選択されていません。');
+      homeNote.textContent = t(detected
+        ? '別の TeX 環境への切り替えや、不足するパッケージの追加ができます。'
+        : 'TeX Live や MacTeX がある場合はその環境を選んでください。これから使う場合は TinyTeX をインストールできます。');
+      if (detected && meta.synctex === '' && meta.latexmk) {
+        homeNote.textContent=t('SyncTeX が見つかりません。PDF は表示できますが、原稿と PDF の対応箇所へ移動できません。');
+      } else if (detected && meta.latexmk === '') {
+        homeNote.textContent=t('latexmk が見つからないため、TeX 原稿をコンパイルできません。');
+      }
+      homeOpen.textContent = t(working ? 'セットアップの進捗を見る' : 'TeX を新しくインストール…');
+      useExisting.disabled = locked || working;
       homeOpen.disabled = locked;
-      homeManage.disabled = locked || working || session.checking || !(current.directory || meta.latexmk);
+      homeOpen.hidden = !working && snapshot?.supported === false;
+      installationGuide.hidden = !homeOpen.hidden || detected;
+      if (!detected && snapshot?.supported === false) homeNote.textContent=t('インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。');
+      homeManage.hidden = !detected;
+      homeManage.disabled = locked || working || session.checking;
+      homeTools.hidden = !detected;
+
     }
     if (indicator) {
       indicator.hidden = !snapshot?.id || (!working && snapshot.status !== 'failed' && recentResult !== snapshot.id);
@@ -304,6 +323,10 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       context.directory = inventory.directory || inventory.environment?.directory || '';
       context.revision = inventory.revision || '';
       context.environment = inventory.environment || teXEnvironment(session.snapshot);
+      if (context.repairMissing || context.repairPackages?.length) {
+        const installed = new Set((inventory.packages || []).map(p => p.name));
+        context.reinstall = (context.repairPackages || context.packages).some(name => installed.has(name));
+      }
       if (inventory.environment && session.snapshot) session.accept({...session.snapshot,environment:inventory.environment});
       if (context.missingFile) {
         context.providers = inventory.candidates || [];
@@ -329,7 +352,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const opened = ++generation; localError = null; copyStatus.textContent = '';
     context = { reason: options.reason || 'settings', operation: options.operation || 'install', missingFile: options.missingFile || '', providers: [],
       packages: parseTeXPackageNames(Array.isArray(options.packages) ? options.packages.join(' ') : options.packages) || [],
-      reinstall: !!options.reinstall, target: options.reason === 'home' ? null : options.target || getCompileTarget(), directory: '', revision: '', environment: null };
+      repairPackages: options.repairPackages, repairMissing: !!options.repairMissing, reinstall: !!options.reinstall, target: options.reason === 'home' ? null : options.target || getCompileTarget(), directory: '', revision: '', environment: null };
     parentEdited = false; parent.input.value = session.snapshot?.install?.parent || session.snapshot?.parent || '';
     view = options.progress || session.busy ? 'progress' : 'review';
     if (context.operation === 'packages' && !context.missingFile && !context.packages.length) localError = new Error(t('パッケージ名をスペースで区切って入力してください．例: latexmk synctex'));
@@ -337,6 +360,11 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     ui.open(); render(); close.focus();
     await session.refresh();
     if (opened === generation && ui.dialog.open && context.operation === 'packages' && view === 'review') await loadPackageReview();
+    if (options.submitToDirectory && opened === generation && ui.dialog.open && view === 'review' &&
+        !start.disabled && context.directory === options.submitToDirectory && !context.missingFile) {
+      start.click();
+      return;
+    }
     const confirmed = options.confirmedProvider;
     if (confirmed && opened === generation && ui.dialog.open && !start.disabled && context.providers.length === 1 &&
         confirmed.name === context.packages[0] && confirmed.directory === context.directory &&

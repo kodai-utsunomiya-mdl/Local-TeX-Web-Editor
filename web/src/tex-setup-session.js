@@ -22,6 +22,31 @@ export function missingTeXPrograms(meta) {
   });
 }
 
+// An optional tool becomes relevant when the selected compiler uses it, or
+// when the shell actually reports that command missing from a failed build.
+const commandErrors = [
+  /(?:^|[\n:])\s*(?:\d+:\s*)?['"]?([a-z][\w-]*)(?:\.exe)?['"]?:\s*(?:command )?not found\b/gim,
+  /['"]([a-z][\w-]*)(?:\.exe)?['"]\s*(?:is not recognized as|は、?内部コマンド)/gi,
+  /(?:can't (?:exec|spawn)|cannot execute|failed to execute)\s+['"]([a-z][\w-]*)(?:\.exe)?['"][^\n]*(?:no such file|not found)/gi,
+];
+let previousBuild, failedCommands = new Set();
+export function missingDocumentPrograms(meta, build, main) {
+  if (!main) return [];
+  if (previousBuild !== build) {
+    previousBuild = build;
+    failedCommands = new Set();
+    if (build?.status === 'failed') {
+      for (const pattern of commandErrors) {
+        for (const match of String(build.log || '').matchAll(pattern)) failedCommands.add(match[1].toLowerCase());
+      }
+    }
+  }
+  const engines = {pdflatex:['pdflatex'], lualatex:['lualatex'], xelatex:['xelatex','xdvipdfmx'], uplatex:['uplatex','dvipdfmx']};
+  const required = new Set(engines[meta?.project?.mode] || []);
+  if (build?.status === 'failed' && build.main === main) for (const command of failedCommands) required.add(command);
+  return (meta?.texPackages?.programs || []).filter(p => !p.available && required.has(p.name)).map(p => p.name);
+}
+
 export function texSetupProgress(snapshot) {
   const downloaded = Math.max(0, Number(snapshot?.downloadedBytes) || 0);
   const total = Math.max(0, Number(snapshot?.downloadTotal) || 0);

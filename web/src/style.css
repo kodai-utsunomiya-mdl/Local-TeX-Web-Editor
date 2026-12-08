@@ -277,9 +277,9 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
 .path-field input { flex: 1 1 auto; }
 .picker-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 9px; padding: 9px 10px; color: var(--secondary); border: 1px solid var(--border); border-radius: 5px; font-size: 11px; line-height: 1.7; }
 .picker-status > span:nth-child(2) { flex: 1 1 170px; }
-.start-pin-offer { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 16px; border-bottom:1px solid var(--border); background:var(--surface); }
+.start-pin-offer, .tex-tools-notice { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 16px; border-bottom:1px solid var(--border); background:var(--surface); }
 .start-pin-offer[hidden] { display:none; }
-.start-pin-offer span { flex:1 1 220px; }
+.start-pin-offer span, .tex-tools-notice span { flex:1 1 220px; }
 .shortcut-settings { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 .shortcut-settings h3 { color: var(--text); font-size: 12px; font-weight: 600; }
 .shortcut-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
