@@ -14,7 +14,7 @@ for (const file of ['README.md', 'README.ja.md']) {
     assert.equal(buttons[0][2].split('?')[0], 'https://apps.microsoft.com/detail/9P6QF32N19HG');
     assert.equal(buttons[1][2], archive + 'macos-universal.zip');
     assert.equal(buttons[2][2], archive + 'linux-x64.tar.gz');
-    assert.ok(markdown.split('\n').some(line => /^\[[^![\]]+\]\(/.test(line) && line.endsWith(']('+archive+'windows-x64.zip)')));
-    assert.ok(markdown.split('\n').some(line => line.startsWith('**v' + version + '**')));
+    assert.ok(markdown.split(/\r?\n/).some(line => /^\[[^![\]]+\]\(/.test(line) && line.endsWith(']('+archive+'windows-x64.zip)')));
+    assert.ok(markdown.split(/\r?\n/).some(line => line.startsWith('**v' + version + '**')));
   });
 }
