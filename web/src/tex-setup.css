@@ -80,3 +80,6 @@
 .tex-home-location { grid-column:1 / -1; display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; margin:4px 0; }
 .tex-home-location #home-tex-change { min-height:24px; padding:2px 9px; font-size:12px; }
 .initial-setup .tex-setup-home-actions { margin-top:8px; }
+
+/* The same impact message is already visible in the banner above Home. */
+.app-shell:has(#tex-tools-notice:not([hidden])) .welcome .tex-impact-note { display:none; }

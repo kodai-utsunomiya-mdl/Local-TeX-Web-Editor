@@ -297,6 +297,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       homeOpen.hidden = !working && snapshot?.supported === false;
       installationGuide.hidden = !homeOpen.hidden || detected;
       if (!detected && snapshot?.supported === false) homeNote.textContent=t('インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。');
+      homeNote.classList.toggle('tex-impact-note', detected && (meta.latexmk === '' || meta.synctex === ''));
       homeNote.hidden = detected && meta.latexmk && meta.synctex && !changing;
       homeTools.hidden = !detected;
 

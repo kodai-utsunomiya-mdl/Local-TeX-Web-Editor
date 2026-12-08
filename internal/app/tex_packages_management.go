@@ -228,17 +228,7 @@ func (a *App) texPackagesHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if r.URL.Query().Get("summary") == "1" {
-		japanese := false
-		for _, p := range result.Packages {
-			if p.Name == "collection-langjapanese" {
-				japanese = true
-				break
-			}
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"directory": result.Directory, "japaneseInstalled": japanese})
-		return
-	}
+
 	writeJSON(w, http.StatusOK, result)
 }
 

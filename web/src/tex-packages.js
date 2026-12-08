@@ -10,9 +10,7 @@ const labels = {
     unsupported: 'This installation cannot be changed from the app. Use its distribution’s management tool or select another TeX installation in Settings.',
     check: 'Open TeX management to check the selected installation and add packages.', manage: 'Manage TeX…',
     setup: 'Set up TeX…', openManager: 'Open the TeX management tool',
-    packages: 'Packages to add', basic: 'latexmk and SyncTeX', japanese: 'Japanese typesetting',
-    japaneseHelp: 'collection-langjapanese includes Japanese engines, classes and fonts, with their dependencies.',
-    reinstall: 'Download these packages again if their files are missing',
+    packages: 'Packages to add',
     invalidPackages: 'Enter package names separated by spaces, for example: latexmk synctex.',
     docs: 'Installation and package guide', docsURL: 'https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor#manage-tex-packages-and-installations',
     addInApp: 'Install packages', managedHelp: 'Packages are installed in the TeX environment shown above.',
@@ -25,9 +23,7 @@ const labels = {
     unsupported: 'この環境はアプリから変更できません。配布元の管理ツールを使うか、設定で別の TeX を選んでください。',
     check: 'TeX の管理画面で、選択中の環境を確認してパッケージの追加へ進めます。', manage: 'TeX を管理…',
     setup: 'TeX をセットアップ…', openManager: 'TeX の管理ツールを開く',
-    packages: '追加するパッケージ', basic: 'latexmk と SyncTeX', japanese: '日本語の組版',
-    japaneseHelp: 'collection-langjapanese には、日本語のエンジン、文書クラス、フォントと、それらが使うパッケージが含まれます。',
-    reinstall: 'ファイルが欠けている場合は、同じパッケージを再取得する',
+    packages: '追加するパッケージ',
     invalidPackages: 'パッケージ名をスペースで区切って入力してください。例: latexmk synctex',
     docs: 'TeX の導入とパッケージの追加手順', docsURL: 'https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/main/README.ja.md#tex-のパッケージと環境を管理する',
     addInApp: 'パッケージを追加', managedHelp: '上に表示した TeX 環境にインストールします。',
@@ -37,12 +33,6 @@ const labels = {
 export function parseTeXPackageNames(input) {
   const names = [...new Set(String(input || '').trim().split(/\s+/))];
   return !names.length || names.length > 128 || names.some(name => !/^[A-Za-z0-9][A-Za-z0-9+_.-]{0,127}$/.test(name)) ? null : names;
-}
-
-export function teXPackagePresets(info) {
-  const programs = (info?.programs || []).filter(p => ['latexmk', 'synctex'].includes(p.name) && !p.available);
-  const packages = [...new Set(programs.flatMap(p => p.packages?.length ? p.packages : [p.name]))];
-  return { programs: programs.map(p => p.name), packages, japanese: ['collection-langjapanese'] };
 }
 
 const views = new WeakMap();
@@ -55,20 +45,21 @@ function element(tag, text, className) {
 }
 
 export function renderTeXPackagesHelp(container, info, { managed = false, canInstall = managed, canSetup = true, managerApplication = '', environmentKnown = true,
-  home = false, collection = null, directory = '', busy = false, onInstall, onSetup, onOpenManager, onManage } = {}) {
+  home = false, requiredPrograms = [], directory = '', busy = false, onInstall, onSetup, onOpenManager, onManage } = {}) {
   if (!container) return;
   const language = getLanguage();
   const prefix = home ? 'home-' : '';
-  const fingerprint = JSON.stringify([language, directory, collection, info, canInstall, canSetup, managerApplication, environmentKnown, busy, !!onInstall, !!onSetup, !!onOpenManager, !!onManage]);
+  const fingerprint = JSON.stringify([language, directory, requiredPrograms, info, canInstall, canSetup, managerApplication, environmentKnown, busy, !!onInstall, !!onSetup, !!onOpenManager, !!onManage]);
   const previous = views.get(container);
   if (previous?.fingerprint === fingerprint) return;
   const origin = info?.bin || info?.manager || directory || '';
   const saved = previous?.origin === origin ? previous.read() : {open: previous?.read().open};
   const text = labels[language] || labels.en;
   const excluded = saved.excluded || new Set();
-  const rows = missingTeXFeatures(info,collection?.installed);
-  const selection = home && renderMissingSelection({language,rows,excluded,target:directory || info?.bin || '',busy,
-    loading:!!collection?.loading,canInstall,element,openManager:managerApplication && onOpenManager,
+  const rows = missingTeXFeatures(info,requiredPrograms);
+  const detected = !!(directory || info?.manager || info?.programs?.some(p=>p.available));
+  const selection = detected && renderMissingSelection({language,rows,excluded,home,target:directory || info?.bin || '',busy,
+    loading:false,canInstall,element,openManager:managerApplication && onOpenManager,
     install:(packages,repairPackages)=>onInstall({packages,repairPackages,submitToDirectory:directory})});
   function mount() {
     if (home && onManage) {
@@ -102,13 +93,6 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
     if (purpose) label.append(element('small',purpose[language === 'ja' ? 0 : 1]));
     item.append(label, element('span', program.available ? text.available : text.missing));
     item.dataset.available = String(!!program.available);
-    if (!program.available && program.packages?.length && canInstall && onInstall) {
-      const add = element('button', language === 'ja' ? '追加' : 'Install', 'button button-small');
-      const title = language === 'ja' ? program.name + ' を追加' : 'Install ' + program.name;
-      add.setAttribute('aria-label', title); add.title = title; add.type = 'button'; add.disabled = busy;
-      add.onclick = () => onInstall({packages: program.packages, repairMissing:true, submitToDirectory:directory});
-      item.append(add);
-    }
     if (program.path) item.title = program.path;
     programs.append(item);
   }
@@ -147,7 +131,6 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
     return;
   }
 
-  const choices = teXPackagePresets(info);
   const packagesLabel = element('label', text.packages);
   const packages = element('input');
   packages.type = 'text'; packages.value = saved.packages || '';
@@ -167,18 +150,7 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
   }
   packages.addEventListener('input', update);
   add.addEventListener('click', () => install(parseTeXPackageNames(packages.value)));
-  const presets = element('div', undefined, 'tex-package-presets');
-  if (!home && choices.packages.length) {
-    const name = choices.programs.map(p => p === 'synctex' ? 'SyncTeX' : p).join(' / ');
-    const missingButton = element('button', language === 'ja' ? name+' を追加' : 'Install '+name, 'button');
-    missingButton.type = 'button'; missingButton.disabled = busy;
-    missingButton.onclick = () => install(choices.packages, true);
-    presets.append(missingButton);
-  }
-  const japanese = element('button', language === 'ja' ? '日本語組版のパッケージを追加' : 'Install Japanese typesetting packages', 'button');
-  japanese.type = 'button'; japanese.disabled = busy; japanese.onclick = () => install(choices.japanese);
-  presets.append(japanese);
-  details.append(element('p', text.managedHelp), packagesLabel, error, actions, presets, element('p', text.japaneseHelp), guide);
+  details.append(element('p', text.managedHelp), packagesLabel, error, actions, guide);
   update();
   mount();
   views.set(container, { fingerprint, origin, read: () => ({excluded, open: details.open, packages: packages.value}) });

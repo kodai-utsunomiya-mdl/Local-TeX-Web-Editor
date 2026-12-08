@@ -1857,7 +1857,6 @@ function missingEditorTools() {
 }
 
 let inspectedPackageBin = '';
-let collectionCheck;
 let initialSetupView;
 let initialSetupAutoShown = false;
 async function openInitialSetup() {
@@ -1879,19 +1878,6 @@ async function openInitialSetup() {
   } catch (error) { initialSetupView=null; initialSetupAutoShown=false; showError(error); }
 }
 
-function homeCollectionStatus(snapshot, current) {
-  if (!current.directory || !state.texPackages?.manager || isTeXSetupRunning(snapshot)) return null;
-  const key = JSON.stringify([current.directory,state.texPackages.bin,snapshot?.id,snapshot?.status]);
-  if (collectionCheck?.key === key) return collectionCheck;
-  const check = collectionCheck = {key,loading:true};
-  check.pending = api('/api/tex/packages?summary=1',{projectRoot:null,timeout:30000}).then(result=>{
-    if (result.directory === current.directory) check.installed = result.japaneseInstalled;
-  }).catch(()=>{}).finally(()=>{
-    check.loading=false;
-    if (collectionCheck === check && !state.closed) renderEditorToolsNotice();
-  });
-  return check;
-}
 function renderEditorToolsNotice() {
   const snapshot = texSetup?.snapshot || state.meta?.texSetup;
   const info = state.texPackages;
@@ -1932,16 +1918,6 @@ function renderToolStatus() {
   $('tex-tool-status').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : state.meta?.toolError || t("例: C:\\texlive\\2025\\bin\\windows．空欄の場合は自動で検索します．");
   $('synctex-tool-status').textContent = state.meta?.synctex ? `synctex: ${state.meta.synctex}` : state.meta?.synctexError || t("SyncTeX で，原稿と PDF の対応する位置へ移動できます．");
   const snapshot = texSetup?.snapshot || state.meta?.texSetup;
-  const current = teXEnvironment(snapshot);
-  const hasEnvironment = !!(current.directory || state.meta?.latexmk);
-  const environmentKnown = !!snapshot?.environment || !!snapshot?.managed;
-  const canReviewSyncTeX = current.canInstallPackages || (!environmentKnown && !!state.texPackages?.manager);
-  $('synctex-setup').hidden = !state.meta || typeof state.meta.synctex !== 'string' || !!state.meta.synctex;
-  $('install-synctex').firstElementChild.textContent = t(canReviewSyncTeX ? 'SyncTeX を追加'
-    : current.managerApplication ? 'TeX の管理ツールを開く' : hasEnvironment ? 'TeX を管理…' : 'TeX をセットアップ…');
-  $('synctex-setup-help').textContent = t(canReviewSyncTeX ? '選択中の TeX 環境に SyncTeX を追加します。'
-    : current.managerApplication ? '公式の TeX 管理ツールを開き，SyncTeX のパッケージを追加できます．'
-      : hasEnvironment ? 'TeX の管理画面で，この環境で利用できる操作を確認できます．' : 'TeX の標準構成には SyncTeX も含まれます．');
   renderPackageActions($('tex-packages-help'), snapshot);
 }
 function renderPackageActions(host, snapshot, home = false) {
@@ -1949,10 +1925,10 @@ function renderPackageActions(host, snapshot, home = false) {
   const current = teXEnvironment(snapshot);
   const environmentKnown = !!snapshot?.environment || !!snapshot?.managed;
   renderTeXPackagesHelp(host, state.texPackages, {
-    home, collection: home ? homeCollectionStatus(snapshot,current) : null, directory: current.directory, canInstall: current.canInstallPackages, canSetup: !!snapshot?.supported, managerApplication: current.managerApplication, environmentKnown,
+    requiredPrograms: state.homeVisible ? [] : missingDocumentPrograms(state.meta,state.build,currentCompileTarget()),
+    home, directory: current.directory, canInstall: current.canInstallPackages, canSetup: !!snapshot?.supported, managerApplication: current.managerApplication, environmentKnown,
     busy: state.texSetupBusy || !!state.operation || isRunning(),
     onInstall: async values => {
-      if (collectionCheck?.loading) await collectionCheck.pending;
       return texSetup?.open({reason:'packages',operation:'packages',...values});
     },
     onSetup: () => texSetup?.open({ reason: 'settings' }),
@@ -2752,7 +2728,6 @@ function renderControls() {
   $('settings-tex-setup').disabled = busy || running;
   $('settings-tex-setup').firstElementChild.textContent = t(state.texSetupBusy ? 'セットアップの進捗を見る' : 'TeX をセットアップ…');
   $('settings-tex-management').disabled = busy || running || state.texSetupBusy || !(teXEnvironment(texSetup?.snapshot).directory || state.meta?.latexmk);
-  $('install-synctex').disabled = busy || running || state.texSetupBusy;
   $('tex-bin').disabled = busy || state.texSetupBusy;
   $('project-tex-bin').disabled = busy || state.texSetupBusy || !!state.folderPicker;
   $('show-project').disabled = busy;
@@ -3807,6 +3782,7 @@ function loadLogIssues() {
 function initializeLogIssues(createLogIssues) {
   return createLogIssues({
     container: $('log-locations'), onLogLine: revealRawLogLine,
+    hasProgram: name=>!!state.texPackages?.programs?.find(p=>p.name===name)?.available,
     lookupLocalPackage: file => api('/api/tex/packages/lookup?local=1&file='+encodeURIComponent(file),{projectRoot:null,timeout:15000}),
     onOpen: (path, line) => runTask(async () => {
       setLogExpanded(false);
@@ -3816,6 +3792,10 @@ function initializeLogIssues(createLogIssues) {
     }),
     onAction: action => runTask(async () => {
       if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
+      else if (action.kind === 'program') {
+        if (state.texPackages?.programs?.find(p=>p.name===action.program)?.available) await showSettings();
+        else await installNavigationTools([action.program]);
+      }
       else if (action.kind === 'package') await texSetup.open({reason:'compile',operation:'packages',missingFile:action.file,confirmedProvider:action.provider});
       else if (action.kind === 'path') { await navigator.clipboard.writeText(action.path); toast(t('パスをコピーしました．')); }
     }),
@@ -4227,7 +4207,6 @@ onClick('settings-tex-management', () => openTeXManagement());
 async function installNavigationTools(names) {
   if (!names.length) return;
   const bin = state.texPackages?.bin;
-  if (collectionCheck?.loading) await collectionCheck.pending;
   if (!texSetup.snapshot?.environment && !texSetup.snapshot?.managed && state.texPackages?.manager) await texSetup.refresh();
   if (bin !== state.texPackages?.bin) return;
   const current = teXEnvironment(texSetup.snapshot);
@@ -4247,7 +4226,6 @@ async function installNavigationTools(names) {
   }
   return texSetup.open({ reason: 'settings' });
 }
-onClick('install-synctex', () => installNavigationTools(['synctex']));
 onClick('tex-tools-notice-action', () => installNavigationTools(missingEditorTools()));
 $('language-setting').addEventListener('change', event => {
   if ($('settings-dialog').open) applyLanguage(event.target.value, { preview: true });

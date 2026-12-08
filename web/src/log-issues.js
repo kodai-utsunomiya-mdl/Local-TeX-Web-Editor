@@ -11,7 +11,7 @@ const labels = {
 };
 const label = key => labels[key]?.[getLanguage() === 'ja' ? 0 : 1] || key;
 
-export function createLogIssues({ container, onOpen, onLogLine, onAction, lookupLocalPackage }) {
+export function createLogIssues({ container, onOpen, onLogLine, onAction, lookupLocalPackage, hasProgram }) {
   const filters = document.createElement('div'); filters.className = 'log-issue-filters'; filters.setAttribute('role', 'group');
   const status = document.createElement('p'); status.className = 'log-issue-status';
   const list = document.createElement('div'); list.className = 'log-issue-list'; list.dataset.testid = 'log-issue-list';
@@ -72,6 +72,7 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction, lookup
         const button = document.createElement('button'); button.type = 'button'; button.className = 'button button-small';
         const ja = getLanguage() === 'ja';
         button.textContent = action.kind === 'compiler' ? (ja ? 'コンパイラー設定を開く' : 'Open compiler settings')
+          : action.kind === 'program' ? (hasProgram?.(action.program) ? (ja?'TeX の環境を確認':'Check TeX installation') : (ja?(action.program==='biber'?'Biber':action.program)+' を追加':'Install '+action.program))
           : action.kind === 'package' ? (ja ? action.file + ' のパッケージを追加…' : 'Install package for ' + action.file + '…')
           : (ja ? '同名ファイルのパスをコピー: ' : 'Copy path to matching file: ') + action.path;
         let provider;

@@ -1,3 +1,4 @@
+import { missingTeXCommand } from './tex-command-error.js';
 import { texDiagnosticHelp } from './tex-diagnostic-help.js';
 import { createLogLocationLookup, createLogPathResolver } from './tex-tools.js';
 
@@ -88,6 +89,8 @@ export function extractLogIssues(log, files = [], projectRoot = '', { main = '',
       const bib = /---line\s+\d+\s+of file/.test(row);
       const severity = /warning|(?:Over|Under)full\s+\\[hv]box/i.test(location.message) ? 'warning' : 'error';
       add(i, location.message, { ...location, severity, bib });
+    } else if (missingTeXCommand(row)) {
+      add(i,row,{severity:'error',bib:['biber','bibtex','upbibtex'].includes(missingTeXCommand(row))});
     } else if (/^.*\.(?:sty|cls|tex|ltx|cfg):\d+:\s+.*(?:Error:|Warning:|Undefined control sequence|Missing |Emergency stop|Fatal error)/i.test(row)) {
       add(i, row, { severity: /Warning:/i.test(row) ? 'warning' : 'error' });
     } else if (/^Runaway argument\?|^pdf(?:TeX|TeX warning|TeX error)|^I couldn't open style file/.test(row) && /Runaway argument|warning|error|couldn't open/i.test(row)) {
@@ -172,6 +175,8 @@ export function buildFailureHint(log, language = 'en') {
 
 export function issueTitle(issue, language = 'en') {
   const ja = language === 'ja', msg = issue.message;
+  const program = missingTeXCommand(msg);
+  if (program) return ja ? program+' が見つかりません' : program+' was not found';
   const detail = texDiagnosticHelp(msg, language);
   if (detail) return detail.title;
   if (/Undefined control sequence/.test(msg)) return issue.command
@@ -190,6 +195,7 @@ export function issueTitle(issue, language = 'en') {
 
 export function issueGuidance(issue, language = 'en') {
   const message = issue.message;
+  if (missingTeXCommand(message)) return language==='ja'?'この原稿の処理に必要なプログラムを、選択中の TeX 環境で確認してください。':'Check this program in the TeX installation used for this document.';
   const detail = texDiagnosticHelp(message, language);
   if (detail) return detail.help;
   const localized = (ja, en) => language === 'ja' ? ja : en;
@@ -228,6 +234,8 @@ export function issueGuidance(issue, language = 'en') {
 }
 
 export function diagnosticActions(issue, files, root, workingDirectory = root) {
+  const program = missingTeXCommand(issue.message);
+  if (program && issue.severity === 'error') return [{kind:'program',program}];
   if (/needs format\s+['\x60](?:pLaTeX2e|upLaTeX2e)/i.test(issue.message)) return [{ kind: 'compiler' }];
   const missing = /(?:File|I can't find file)\s+['"\x60]([^'"\x60]+)['"](?:\s+not found)?/i.exec(issue.message);
   if (issue.severity !== 'error' || !missing) return [];

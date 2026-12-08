@@ -123,3 +123,15 @@ test('a missing file suggests existing project paths relative to the compiler', 
   const missing = {severity:'error',message:"LaTeX Error: File 'localstyle.sty' not found."};
   assert.deepEqual(diagnosticActions(missing,[],'/p'),[{kind:'package',file:'localstyle.sty'}]);
 });
+
+test('a missing bibliography or Japanese command has its own install action; missing input files keep file guidance',()=>{
+  for(const [line,name] of [["/bin/sh: 1: biber: not found","biber"],["'uplatex' is not recognized as an internal or external command","uplatex"],["'upbibtex' は、内部コマンドまたは外部コマンドとして認識されていません。","upbibtex"]]){
+    const issue=extractLogIssues(line,[], '', {main:'main.tex'})[0];
+    assert.equal(issue.severity,'error');
+    assert.deepEqual(diagnosticActions(issue,[],''),[{kind:'program',program:name}]);
+    assert.match(issueTitle(issue,'ja'),new RegExp(name));
+  }
+  const [issue]=extractLogIssues("! LaTeX Error: File 'ltjsarticle.cls' not found.",['main.tex']);
+  assert.deepEqual(diagnosticActions(issue,['main.tex'],''),[{kind:'package',file:'ltjsarticle.cls'}]);
+  assert.equal(diagnosticActions({severity:'error',message:"ERROR - Cannot find 'my.bib'"},[],'').some(item=>item.kind==='program'),false);
+});

@@ -14,10 +14,9 @@ for (const existing of [true,false]) {
       {name:'bibtex',available:true,packages:['bibtex']},{name:'biber',available:false,packages:['biber']}
     ];
     await page.route('**/api/state*',route=>route.fulfill({json:{...meta,platform:'windows',showInitialSetup:first,
-      project:null,latexmk:existing?bin+'/latexmk.exe':'',synctex:'',texBin:existing?bin:'',
+      project:null,latexmk:existing?bin+'/latexmk.exe':'',synctex:existing && programs.find(p=>p.name==='synctex').available?bin+'/synctex.exe':'',texBin:existing?bin:'',
       texPackages:{bin:existing?bin:'',manager:existing?bin+'/tlmgr.bat':'',programs:existing?programs:[]},texSetup:job}}));
     await page.route('**/api/initial-setup/dismiss',route=>{first=false;return route.fulfill({json:{dismissed:true}});});
-    await page.route('**/api/tex/packages?summary=1',route=>route.fulfill({json:{directory,japaneseInstalled:false}}));
     await page.route('**/api/tex/packages',route=>route.fulfill({json:{directory,environment,revision:'local-database',packages:[]}}));
     await page.route('**/api/tex/setup',route=>{
       if(route.request().method()==='POST'){
@@ -39,15 +38,27 @@ for (const existing of [true,false]) {
       await expect(initial.locator('#home-tex-change')).toBeVisible();
       const selected=initial.locator('.tex-missing-selection');
       await expect(selected).toBeVisible();
-      await expect(selected.locator('input:checked')).toHaveCount(3);
-      await expect(selected.locator('input[value=SyncTeX]')).toBeChecked();
-      await expect(selected.locator('input[value=Japanese]')).toBeChecked();
-      await selected.locator('input[value=Biber]').uncheck();
+      await expect(selected).toContainText('SyncTeX (推奨)');
+      await expect(selected).not.toContainText('Biber (推奨)');
+      await expect(selected.locator('input')).toHaveCount(0);
+      await expect(selected).not.toContainText('日本語の組版');
+      await expect(selected).not.toContainText('Biber');
+      await expect(selected.getByRole('button',{name:'SyncTeX をインストール'})).toBeEnabled();
       expect(started).toEqual([]);
       await selected.getByTestId('install-selected-tex-tools').click();
       await expect.poll(()=>started.length).toBe(1);
       expect(started[0]).toMatchObject({directory,revision:'local-database',reinstall:false,consent:true});
-      expect(new Set(started[0].packages)).toEqual(new Set(['synctex','synctex.windows','collection-langjapanese']));
+      expect(new Set(started[0].packages)).toEqual(new Set(['synctex','synctex.windows']));
+      programs.find(p=>p.name==='synctex').available=true;
+      job={...job,status:'succeeded',stage:'complete'};
+      await expect(selected).toHaveCount(0,{timeout:15000});
+      await page.locator('#tex-setup-close').click();
+      await initial.locator('#initial-setup-finish').click();
+      await expect(page.locator('#tex-tools-notice')).toBeHidden();
+      await expect(page.locator('#welcome .tex-missing-selection')).toHaveCount(0);
+      await page.reload();
+      await expect(page.locator('#home-tex-change')).toBeVisible();
+      await expect(page.locator('#welcome .tex-missing-selection')).toHaveCount(0);
     }else{
       await expect(initial.locator('#home-tex-existing')).toBeVisible();
       await initial.locator('#home-tex-setup').click();
@@ -73,7 +84,6 @@ test('a deferred missing tool stays visible and can be installed later on Home',
     latexmk:'/existing-tex/bin/latexmk',texBin:'/existing-tex/bin',synctex:'',
     texPackages:{bin:'/existing-tex/bin',manager:'/existing-tex/bin/tlmgr',programs:[{name:'synctex',available:false,packages:['synctex']}]},texSetup:snapshot}}));
   await page.route('**/api/initial-setup/dismiss',route=>{first=false;return route.fulfill({json:{dismissed:true}});});
-  await page.route('**/api/tex/packages?summary=1',route=>route.fulfill({json:{directory:'/existing-tex',japaneseInstalled:true}}));
   await page.route('**/api/shortcuts',route=>route.fulfill({json:{message:'Shortcut action completed'}}));
   await page.goto(session.url+'#token='+encodeURIComponent(session.token));
   const firstDialog=page.locator('#initial-setup-dialog');
