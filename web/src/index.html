@@ -96,19 +96,22 @@
 
     <main id="welcome" class="welcome">
       <div class="welcome-card">
-        <h1 id="home-title" tabindex="-1"><span data-i18n="プロジェクト">Projects</span></h1>
-        <div class="welcome-project-actions">
-          <button type="button" id="welcome-open" class="button button-primary"><span data-i18n="プロジェクトフォルダーを開く">Open project folder</span></button>
-          <button type="button" id="welcome-template" class="button"><span data-i18n="テンプレートから作成">Create from a template</span></button>
-          <button type="button" id="welcome-import-zip" class="button"><span data-i18n="ZIP を読み込む…">Import ZIP…</span></button>
-        </div>
-        <p class="welcome-note"><span data-i18n="原稿 (.tex，.md，.txt など)，参考文献 (.bib)，画像などが入ったフォルダーを選択してください．">Choose a folder containing documents (.tex, .md, .txt), bibliography files (.bib), images, and other project files.</span></p>
-        <p id="project-opening-status" role="status" hidden></p>
+        <h1 class="sr-only" data-i18n="ホーム">Home</h1>
+        <section class="welcome-open-project" aria-labelledby="home-title">
+          <h2 id="home-title" tabindex="-1" data-i18n="プロジェクトを開く・作成する">Open or create a project</h2>
+          <div class="welcome-project-actions">
+            <button type="button" id="welcome-open" class="button button-primary"><span data-i18n="プロジェクトフォルダーを開く">Open project folder</span></button>
+            <button type="button" id="welcome-template" class="button"><span data-i18n="テンプレートから作成">Create from a template</span></button>
+            <button type="button" id="welcome-import-zip" class="button"><span data-i18n="ZIP を読み込む…">Import ZIP…</span></button>
+          </div>
+          <p class="welcome-note"><span data-i18n="原稿 (.tex，.md，.txt など)，参考文献 (.bib)，画像などが入ったフォルダーを選択してください．">Choose a folder containing documents (.tex, .md, .txt), bibliography files (.bib), images, and other project files.</span></p>
+          <p id="project-opening-status" role="status" hidden></p>
+        </section>
         <section id="tex-setup-home" aria-labelledby="tex-setup-home-title" hidden></section>
-        <div id="welcome-recent" class="welcome-recent" hidden>
-          <h2><span data-i18n="最近開いたプロジェクト">Recent projects</span></h2>
+        <section id="welcome-recent" class="welcome-recent" aria-labelledby="recent-projects-heading" hidden>
+          <h2 id="recent-projects-heading"><span data-i18n="最近開いたプロジェクト">Recent projects</span></h2>
           <div id="welcome-recent-list"></div>
-        </div>
+        </section>
       </div>
     </main>
 
@@ -303,7 +306,16 @@
     </nav>
     <p class="field-help" data-i18n="リンクを選ぶと，外部サイトを別のタブで開きます．">Links open an external website in a new tab.</p>
     <details id="help-shortcuts" class="help-section"><summary data-i18n="キーボードショートカット">Keyboard shortcuts</summary><table class="help-shortcuts"><thead><tr><th scope="col" data-i18n="操作">Action</th><th scope="col" data-i18n="キー">Keys</th></tr></thead><tbody id="help-shortcut-list"></tbody></table></details>
-    <details id="help-troubleshooting" class="help-section" open><summary data-i18n="問題が起きたとき">Troubleshooting</summary><ul class="help-advice"><li data-i18n="コンパイルに失敗したときは，ログの末尾と原稿のエラー箇所を確認してください．">If compilation fails, check the end of the log and the error locations in the source.</li><li data-i18n="TeX や SyncTeX が見つからないときは，設定で TeX Live の場所と導入の手順を確認してください．">If TeX or SyncTeX is missing, open Settings to check the TeX Live location and installation instructions.</li><li data-i18n="PDF と原稿の対応がずれたときは，原稿を保存して再コンパイルしてください．">If PDF navigation points to an old source position, save and compile the source again.</li></ul><div class="help-actions"><button type="button" id="help-open-log" class="button button-small"><span data-i18n="コンパイルのログを開く">Open the compilation log</span></button><button type="button" id="help-open-settings" class="button button-small"><span data-i18n="設定を開く">Open Settings</span></button></div><p id="help-action-note" class="field-help" hidden data-i18n="別の画面で入力中です．ログなどを開くには，先にその画面で保存またはキャンセルしてください．">Another dialog is open. Save or cancel its changes before opening the log or other settings.</p></details>
+    <details id="help-troubleshooting" class="help-section" open>
+      <summary data-i18n="問題が起きたとき">Troubleshooting</summary>
+      <dl class="help-advice">
+        <div data-help-scope="home" hidden><dt data-i18n="最近のプロジェクトを開けない">A recent project will not open</dt><dd data-i18n="フォルダーを移動した場合は「プロジェクトフォルダーを開く」で新しい場所を選びます。古い場所は「…」から「最近の一覧から外す」で整理できます。">If you moved the folder, use Open project folder to select its new location. Remove the old location with More actions → Remove from recent.</dd></div>
+        <div data-help-scope="home" hidden><dt data-i18n="TeX を用意したい">Set up TeX for PDF compilation</dt><dd data-i18n="ホームの「TeX の導入と管理」で TinyTeX をインストールできます。すでに TeX Live や MacTeX がある場合は、そのフォルダーを選びます。">Install TinyTeX under TeX setup and management on Home, or select the folder containing your existing TeX Live or MacTeX installation.</dd></div>
+        <div data-help-scope="editor" hidden><dt data-i18n="コンパイルが途中で止まる">Compilation stopped</dt><dd data-i18n="「エラーと警告」の先頭のエラーを開くと、原因と対処が表示されます。ファイル名と行番号を選ぶと原稿へ移動します。不足するパッケージが特定できた場合は、そのエラーの下に追加ボタンが出ます。">Open the first error under Errors and warnings. Select its file and line number to jump to the source. If the editor identifies a missing package, an install button appears beneath the error.</dd></div>
+        <div data-help-scope="editor" hidden><dt data-i18n="原稿と PDF の間を移動できない">Navigation between source and PDF is unavailable</dt><dd data-i18n="PDF の上部で対応する原稿名を確認します。編集後はその原稿を再コンパイルしてください。SyncTeX が見つからない場合は「設定 → TeX と組版」から追加できます。">Check the source filename above the PDF. Recompile that document after editing it. If SyncTeX is missing, install it from Settings → TeX and compilation.</dd></div>
+      </dl>
+      <div class="help-actions"><button type="button" id="help-open-log" class="button button-small"><span data-i18n="コンパイルのログを開く">Open the compilation log</span></button><button type="button" id="help-open-settings" class="button button-small"><span data-i18n="設定を開く">Open Settings</span></button></div><p id="help-action-note" class="field-help" hidden data-i18n="別の画面で入力中です．ログなどを開くには，先にその画面で保存またはキャンセルしてください．">Another dialog is open. Save or cancel its changes before opening the log or other settings.</p>
+    </details>
     <details id="help-about" class="help-section"><summary data-i18n="アプリの情報">About the app</summary><p class="field-help" data-i18n="バージョン，OS，アプリのアーキテクチャ，TeX の利用状況を表示します．コピーする内容は以下のとおりです．">The app version, OS, app architecture, and TeX availability are shown below. Copy uses exactly this information.</p><label class="sr-only" for="help-environment" data-i18n="環境情報">Environment information</label><textarea id="help-environment" readonly rows="10" spellcheck="false"></textarea><div class="help-actions"><button type="button" id="help-copy-environment" class="button button-small"><span data-i18n="環境情報をコピー">Copy environment information</span></button><p id="help-copy-status" class="field-help" role="status"></p></div></details>
   </dialog>
 

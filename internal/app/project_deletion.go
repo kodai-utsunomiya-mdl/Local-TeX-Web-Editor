@@ -317,14 +317,53 @@ func (a *App) removeDeletedProjectCache(root string) error {
 	}
 	a.cacheMu.Lock()
 	defer a.cacheMu.Unlock()
-	entry, err := inspectEntryTree(context.Background(), base, filepath.ToSlash(relative))
+	// This folder contains replaceable PDF previews and their indexes. Hold the
+	// cache writer lock and remove directory entries without reading PDF bytes
+	// or comparing timestamps that may change during a preview.
+	cachePath, info, err := entryTreePath(base, filepath.ToSlash(relative))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	return removeInspectedEntry(base, entry)
+	if !info.IsDir() {
+		return fmt.Errorf("PDF cache is not a directory: %s", cachePath)
+	}
+	cache, err := os.OpenRoot(cachePath)
+	if err != nil {
+		return err
+	}
+	files, err := os.ReadDir(cachePath)
+	if err == nil {
+		for _, file := range files {
+			// A cache is flat. Remove the entry itself, never follow a child link.
+			if err = cache.Remove(file.Name()); errors.Is(err, os.ErrNotExist) {
+				err = nil
+			}
+			if err != nil {
+				break
+			}
+		}
+	}
+	closeErr := cache.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	latest, err := os.Lstat(cachePath)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(info, latest) {
+		return fmt.Errorf("PDF cache directory was replaced: %s", cachePath)
+	}
+	return platform.RemoveEmptyDirectory(cachePath, latest)
 }
 
 func (a *App) removeDeletedProjectStateLocked(inspection projectDeletion) error {
@@ -550,7 +589,7 @@ func (a *App) projectDeleteHandler(w http.ResponseWriter, r *http.Request) {
 		"state": a.stateLocked(false, language),
 	}
 	if cleanupErr != nil {
-		result["warning"] = messages.Text(language, "プロジェクトを削除しましたが，一部の設定，草稿，PDF の記録を消去できませんでした: %v", cleanupErr)
+		result["warning"] = messages.Text(language, "一部の設定，草稿，PDF の記録を消去できませんでした: %v", cleanupErr)
 	}
 	unlock()
 	if err := cleanup(); err != nil {

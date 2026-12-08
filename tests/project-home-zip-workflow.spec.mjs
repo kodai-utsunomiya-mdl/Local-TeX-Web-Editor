@@ -6,7 +6,7 @@ import { test as editorTest, json, openProject, openEditor, setAutoSave } from '
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 const source = page => page.getByTestId('editor').locator('.cm-content');
 const card = (page, root) => page.locator('.project-home-card').filter({ has: page.locator('.project-home-path', { hasText: root }) });
-const menu = page => page.locator('#project-home-zip-menu');
+const menu = page => page.locator('#project-home-actions-menu');
 const storageURL = (kind, root) => `/api/storage?${new URLSearchParams({ key: `${kind}:${root}` })}`;
 const normalized = content => content.replace(/\r\n/g, '\n');
 
@@ -31,7 +31,7 @@ async function openHome(page) {
 }
 
 async function openZIPMenu(page, root) {
-  await card(page, root).locator('[data-action="zip"]').click();
+  await card(page, root).locator('[data-action="more"]').click();
   await expect(menu(page)).toBeVisible();
 }
 
@@ -77,7 +77,7 @@ test('ホームで現在のプロジェクトを ZIP にすると全ての未保
   const pending = page.waitForEvent('download'); await menu(page).locator('[data-action="download"]').click();
   const download = await pending;
   expect(download.suggestedFilename()).toBe('Research project.zip');
-  await expect(card(page, current).locator('[data-action="zip"]')).toBeFocused();
+  await expect(card(page, current).locator('[data-action="more"]')).toBeFocused();
   await expect(page.locator('#welcome')).toBeVisible(); await expect(page).toHaveTitle('Projects — Local TeX Web Editor');
   expect((await json(session, '/api/state')).project.root).toBe(current);
   expect(normalized(await readFile(path.join(current, 'main.tex'), 'utf8'))).toBe(main);
@@ -107,7 +107,7 @@ test('別の履歴を ZIP にしても現在の本文と草稿が残り，対象
   const pending = page.waitForEvent('download'); await menu(page).locator('[data-action="download"]').click();
   const download = await pending;
   expect(download.suggestedFilename()).toBe('Earlier paper.zip');
-  await expect(card(page, previous).locator('[data-action="zip"]')).toBeFocused();
+  await expect(card(page, previous).locator('[data-action="more"]')).toBeFocused();
   const imported = await inspectDownloadedZIP(session, download, 'Verify earlier project ZIP');
   expect(await readFile(path.join(imported, 'main.tex'), 'utf8')).toBe('Saved earlier manuscript\n');
   expect(await readFile(path.join(imported, 'references.bib'), 'utf8')).toBe('@book{earlier,title={Earlier research}}\n');
@@ -134,13 +134,13 @@ test('履歴の ZIP を名前を付けて保存する操作を取り消し，エ
     await route.fulfill({ status: requests.length === 1 ? 200 : 503, json: requests.length === 1 ? { cancelled: true } : { error: 'The destination is unavailable.' } });
   });
   await openHome(page);
-  const button = card(page, previous).locator('[data-action="zip"]');
-  await button.focus(); await page.keyboard.press('ArrowUp');
+  const button = card(page, previous).locator('[data-action="more"]');
+  await button.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
   await expect(menu(page).locator('[data-action="save-as"]')).toBeFocused(); await page.keyboard.press('Enter');
   await expect.poll(() => requests.length).toBe(1); await expect(button).toBeFocused();
   expect(requests[0]).toEqual({ body: { path: previous }, root: null });
   await expect(page.locator('#app-error')).toBeHidden(); await expect(page.locator('#welcome')).toBeVisible();
-  await button.press('ArrowDown'); await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await button.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await expect(page.locator('#app-error')).toContainText('The destination is unavailable.');
   await expect(button).toBeFocused(); await expect(button).toBeEnabled();
   expect(requests[1]).toEqual(requests[0]); expect((await json(session, '/api/state')).project.root).toBe(current);
@@ -153,9 +153,10 @@ test('見つからないフォルダーでは ZIP 操作を止め，再確認後
   const previous = await addEarlierProject(session), current = (await openProject(session)).project.root;
   await openEditor(page, session);
   const moved = previous + ' moved'; await rename(previous, moved); await openHome(page);
-  const previousCard = card(page, previous), button = previousCard.locator('[data-action="zip"]');
-  await expect(previousCard).toHaveAttribute('data-project-status', 'missing'); await expect(button).toBeDisabled();
-  await expect(button).toHaveAttribute('title', /project folder/i);
+  const previousCard = card(page, previous), button = previousCard.locator('[data-action="more"]');
+  await expect(previousCard).toHaveAttribute('data-project-status', 'missing'); await button.click();
+  await expect(menu(page).locator('[data-action="download"]')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await rename(moved, previous); await previousCard.locator('[data-action="refresh"]').click();
   await expect(button).toBeEnabled(); await openZIPMenu(page, previous);
   const pending = page.waitForEvent('download'); await menu(page).locator('[data-action="download"]').click();
@@ -173,7 +174,7 @@ test('ホームで現在の本文の保存が競合した場合は ZIP を作ら
   page.on('request', request => { if (new URL(request.url()).pathname === '/api/project/download') archives.push(request); });
   await openHome(page); await openZIPMenu(page, current); await menu(page).locator('[data-action="download"]').click();
   await expect(page.locator('#app-error')).toBeVisible(); await expect(page.locator('#error-action')).toBeVisible();
-  await expect(card(page, current).locator('[data-action="zip"]')).toBeEnabled(); expect(archives).toHaveLength(0);
+  await expect(card(page, current).locator('[data-action="more"]')).toBeEnabled(); expect(archives).toHaveLength(0);
   await expect(page.locator('#welcome')).toBeVisible();
   await page.locator('#error-action').click(); await expect(page.locator('#conflict-dialog')).toBeVisible();
   await expect(page.locator('#editing-content')).toHaveValue(/Edited in this window/);
@@ -188,24 +189,23 @@ for (const language of ['en', 'ja']) test.describe(`${language} project ZIP on H
     await openEditor(page, session); await openHome(page);
     await capture(page, testInfo, `project-home-${language}.png`);
     await openZIPMenu(page, previous);
-    await expect(menu(page).getByRole('menuitem')).toHaveCount(2);
+    await expect(menu(page).getByRole('menuitem')).toHaveCount(5);
     await expect(menu(page).locator('[data-action="download"]')).toHaveText(language === 'ja' ? 'プロジェクトを ZIP でダウンロード' : 'Download project as ZIP');
     await capture(page, testInfo, `project-home-zip-${language}.png`);
-    await page.keyboard.press('Escape'); await expect(card(page, previous).locator('[data-action="zip"]')).toBeFocused();
+    await page.keyboard.press('Escape'); await expect(card(page, previous).locator('[data-action="more"]')).toBeFocused();
     await page.locator('#theme-toggle').click(); await openZIPMenu(page, current);
     await capture(page, testInfo, `project-home-zip-${language}-light.png`);
     await page.keyboard.press('Escape'); await page.setViewportSize({ width: 390, height: 844 });
-    const button = card(page, previous).locator('[data-action="zip"]');
-    await button.scrollIntoViewIfNeeded(); await button.focus(); await page.keyboard.press('ArrowUp');
+    const button = card(page, previous).locator('[data-action="more"]');
+    await button.scrollIntoViewIfNeeded(); await button.focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
     await expect(menu(page).locator('[data-action="save-as"]')).toBeFocused();
     await expect(menu(page).locator('[data-action="download"]')).toBeInViewport();
     await expect(menu(page).locator('[data-action="save-as"]')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await capture(page, testInfo, `project-home-zip-${language}-narrow.png`);
     await page.keyboard.press('Escape'); await expect(button).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(card(page, previous).locator('[data-action="rename"]')).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(card(page, previous).locator('[data-action="delete"]')).toBeFocused();
+    await button.press('ArrowUp');
+    await expect(menu(page).locator('[data-action="delete"]')).toBeFocused();
+    await page.keyboard.press('Escape');
   });
 });

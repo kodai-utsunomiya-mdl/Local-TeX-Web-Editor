@@ -285,6 +285,8 @@ test('ビジュアル編集の書式をコピーし，編集画面とプレビ�
   await palette.locator('[data-markdown-paint="color"][data-value="#cc5252"]').click();
   await expect(rich(page).locator('[data-md-color="#cc5252"]')).toHaveText('bold');
   await page.getByRole('button',{name:'Text color & highlight'}).click();
+  await expect(palette.locator('[data-markdown-paint="color"][data-value="#cc5252"]')).toHaveAttribute('aria-pressed','true');
+  await expect(palette.locator('[data-markdown-paint="highlight"][data-value=""]')).toHaveAttribute('aria-pressed','true');
   await palette.locator('[data-markdown-paint="highlight"][data-value="#f4cd4e77"]').click();
   await expect(rich(page).locator('mark[data-md-highlight="#f4cd4e77"]')).toHaveText('bold');
   await page.locator('#editor-fullscreen').click();
@@ -294,6 +296,65 @@ test('ビジュアル編集の書式をコピーし，編集画面とプレビ�
   await expect(page.locator('#markdown-preview-container span[style*="color"]')).toContainText('bold');
   await expect(page.locator('#markdown-preview-container mark')).toHaveText('bold');
   await page.locator('#markdown-fullscreen').click();
+});
+
+test('commits slash-command math with Enter and continues typing after it', async ({page, session}) => {
+  await openMarkdown(page, session, '# Notes\n\nStart here.\n');
+  await rich(page).getByText('Start here.').click();
+  await page.keyboard.press('End');
+  for (const name of ['Inline math','Display math']) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('/');
+    await page.locator('.markdown-block-menu').getByRole('option',{name,exact:true}).click();
+    const field = rich(page).locator('.rich-math-input:visible').last();
+    await expect(field).toBeFocused();
+    await field.fill('x');
+    await field.dispatchEvent('keydown',{key:'Enter',isComposing:true});
+    await expect(field).toBeFocused();
+    if (name === 'Display math') {
+      await field.press('End');
+      await field.press('Shift+Enter');
+      await page.keyboard.insertText('+y');
+      await expect(field).toHaveValue('x\n+y');
+    }
+    await field.press('Enter');
+    await page.keyboard.insertText('After the formula.');
+    await expect(rich(page).locator('.rich-math-editor:visible')).toHaveCount(0);
+    await expect(rich(page)).toContainText('After the formula.');
+  }
+  await expect(rich(page).locator('.rich-math')).toHaveCount(2);
+  await expect(rich(page).locator('p').last()).toHaveText('After the formula.');
+});
+
+test('uses full-width Japanese quotations and preserves tight and loose list spacing', async ({page, session}) => {
+  await openMarkdown(page,session,'# 測定の記録\n\n本文「引用」と測定。\n\n- 親項目\n  - 子項目\n- 次の項目\n\n## 考察\n\n1. 最初の段落\n\n2. 次の段落\n');
+  async function measure(body) {
+    return body.evaluate(el => {
+      const p=[...el.querySelectorAll('p')].find(n=>n.textContent.includes('「'));
+      const r=document.createRange();r.setStart(p.firstChild,2);r.setEnd(p.firstChild,3);
+      const fontSize=parseFloat(getComputedStyle(p).fontSize);
+      const ul=el.querySelector('ul'), nested=ul.querySelector('ul'), next=ul.children[1];
+      const top=n=>n.getBoundingClientRect().top;
+      return {quote:r.getBoundingClientRect().width/fontSize,
+        indent:parseFloat(getComputedStyle(nested).paddingInlineStart)/fontSize,
+        child:(top(nested)-top(ul))/fontSize, sibling:(top(next)-top(nested))/fontSize,
+        loose:parseFloat(getComputedStyle(el.querySelector('ol li p')).marginBottom)/fontSize};
+    });
+  }
+  const check=async body=>{
+    const m=await measure(body);
+    await test.info().attach('markdown-layout.json',{body:JSON.stringify(m),contentType:'application/json'});
+    expect(m.quote).toBeCloseTo(1,1);
+    expect(m.indent).toBeCloseTo(2,1);
+    expect(m.child).toBeCloseTo(1.5,1);
+    expect(m.sibling).toBeCloseTo(1.75,1);
+    expect(m.loose).toBeCloseTo(1,1);
+  };
+  await check(rich(page));
+  await test.info().attach('markdown-layout.png',{body:await rich(page).screenshot(),contentType:'image/png'});
+  await mode(page).selectOption('source');
+  if (!(await page.locator('#markdown-preview-container').isVisible())) await page.locator('#toggle-preview').click();
+  await check(page.locator('#markdown-preview-container .markdown-body'));
 });
 
 test('最近使ったフォルダーを開いた応答が途切れても，開いた原稿に戻る', async ({page,session}) => {

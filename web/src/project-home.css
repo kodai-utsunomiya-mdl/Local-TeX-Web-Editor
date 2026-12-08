@@ -1,6 +1,8 @@
 #welcome .welcome-card { width: min(900px, 100%); }
-#welcome .welcome-recent { margin-top: 30px; padding-top: 0; border-top: 0; }
-#welcome .welcome-recent h2 { font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--text); margin-bottom: 12px; }
+#welcome .welcome-card > section + section { margin-top:30px; border-top:1px solid var(--border); padding-top:22px; }
+#welcome .welcome-card > section > h2 { margin:0 0 14px; font-size:18px; line-height:1.35; font-weight:650; color:var(--text); }
+#welcome .welcome-open-project .welcome-note { margin-bottom:0; }
+.project-home-actions-menu .project-home-zip-heading { font-size:14px; font-weight:650; margin:3px 8px 10px; color:var(--text); }
 .project-home-list { border-top: 1px solid var(--border); }
 .project-home-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; min-width: 0; padding: 16px 0; border-bottom: 1px solid var(--border); }
 .project-home-information { min-width: 0; }
@@ -12,7 +14,9 @@
 .project-home-status-help { margin: 0; color: var(--secondary); font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
 .project-home-card.unavailable .project-home-title h3 { color: var(--secondary); }
 .project-home-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width:0; max-width:100%; }
-.project-zip-menu.project-home-zip-menu { min-width: 240px; }
+.project-zip-menu.project-home-actions-menu { min-width: min(240px, calc(100vw - 12px)); max-height: calc(100dvh - 12px); overflow:auto; }
+.project-home-actions-menu [data-action="rename"] { margin-top:5px; border-top:1px solid var(--border); }
+.project-home-more { min-width:34px; font-weight:700; }
 .project-home-zip-heading { margin: 3px 8px 4px; font-size: 12px; font-weight: 600; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .project-home-zip-help { margin: 0 8px 7px; padding-bottom: 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; line-height: 1.7; }
 .project-home-delete { color: var(--danger); background: transparent; border-color: transparent; }

@@ -126,3 +126,18 @@ func readSourceDigest(root, relative string, buffer []byte) sourceDigest {
 	next, ok := platform.OpenedSourceStamp(f)
 	return sourceDigest{stamp: next, reusable: reliable && ok && first == next && size == next.Size && first.Settled(started), digest: hex.EncodeToString(hash.Sum(nil))}
 }
+
+func (cache *sourceRevisionCache) verifiedStamps(root string, sources map[string]string) map[string]platform.SourceStamp {
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if cache.root != root {
+		return nil
+	}
+	result := make(map[string]platform.SourceStamp)
+	for path, digest := range cache.entries {
+		if digest.reusable && digest.digest == sources[path] {
+			result[path] = digest.stamp
+		}
+	}
+	return result
+}

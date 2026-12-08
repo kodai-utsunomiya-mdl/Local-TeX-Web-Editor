@@ -59,6 +59,7 @@ export async function openEditor(page, session) {
 
 export async function setAutoSave(page, enabled) {
   await page.getByTestId('settings-button').click();
+  await expect(page.getByTestId('autosave-setting')).toBeVisible();
   await page.getByTestId('autosave-setting').setChecked(enabled);
   await page.locator('#save-settings').click();
   await expect(page.getByTestId('autosave-setting')).not.toBeVisible();

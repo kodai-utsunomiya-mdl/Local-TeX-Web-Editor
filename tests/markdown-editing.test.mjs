@@ -237,3 +237,16 @@ test('formatting state follows the nearest list and preserves the enclosing quot
   assert.equal(markdownFormattingState(code).codeBlock, true);
   assert.equal(markdownFormattingState(code).inlineCode, false);
 });
+
+test('text and marker colors track the selection independently', () => {
+  const red = markdownSchema.marks.text_color.create({color:'#CC5252'});
+  const marker = markdownSchema.marks.highlight.create({color:'#12345678'});
+  const text = (value, marks) => markdownSchema.text(value, marks);
+  const paragraph = markdownSchema.nodes.paragraph.create(null,[text('ab',[red]), text('cd',[red,marker]), text('ef',[])]);
+  const paint = state => { const {color,highlight} = markdownFormattingState(state); return [color,highlight]; };
+  assert.deepEqual(paint(richState([paragraph],1,5)),['#cc5252','mixed']);
+  assert.deepEqual(paint(richState([paragraph],4)),['#cc5252','#12345678']);
+  assert.deepEqual(paint(richState([paragraph],5,7)),['','']);
+  const cursor=richState([paragraph],4);
+  assert.deepEqual(paint(cursor.apply(cursor.tr.setStoredMarks([]))),['','']);
+});

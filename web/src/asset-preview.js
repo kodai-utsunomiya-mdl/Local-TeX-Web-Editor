@@ -200,8 +200,10 @@ export class AssetPreview {
         const { pdfjs } = runtime;
         this.ensurePDFViewer(runtime); this.elements['pdf-stage'].hidden = false;
         const task = pdfjs.getDocument({
-          url, httpHeaders: headers, cMapUrl: '/cmaps/', cMapPacked: true,
-          standardFontDataUrl: '/standard_fonts/', wasmUrl: '/wasm/',
+          url, httpHeaders: headers, ...runtime.pdfResourceOptions(error=>{
+            if (this.generation!==generation) return;
+            this.resourceFailure=generation;this.fail(error);
+          }),
           isEvalSupported: false, enableXfa: false, disableAutoFetch: true, disableStream: true,
         });
         this.loadingTask = task;
@@ -262,6 +264,7 @@ export class AssetPreview {
       const view = this.pdfViewer.getPageView(number - 1);
       if (!view) return;
       if (!view.pdfPage) view.setPdfPage(page);
+      if (this.resourceFailure===this.generation) return;
       this.pdfViewer.currentPageNumber = number; this.ready = true;
       if (this.elements.scroll.clientWidth < 50 || this.elements.scroll.clientHeight < 50) {
         this.pendingViewState = { path: this.file.path, kind: this.file.kind, ...position };

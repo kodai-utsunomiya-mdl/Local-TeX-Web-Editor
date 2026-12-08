@@ -1,7 +1,7 @@
 import {loadFeature} from './feature-loader.js';
 import {choiceFilter,matchesChoice} from './choice-filter.js';
 import { t, getLanguage } from './i18n.js';
-import { createImportDialog, element, labelledInput, translated } from './import-dialog.js';
+import { confirmOnEnter, createImportDialog, element, labelledInput, translated } from './import-dialog.js';
 
 function eligibleFiles(project) {
   const files = project?.files || [];
@@ -26,6 +26,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   const name = labelledInput('template-project-name', '新しいプロジェクトのフォルダー名', 'input', { value: 'new-project', maxlength: '120' });
   const create = translated('button', '作成して開く', { type: 'button', class: 'button button-primary', id: 'template-create-project' });
   const cancel = translated('button', '閉じる', { type: 'button', class: 'button' });
+  confirmOnEnter(create, parent.input, name.input);
   let existingPath = '';
   const existing = element('div', {class:'template-existing', hidden:''});
   const existingName = element('code', {dir:'auto'});
@@ -436,10 +437,15 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
 }
 
 async function renderTemplatePage(blob) {
-  const {pdfjs}=await loadFeature('pdf-runtime',()=>import('./pdf-runtime.js'));
+  const {pdfjs,pdfResourceOptions}=await loadFeature('pdf-runtime',()=>import('./pdf-runtime.js'));
+  let resourceError;
   const task=pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,
-    cMapUrl:'/cmaps/',cMapPacked:true,standardFontDataUrl:'/standard_fonts/',wasmUrl:'/wasm/'});
-  try {return await drawTemplatePage(await task.promise);} finally {await task.destroy();}
+    ...pdfResourceOptions(error => { resourceError = error; })});
+  try {
+    const thumbnail = await drawTemplatePage(await task.promise);
+    if (resourceError) throw resourceError;
+    return thumbnail;
+  } finally {await task.destroy();}
 }
 async function drawTemplatePage(doc){
   const page=await doc.getPage(1), natural=page.getViewport({scale:1});

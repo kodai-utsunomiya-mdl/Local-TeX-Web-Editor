@@ -255,8 +255,13 @@ export class PDFViewer {
       task = runtime.pdfjs.getDocument({
         url: `/api/pdf?build=${encodeURIComponent(buildId)}`,
         httpHeaders: { 'X-Local-Token': this.token, 'X-Project-Root': encodeURIComponent(projectRoot), 'Accept-Language': getLanguage() },
-        cMapUrl: '/cmaps/', cMapPacked: true,
-        standardFontDataUrl: '/standard_fonts/', wasmUrl: '/wasm/',
+        ...runtime.pdfResourceOptions(error => {
+          if (generation !== this.generation) return;
+          this.resourceFailure = generation;
+          this.ready = false;
+          this.elements.loading.hidden = true;
+          this.report(error);
+        }),
         isEvalSupported: false, enableXfa: false,
         disableAutoFetch: true,
       });
@@ -335,6 +340,7 @@ export class PDFViewer {
         if (Number.isFinite(position?.left) && Number.isFinite(position?.top)) {
           this.pageViewer.scrollPageIntoView({ pageNumber: number, destArray: [null, { name: 'XYZ' }, position.left, position.top, null], allowNegativeOffset: true, ignoreDestinationZoom: true });
         }
+        if (this.resourceFailure===this.generation) return;
         this.ready = true;
         this.pendingPosition = null;
         this.pageViewer.update();
@@ -349,6 +355,7 @@ export class PDFViewer {
   }
 
   pageRendered(event) {
+    if (this.resourceFailure === this.generation) return;
     const view = this.pageViewer.getPageView(event.pageNumber - 1);
     if (!view || event.source !== view || this.pageViewer.pdfDocument !== this.document) return;
     if (event.error) { this.elements.loading.hidden = true; this.report(event.error); return; }

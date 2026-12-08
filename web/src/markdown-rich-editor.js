@@ -1,4 +1,4 @@
-import { ResizableMarkdownTable, clickBelowLastBlock, leaveTable } from './markdown-table-editor.js';
+import { ResizableMarkdownTable, clickBelowLastBlock, paragraphAfter, leaveTable } from './markdown-table-editor.js';
 import { blockCommandMenu, moveMarkdownBlock } from './markdown-blocks.js';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -104,9 +104,9 @@ class MathView {
     this.input.addEventListener('compositionstart', () => { this.composing = true; });
     this.input.addEventListener('compositionend', () => { this.composing = false; this.commit(); editor.flushPendingText(); });
     this.input.addEventListener('keydown', event => {
-      if (event.isComposing || this.composing) return;
-      if (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key === 'Enter')) {
-        event.preventDefault(); event.stopPropagation(); this.close();
+      if (event.isComposing || this.composing || event.keyCode === 229) return;
+      if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey && !event.altKey)) {
+        event.preventDefault(); event.stopPropagation(); this.close(event.key === 'Enter');
       }
     });
     editor.embeddedViews.add(this); this.setReadOnly(editor.readOnly); this.render();
@@ -118,8 +118,18 @@ class MathView {
     this.field.hidden = false; this.dom.classList.add('is-editing');
     if (edit) { this.input.focus(); if (selectAll) this.input.select(); } else this.preview.focus({preventScroll:true});
   }
-  close() {
-    this.commit(); this.field.hidden = true; this.dom.classList.remove('is-editing'); this.editor.focus();
+  close(continueWriting = true) {
+    this.commit();
+    this.field.hidden = true;
+    this.dom.classList.remove('is-editing');
+    const pos = this.getPos();
+    if (continueWriting && Number.isInteger(pos) && this.view.editable) {
+      const end = pos + this.node.nodeSize;
+      if (!this.node.isInline && paragraphAfter(this.view, end)) return;
+      const {state} = this.view;
+      this.view.dispatch(state.tr.setSelection(Selection.near(state.doc.resolve(end))).scrollIntoView());
+    }
+    this.editor.focus();
   }
   commit() {
     if (this.editor.readOnly || this.node.attrs.tex === this.input.value) return;

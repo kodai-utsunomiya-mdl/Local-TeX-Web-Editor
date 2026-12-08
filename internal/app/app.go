@@ -738,7 +738,7 @@ func (a *App) pdfHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, fail(http.StatusNotFound, "PDF はまだ生成されていません．コンパイルのログを確認してください．"))
 		return
 	}
-	file, err := os.Open(path)
+	file, err := platform.OpenCachedPDF(path)
 	if err != nil {
 		writeError(w, messages.Errorf("PDF を開けません: %w", err))
 		return

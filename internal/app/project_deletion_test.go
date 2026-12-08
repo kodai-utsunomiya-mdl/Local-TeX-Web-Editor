@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -435,5 +437,28 @@ func TestProjectDeletionSupportsAnEmptyFolderAndLegacyDrafts(t *testing.T) {
 	}
 	if _, err := os.Stat(root); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("empty project folder remains: %v", err)
+	}
+}
+
+func TestRemoveCacheDuringPDFDownload(t *testing.T) {
+	a, project := testApp(t)
+	cache := a.projectCacheDirectory(project)
+	path := filepath.Join(cache, "pdf-sample.pdf")
+	writeTestFile(t, path, []byte("sample preview"))
+	file, err := platform.OpenCachedPDF(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	writeTestFile(t, filepath.Join(cache, "pdf-sample.json"), []byte("{}"))
+	if err := a.removeDeletedProjectCache(project); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(cache); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("cache still present: %v", err)
+	}
+	data, err := io.ReadAll(file)
+	if err != nil || string(data) != "sample preview" {
+		t.Fatalf("incomplete download: %q %v", data, err)
 	}
 }

@@ -39,6 +39,13 @@
 .markdown-color-grid button { display:flex; align-items:center; gap:6px; min-width:0; padding:6px 8px; border:1px solid transparent; background:transparent; border-radius:4px; color:inherit; text-align:start; font-size:12px; cursor:pointer; }
 .markdown-color-grid .markdown-color-clear { grid-column:1/-1; }
 .markdown-color-grid button:hover,.markdown-color-grid button:focus-visible { background:var(--accent-soft); border-color:var(--border); }
+.markdown-color-control { display:inline-flex; align-items:center; gap:6px; }
+.markdown-paint-sample { display:inline-block; color:var(--text); background:var(--md-highlight,transparent); border-bottom:3px solid var(--md-color,currentColor); padding-inline:3px; font-weight:700; line-height:1.1; }
+.markdown-paint-sample.color-mixed { border-bottom-style:dashed; }
+.markdown-paint-sample.highlight-mixed { background:repeating-linear-gradient(135deg,transparent 0 3px,var(--border-strong) 3px 5px); }
+.markdown-color-grid button[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); }
+.markdown-color-grid button[aria-pressed="true"]::after { content:'✓'; margin-inline-start:auto; font-weight:bold; }
+.markdown-paint-status { margin-inline-start:8px; color:var(--muted); font-weight:400; }
 .markdown-swatch { height:13px; width:13px; flex:none; border:1px solid var(--border); border-radius:3px; }
 .removed-reference { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; padding:8px 12px; border-bottom:1px solid var(--border); font-size:12px; }
 .removed-reference select { min-width:0; max-width:100%; flex:1 1 120px; }

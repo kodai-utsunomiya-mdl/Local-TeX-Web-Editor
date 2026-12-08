@@ -92,6 +92,10 @@ export function createHelp({ button, dialog, getMeta, getActions, onOpenSettings
       }
     }
     const actions = getActions();
+    for (const topic of dialog.querySelectorAll('[data-help-scope]')) {
+      topic.hidden = topic.dataset.helpScope !== (actions.hasProject ? 'editor' : 'home');
+    }
+    byId('help-open-log').hidden = !actions.hasLog;
     byId('help-open-log').disabled = !actions.log;
     byId('help-open-settings').disabled = !actions.settings;
     byId('help-open-settings').textContent = actions.returnToSettings ? t('設定に戻る') : t('設定を開く');

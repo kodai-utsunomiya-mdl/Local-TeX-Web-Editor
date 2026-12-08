@@ -9,20 +9,33 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   onOpen, onResume, onRename, onExport = async () => {}, canExport = () => true, onDeleted = () => {}, refreshStatus = async () => {}, onRecentChanged = () => {},
   onError = () => {}, onNotice = () => {}, isBlocked = () => false }) {
   list.classList.add('project-home-list');
-  let starting = false, active = null, submitting = false, ending = false, checking = false, removing = false, exporting = false, destroyed = false, renderedSignature = '', zipPath = '';
+  let starting = false, active = null, submitting = false, ending = false, checking = false, removing = false, exporting = false, destroyed = false, renderedSignature = '', menuPath = '';
   const statusText = entry => entry.message || t('プロジェクトの場所を確認できません．フォルダーを選び直してください．');
   const statusLabels = {
     missing: 'フォルダーが見つかりません', 'not-directory': 'この場所はフォルダーではありません',
     unavailable: 'フォルダーを読み取れません', changed: 'フォルダーの場所が変わりました',
   };
 
-  const zipMenu = element('div', { id: 'project-home-zip-menu', class: 'project-zip-menu project-home-zip-menu', role: 'menu', 'aria-describedby': 'project-home-zip-help', hidden: '' });
-  const zipHeading = element('p', { class: 'project-home-zip-heading', dir: 'auto' });
-  const zipHelp = element('p', { id: 'project-home-zip-help', class: 'project-home-zip-help' });
+  const actionsMenu = element('div', { id: 'project-home-actions-menu', class: 'project-zip-menu project-home-actions-menu', role: 'menu', 'aria-describedby': 'project-home-zip-help', hidden: '' });
+  const menuHeading = element('p', { class: 'project-home-zip-heading', dir: 'auto' });
+  const exportHelp = element('p', { id: 'project-home-zip-help', class: 'project-home-zip-help' });
   const download = translated('button', 'プロジェクトを ZIP でダウンロード', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'download' });
   const saveAs = translated('button', 'ZIP にして名前を付けて保存…', { type: 'button', role: 'menuitem', tabindex: '-1', 'data-action': 'save-as' });
-  zipMenu.append(zipHeading, zipHelp, download, saveAs);
-  list.ownerDocument.body.append(zipMenu);
+  function actionItem(key, label, handler) {
+    const item = translated('button', label, { type:'button', role:'menuitem', tabindex:'-1', 'data-action':key });
+    item.onclick = () => {
+      const path = menuPath;
+      closeMenu(true);
+      if (path && !busy()) handler(path);
+    };
+    return item;
+  }
+  const rename = actionItem('rename', '名前を変更…', path => onRename?.(path));
+  const forget = actionItem('forget', '最近の一覧から外す', forgetRecent);
+  const remove = actionItem('delete', 'フォルダーを削除…', inspect);
+  remove.classList.add('project-home-delete');
+  actionsMenu.append(menuHeading, exportHelp, download, saveAs, rename, forget, remove);
+  list.ownerDocument.body.append(actionsMenu);
 
   const dialog = element('dialog', { id: 'project-delete-dialog', class: 'dialog project-delete-dialog', 'aria-labelledby': 'project-delete-title', 'aria-describedby': 'project-delete-description' });
   const heading = element('div', { class: 'dialog-heading' });
@@ -85,46 +98,36 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
       }
       const actions = element('div', { class: 'project-home-actions' });
       const open = translated('button', isCurrent ? '編集に戻る' : '開く', { type: 'button', class: `button button-small${isCurrent ? ' button-primary' : ''}`, 'data-action': isCurrent ? 'resume' : 'open' });
-      const zip = element('button', { id: `project-home-zip-${fragment.childElementCount}`, type: 'button', class: 'button button-small project-home-zip', 'data-action': 'zip',
-        'aria-label': t('「{name}」の ZIP を保存', { name: projectName(path) }), 'aria-haspopup': 'menu', 'aria-controls': zipMenu.id, 'aria-expanded': 'false' }, 'ZIP');
-      const remove = translated('button', '削除…', { type: 'button', class: 'button button-small project-home-delete', 'data-action': 'delete', 'aria-haspopup': 'dialog', 'aria-controls': dialog.id });
-      open.disabled = blocked || (!isCurrent && (running || !available)); remove.disabled = blocked || running || !available;
-      zip.disabled = blocked || running || !available || !canExport(path);
+      const label = t('「{name}」のその他の操作', { name:projectName(path) });
+      const more = element('button', { id:'project-home-actions-' + fragment.childElementCount, type:'button',
+        class:'button button-small project-home-more', 'data-action':'more', title:label, 'aria-label':label,
+        'aria-haspopup':'menu', 'aria-controls':actionsMenu.id, 'aria-expanded':'false' }, '…');
+      open.disabled = blocked || (!isCurrent && (running || !available));
+      more.disabled = blocked || running;
       if (running && !isCurrent) open.title = t('コンパイルが終わるとプロジェクトを開けます．');
-      if (running) remove.title = t('コンパイルが終わるとプロジェクトを削除できます．');
-      if (running) zip.title = t('コンパイルが終わるとプロジェクトの ZIP を保存できます．');
       if (!available && !isCurrent) open.title = statusText(entry);
-      if (!available) remove.title = zip.title = statusText(entry);
       open.addEventListener('click', () => { void openPath(path); });
-      zip.addEventListener('click', () => zipPath === path ? closeZIPMenu(true) : openZIPMenu(path));
-      zip.addEventListener('keydown', event => {
-        if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); openZIPMenu(path, event.key === 'ArrowUp'); }
+      more.addEventListener('click', () => menuPath === path ? closeMenu(true) : openMenu(path));
+      more.addEventListener('keydown', event => {
+        if (['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); openMenu(path, event.key === 'ArrowUp'); }
       });
-      remove.addEventListener('click', () => { void inspect(path); });
-      const rename = translated('button', '名前を変更…', {
-        type: 'button', class: 'button button-small', 'data-action': 'rename', 'aria-haspopup': 'dialog',
-      });
-      rename.setAttribute("aria-label", rename.textContent + " · " + projectName(path));
-      rename.disabled = blocked || running || !available;
-      rename.addEventListener('click', () => onRename?.(path));
-      actions.append(open,zip,rename,remove);
+      actions.append(open, more);
       if (!available) {
+        if (isCurrent) more.disabled = true;
         const retry = translated('button', '再確認', { type: 'button', class: 'button button-small', 'data-action': 'refresh' });
         retry.disabled = blocked;
         retry.addEventListener('click', () => { void recheck(path); }); actions.append(retry);
-      }
-      if (!isCurrent) {
-        const forget = translated('button', '一覧から外す', { type: 'button', class: 'button button-small', 'data-action': 'forget', title: t('最近の一覧から外します．PC 上のファイルと草稿は残ります．') });
-        forget.disabled = blocked;
-        forget.addEventListener('click', () => { void forgetRecent(path); }); actions.append(forget);
       }
       card.append(information, actions); fragment.append(card);
     }
     list.replaceChildren(fragment);
     const section = list.closest('#welcome-recent'); if (section) section.hidden = !entries.length;
-    if (zipPath) {
-      if (blocked || running || !zipButton(zipPath) || zipButton(zipPath).disabled) closeZIPMenu(zipMenu.contains(list.ownerDocument.activeElement));
-      else positionZIPMenu();
+    if (menuPath) {
+      if (blocked || running || !moreButton(menuPath) || moreButton(menuPath).disabled) closeMenu(actionsMenu.contains(list.ownerDocument.activeElement));
+      else {
+        syncMenu(entries.find(entry => entry.path === menuPath));
+        positionMenu();
+      }
     }
     if (focusedPath && focusedAction) {
       const card = [...list.querySelectorAll('[data-project-path]')].find(node => node.dataset.projectPath === focusedPath);
@@ -134,36 +137,48 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   }
 
   function busy() { return destroyed || isBlocked() || starting || active || ending || checking || removing || exporting; }
-  function zipButton(path) {
+  function moreButton(path) {
     const card = [...list.querySelectorAll('[data-project-path]')].find(node => node.dataset.projectPath === path);
-    return card?.querySelector('[data-action="zip"]');
+    return card?.querySelector('[data-action="more"]');
   }
-  function closeZIPMenu(focus = false) {
-    const path = zipPath;
-    zipButton(path)?.setAttribute('aria-expanded', 'false');
-    zipMenu.hidden = true; zipPath = '';
-    if (focus && path) focusCard(path, 'zip');
+  function closeMenu(focus = false) {
+    const path = menuPath;
+    moreButton(path)?.setAttribute('aria-expanded', 'false');
+    actionsMenu.hidden = true; menuPath = '';
+    if (focus && path) focusCard(path, 'more');
   }
-  function positionZIPMenu() {
-    const button = zipButton(zipPath);
-    if (!button) { closeZIPMenu(); return; }
-    button.setAttribute('aria-expanded', 'true'); zipMenu.setAttribute('aria-labelledby', button.id);
-    const anchor = button.getBoundingClientRect(), bounds = zipMenu.getBoundingClientRect();
-    zipMenu.style.left = `${Math.max(6, Math.min(anchor.right - bounds.width, innerWidth - bounds.width - 6))}px`;
-    zipMenu.style.top = `${Math.max(6, Math.min(anchor.bottom + 6, innerHeight - bounds.height - 6))}px`;
+  function positionMenu() {
+    const button = moreButton(menuPath);
+    if (!button) { closeMenu(); return; }
+    button.setAttribute('aria-expanded', 'true'); actionsMenu.setAttribute('aria-labelledby', button.id);
+    const anchor = button.getBoundingClientRect(), bounds = actionsMenu.getBoundingClientRect();
+    actionsMenu.style.left = `${Math.max(6, Math.min(anchor.right - bounds.width, innerWidth - bounds.width - 6))}px`;
+    actionsMenu.style.top = `${Math.max(6, Math.min(anchor.bottom + 6, innerHeight - bounds.height - 6))}px`;
   }
-  function openZIPMenu(path, last = false) {
+  function syncMenu(entry) {
+    const available = entry.status === 'available';
+    download.disabled = saveAs.disabled = !available || !canExport(entry.path);
+    exportHelp.hidden = download.disabled;
+    rename.disabled = remove.disabled = !available;
+    forget.hidden = entry.current;
+  }
+  function menuItems() {
+    return [...actionsMenu.querySelectorAll('button:not([hidden]):not(:disabled)')];
+  }
+  function openMenu(path, last = false) {
     if (busy() || getMeta()?.build?.status === 'running' || list.ownerDocument.querySelector('dialog[open]')) return;
     const entry = recentProjectEntries(getMeta()).find(value => value.path === path);
-    if (!entry || entry.status !== 'available' || !canExport(path)) return;
-    closeZIPMenu(); zipPath = path;
-    zipHeading.textContent = projectName(path);
-    zipHelp.textContent = t(entry.current ? '未保存の変更を保存して，ZIP にまとめます．' : 'このプロジェクトの保存済みファイルを ZIP にまとめます．');
-    zipMenu.hidden = false; positionZIPMenu();
-    (last ? saveAs : download).focus({ preventScroll: true });
+    if (!entry) return;
+    closeMenu(); menuPath = path;
+    menuHeading.textContent = projectName(path);
+    exportHelp.textContent = t(entry.current ? '未保存の変更を保存して，ZIP にまとめます．' : 'このプロジェクトの保存済みファイルを ZIP にまとめます．');
+    syncMenu(entry);
+    actionsMenu.hidden = false; positionMenu();
+    const items = menuItems();
+    (last ? items.at(-1) : items[0])?.focus({ preventScroll: true });
   }
   async function exportPath(saveAs) {
-    const path = zipPath; closeZIPMenu(true);
+    const path = menuPath; closeMenu(true);
     if (!path || busy() || getMeta()?.build?.status === 'running' || !canExport(path)) return;
     exporting = true; refresh();
     try {
@@ -176,25 +191,25 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
       try { await reloadStatus(); } catch (refreshFailure) { onError(refreshFailure); }
     } finally {
       exporting = false; refresh();
-      if (!list.ownerDocument.querySelector('dialog[open]')) focusCard(path, 'zip');
+      if (!list.ownerDocument.querySelector('dialog[open]')) focusCard(path, 'more');
     }
   }
   download.addEventListener('click', () => { void exportPath(false); });
   saveAs.addEventListener('click', () => { void exportPath(true); });
-  zipMenu.addEventListener('keydown', event => {
-    const items = [download, saveAs], index = items.indexOf(list.ownerDocument.activeElement);
+  actionsMenu.addEventListener('keydown', event => {
+    const items = menuItems(), index = items.indexOf(list.ownerDocument.activeElement);
     if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
       items[next]?.focus({ preventScroll: true });
-    } else if (event.key === 'Escape') { event.preventDefault(); closeZIPMenu(true); }
-    else if (event.key === 'Tab') closeZIPMenu(true);
+    } else if (event.key === 'Escape') { event.preventDefault(); closeMenu(true); }
+    else if (event.key === 'Tab') closeMenu(true);
   });
-  const outsideZIPMenu = event => { if (zipPath && !zipMenu.contains(event.target) && !zipButton(zipPath)?.contains(event.target)) closeZIPMenu(); };
-  const movedZIPMenu = event => { if (zipPath && (event.type === 'resize' || !zipMenu.contains(event.target))) closeZIPMenu(zipMenu.contains(list.ownerDocument.activeElement)); };
-  list.ownerDocument.addEventListener('pointerdown', outsideZIPMenu);
-  window.addEventListener('resize', movedZIPMenu);
-  window.addEventListener('scroll', movedZIPMenu, true);
+  const outsideMenu = event => { if (menuPath && !actionsMenu.contains(event.target) && !moreButton(menuPath)?.contains(event.target)) closeMenu(); };
+  const movedMenu = event => { if (menuPath && (event.type === 'resize' || !actionsMenu.contains(event.target))) closeMenu(actionsMenu.contains(list.ownerDocument.activeElement)); };
+  list.ownerDocument.addEventListener('pointerdown', outsideMenu);
+  window.addEventListener('resize', movedMenu);
+  window.addEventListener('scroll', movedMenu, true);
   async function reloadStatus() {
     await refreshStatus();
     refresh();
@@ -216,7 +231,6 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
     }
     starting = true; refresh();
     try {
-      await reloadStatus();
       const status = projectStatusFor(getMeta(), path);
       if (status.status !== 'available') { onNotice(statusText(status)); return; }
       await onOpen?.(path);
@@ -323,7 +337,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
     catch (failure) { onError(failure); }
     finally {
       ending = false; refresh();
-      focusCard(path, 'delete');
+      focusCard(path, 'more');
     }
   }
   async function deleteProject() {
@@ -373,14 +387,14 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   dialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
   dialog.addEventListener('close', () => { void finish(); });
   const stopLanguage = onLanguageChange(() => {
-    closeZIPMenu(); refresh(); translateElements(dialog); translateElements(zipMenu);
+    closeMenu(); refresh(); translateElements(dialog); translateElements(actionsMenu);
     if (active?.inspection) renderInspection(active.inspection, false);
   });
   refresh();
   return { refresh, destroy() {
-    destroyed = true; stopLanguage(); closeZIPMenu();
-    list.ownerDocument.removeEventListener('pointerdown', outsideZIPMenu);
-    window.removeEventListener('resize', movedZIPMenu); window.removeEventListener('scroll', movedZIPMenu, true);
-    if (dialog.open) dialog.close(); dialog.remove(); zipMenu.remove(); list.replaceChildren();
+    destroyed = true; stopLanguage(); closeMenu();
+    list.ownerDocument.removeEventListener('pointerdown', outsideMenu);
+    window.removeEventListener('resize', movedMenu); window.removeEventListener('scroll', movedMenu, true);
+    if (dialog.open) dialog.close(); dialog.remove(); actionsMenu.remove(); list.replaceChildren();
   } };
 }

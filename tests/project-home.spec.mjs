@@ -105,7 +105,7 @@ test('現在のプロジェクトを先頭に置き，重複なく開く操作�
   await expect(page.locator('.project-home-card')).toHaveCount(12);
   await expect(page.locator('.project-home-card').first()).toHaveAttribute('data-project-path', currentPath);
   await expect(currentCard(page).locator('.project-home-current')).toHaveText('このタブで最後に開いたプロジェクト');
-  await expect(currentCard(page).locator('[data-action="delete"]')).toHaveText('削除…');
+  await expect(currentCard(page).getByRole("button")).toHaveCount(2);
   await currentCard(page).locator('[data-action="resume"]').click();
   expect(await page.evaluate(() => resumes)).toBe(1);
   await page.locator('[data-project-path="/projects/other"] [data-action="open"]').click();
@@ -114,8 +114,7 @@ test('現在のプロジェクトを先頭に置き，重複なく開く操作�
   await page.evaluate(() => { meta.build.status = 'running'; home.refresh(); });
   await expect(currentCard(page).locator('[data-action="resume"]')).toBeEnabled();
   await expect(page.locator('[data-project-path="/projects/other"] [data-action="open"]')).toBeDisabled();
-  await expect(currentCard(page).locator('[data-action="zip"]')).toBeDisabled();
-  await expect(currentCard(page).locator('[data-action="delete"]')).toBeDisabled();
+  await expect(currentCard(page).locator('[data-action="more"]')).toBeDisabled();
 });
 
 test('コンパイル状況の更新中も，カードのキー操作を続けられる', async ({ page }) => {
@@ -136,35 +135,33 @@ test('コンパイル状況の更新中も，カードのキー操作を続け�
   await page.evaluate(() => { meta.build.status = 'success'; home.refresh(); });
   await expect(resume).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(currentCard(page).locator('[data-action="zip"]')).toBeFocused();
+  await expect(currentCard(page).locator('[data-action="more"]')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(currentCard(page).locator('[data-action="rename"]')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
+  await expect(page.locator('.project-home-card').nth(1).locator('[data-action="open"]')).toBeFocused();
 });
 
 test('各プロジェクトの ZIP メニューをキーで操作し，取消し後に同じ行へ戻る', async ({ page }) => {
   await openHome(page);
-  const menu = page.locator('#project-home-zip-menu');
-  const currentZIP = currentCard(page).locator('[data-action="zip"]');
+  const menu = page.locator('#project-home-actions-menu');
+  const currentZIP = currentCard(page).locator('[data-action="more"]');
   await currentZIP.focus(); await page.keyboard.press('ArrowUp');
   await expect(menu).toBeVisible();
   await expect(currentZIP).toHaveAttribute('aria-expanded', 'true');
   await expect(menu).toContainText('未保存の変更を保存して');
-  await expect(menu.locator('[data-action="save-as"]')).toBeFocused();
+  await expect(menu.locator('[data-action="delete"]')).toBeFocused();
   await page.keyboard.press('Home'); await expect(menu.locator('[data-action="download"]')).toBeFocused();
-  await page.keyboard.press('ArrowUp'); await expect(menu.locator('[data-action="save-as"]')).toBeFocused();
+  await page.keyboard.press('ArrowUp'); await expect(menu.locator('[data-action="delete"]')).toBeFocused();
   await page.keyboard.press('Escape'); await expect(currentZIP).toBeFocused();
   await expect(menu).toBeHidden(); await expect(currentZIP).toHaveAttribute('aria-expanded', 'false');
   await currentZIP.press('ArrowDown'); await page.keyboard.press('Tab');
   await expect(menu).toBeHidden();
-  await expect(currentCard(page).locator('[data-action="rename"]')).toBeFocused();
+  await expect(page.locator('.project-home-card').nth(1).locator('[data-action="open"]')).toBeFocused();
 
-  const previousZIP = page.locator('[data-project-path="/projects/other"] [data-action="zip"]');
+  const previousZIP = page.locator('[data-project-path="/projects/other"] [data-action="more"]');
   await previousZIP.focus(); await page.keyboard.press('ArrowDown');
   await expect(menu).toContainText('保存済みファイル');
   await page.evaluate(() => { deferExport = true; });
-  await page.keyboard.press('End'); await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => archives)).toEqual([{ path: '/projects/other', saveAs: true }]);
   await expect(previousZIP).toBeDisabled(); await expect(currentCard(page).locator('[data-action="resume"]')).toBeDisabled();
   await page.evaluate(() => releaseExport());
@@ -176,14 +173,14 @@ test('各プロジェクトの ZIP メニューをキーで操作し，取消し
 test('ZIP を作る直前にフォルダーを再確認し，エラー後もホームの操作を続けられる', async ({ page }) => {
   await openHome(page);
   const previous = page.locator('[data-project-path="/projects/other"]');
-  const zip = previous.locator('[data-action="zip"]'), menu = page.locator('#project-home-zip-menu');
+  const zip = previous.locator('[data-action="more"]'), menu = page.locator('#project-home-actions-menu');
   await zip.click();
   await page.evaluate(() => { nextStatuses = [{ path: '/projects/other', status: 'missing', message: 'フォルダーを選び直してください。' }]; });
   await menu.locator('[data-action="download"]').click();
-  await expect(previous).toHaveAttribute('data-project-status', 'missing'); await expect(zip).toBeDisabled();
+  await expect(previous).toHaveAttribute('data-project-status', 'missing'); await expect(zip).toBeEnabled();
   expect(await page.evaluate(() => archives)).toEqual([]);
   expect(await page.evaluate(() => notices)).toEqual(['フォルダーを選び直してください。']);
-  await expect(previous.locator('[data-action="refresh"]')).toBeFocused();
+  await expect(zip).toBeFocused();
   await page.evaluate(() => { nextStatuses = [{ path: '/projects/other', status: 'available' }]; });
   await previous.locator('[data-action="refresh"]').click(); await expect(zip).toBeEnabled();
   await zip.click();
@@ -198,7 +195,7 @@ test('ZIP を作る直前にフォルダーを再確認し，エラー後もホ�
 
 test('一覧が更新されても ZIP メニューの操作を続け，ウィンドウの変更時は閉じる', async ({ page }) => {
   await openHome(page);
-  const button = currentCard(page).locator('[data-action="zip"]'), menu = page.locator('#project-home-zip-menu');
+  const button = currentCard(page).locator('[data-action="more"]'), menu = page.locator('#project-home-actions-menu');
   await button.click();
   await page.evaluate(() => { meta.recentProjects.splice(0, 1); home.refresh(); });
   await expect(menu.locator('[data-action="download"]')).toBeFocused();
@@ -212,7 +209,8 @@ test('一覧が更新されても ZIP メニューの操作を続け，ウィン
 test('一覧と未保存の原稿・草稿を確認し，名前とチェックをそろえても Enter では削除しない', async ({ page }) => {
   await openHome(page);
   await page.evaluate(() => { deferBegin = true; });
-  await currentCard(page).locator('[data-action="delete"]').click();
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click();
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin']);
   await expect(page.locator('#project-delete-dialog')).toBeVisible();
   await expect(page.locator('#project-delete-confirm')).toBeDisabled();
@@ -238,14 +236,15 @@ test('一覧と未保存の原稿・草稿を確認し，名前とチェック�
   await page.locator('#project-delete-cancel').click();
   await expect(page.locator('#project-delete-dialog')).not.toBeVisible();
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin', 'end']);
-  await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
+  await expect(currentCard(page).locator('[data-action="more"]')).toBeFocused();
   expect(await page.evaluate(() => requests[0].projectRoot)).toBe(null);
   expect(await page.evaluate(() => requests[0].timeout)).toBe(0);
 });
 
 test('削除の完了処理を待ってからダイアログを閉じ，操作中は二重に送信しない', async ({ page }) => {
   await openHome(page); await page.evaluate(() => { deferDeleted = true; });
-  await currentCard(page).locator('[data-action="delete"]').click(); await fillConfirmation(page);
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click(); await fillConfirmation(page);
   await page.locator('#project-delete-confirm').click();
   await expect.poll(() => page.evaluate(() => events.includes('deleted-start'))).toBe(true);
   await expect(page.locator('#project-delete-dialog')).toBeVisible();
@@ -266,7 +265,8 @@ test('削除の完了処理を待ってからダイアログを閉じ，操作�
 
 test('確認後に内容が変わると一覧を更新し，名前とチェックをもう一度求める', async ({ page }) => {
   await openHome(page); await page.evaluate(() => { conflictOnce = true; });
-  await currentCard(page).locator('[data-action="delete"]').click(); await fillConfirmation(page);
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click(); await fillConfirmation(page);
   await page.locator('#project-delete-confirm').click();
   await expect(page.locator('#project-delete-message')).toBeVisible();
   await expect(page.locator('#project-delete-entries li')).toHaveCount(4);
@@ -290,18 +290,20 @@ test('小さい画面でもロゴと長いパスを表示し，検査の失敗�
   expect(await page.locator('.app-header').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   expect(await page.locator('#welcome').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.evaluate(() => { failInspection = true; });
-  await currentCard(page).locator('[data-action="delete"]').click();
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click();
   await expect(page.locator('#project-delete-dialog .form-error')).toContainText('Inspection failed');
   await expect(page.locator('#project-delete-confirm')).toBeDisabled();
   await page.locator('#project-delete-cancel').click();
   await expect.poll(() => page.evaluate(() => events)).toEqual(['begin', 'end']);
   await page.evaluate(() => { failInspection = false; });
-  await currentCard(page).locator('[data-action="delete"]').click();
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click();
   await expect(page.locator('#project-delete-dialog')).toBeVisible();
   expect(await page.locator('#project-delete-dialog').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(page.locator('#project-delete-dialog')).not.toBeVisible();
-  await expect(currentCard(page).locator('[data-action="delete"]')).toBeFocused();
+  await expect(currentCard(page).locator('[data-action="more"]')).toBeFocused();
   await expect.poll(() => page.evaluate(() => events.filter(event => event === 'end').length)).toBe(2);
 });
 
@@ -314,9 +316,9 @@ test('外部で移動した最近のプロジェクトを案内し，一覧だ�
   const previous = page.locator('[data-project-path="/projects/other"]');
   await expect(previous).toContainText('フォルダーが見つかりません');
   await expect(previous.locator('[data-action="open"]')).toBeDisabled();
-  await expect(previous.locator('[data-action="zip"]')).toBeDisabled();
-  await expect(previous.locator('[data-action="delete"]')).toBeDisabled();
-  await previous.locator('[data-action="forget"]').click();
+  await previous.locator('[data-action="more"]').click();
+  await expect(page.locator('#project-home-actions-menu [data-action="delete"]')).toBeDisabled();
+  await page.locator('#project-home-actions-menu [data-action="forget"]').click();
   await expect(previous).toHaveCount(0);
   await expect(currentCard(page).locator('[data-action="resume"]')).toBeEnabled();
   expect(await page.evaluate(() => requests)).toEqual([{
@@ -347,7 +349,8 @@ test('開く直前に移動したフォルダーの状態を更新し，再確�
 
 test('削除確認中にフォルダーがなくなった場合は確定を止め，編集中の本文へ戻れる', async ({ page }) => {
   await openHome(page);
-  await currentCard(page).locator('[data-action="delete"]').click();
+  await currentCard(page).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click();
   await fillConfirmation(page);
   await page.evaluate(() => { deletedOutside = true; });
   await page.locator('#project-delete-confirm').click();
@@ -359,7 +362,7 @@ test('削除確認中にフォルダーがなくなった場合は確定を止�
   await expect(page.locator('#project-delete-acknowledge')).not.toBeChecked();
   await page.locator('#project-delete-cancel').click();
   await expect(currentCard(page).locator('[data-action="resume"]')).toBeFocused();
-  await expect(currentCard(page).locator('[data-action="delete"]')).toBeDisabled();
+  await expect(currentCard(page).locator('[data-action="more"]')).toBeDisabled();
   await currentCard(page).locator('[data-action="resume"]').click();
   expect(await page.evaluate(() => resumes)).toBe(1);
   expect(await page.evaluate(() => requests.filter(request => request.method === 'DELETE').length)).toBe(1);

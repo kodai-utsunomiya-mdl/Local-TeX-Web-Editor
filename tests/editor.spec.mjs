@@ -342,12 +342,15 @@ test.describe('Interface language', () => {
     await expect(page.getByTestId('tex-packages').locator('summary').first()).toHaveText('Add TeX packages');
     await page.getByTestId('tex-package-names').fill('siunitx');
     await expect(page.getByTestId('tex-packages').locator('textarea')).toHaveCount(0);
-    const addition=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/tex/setup' && req.method()==='POST');
-    await page.route('**/api/tex/setup',route=>route.request().method()==='POST'
-      ? route.fulfill({status:409,json:{error:'Package destination changed'}}) : route.continue());
+    const additions=[];
+    await page.route('**/api/tex/setup',async route=>{
+      if (route.request().method()!=='POST') return route.continue();
+      additions.push(route.request().postDataJSON());
+      await route.fulfill({status:422,json:{error:'Test package request received'}});
+    });
     await page.getByTestId('tex-package-add').click();
-    expect((await addition).postDataJSON().packages).toEqual(['siunitx']);
-    await page.unroute('**/api/tex/setup');
+    await expect(page.locator('#tex-setup-dialog .form-error')).toContainText('Test package request received');
+    expect(additions.map(input=>input.packages)).toEqual([['siunitx']]);
     await page.locator('#tex-setup-close').click();
     await page.locator('#save-settings').click();
     await expect(page.locator('#settings-dialog')).not.toBeVisible();
@@ -1619,6 +1622,16 @@ test('ヘルプに表示言語のリンクと操作方法を示し，環境情�
   await page.locator('#help-copy-environment').click();
   await expect.poll(async () => (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')).toBe(environment.replaceAll('\r\n', '\n'));
 
+  await expect(page.locator('#help-open-log')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#go-home').click();
+  await page.keyboard.press('F1');
+  await expect(page.locator('#help-open-log')).toBeHidden();
+  await expect(dialog.locator('[data-help-scope="home"]').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('[data-action="resume"]').click();
+  await compileFromUI(page, session);
+  await page.keyboard.press('F1');
   await page.locator('#help-open-log').click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('#log-panel')).toBeVisible();
@@ -1664,6 +1677,7 @@ test('編集中の原稿と設定を残して F1 のヘルプを開き，小さ�
   await page.getByTestId('settings-button').click();
   await page.locator('#settings-tab-tex').click();
   await page.getByTestId('compile-mode').selectOption('xelatex');
+  await page.locator('#settings-tab-editor').click();
   await page.getByTestId('editor-font-size').fill('17');
   await page.keyboard.press('F1');
   await expect(dialog).toBeVisible();
@@ -1957,6 +1971,8 @@ test('外観の変更をキャンセルや Escape で戻し，OS とテーマボ
 });
 
 test('日本語の原稿を編集し，参考文献と PDF を更新する', async ({ page, session }, testInfo) => {
+  let attempts = 0;
+  await page.route('**/cmaps/Adobe-Japan1-UCS2.bcmap', route => ++attempts === 1 ? route.abort() : route.continue());
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(`${session.url}#token=${encodeURIComponent(session.token)}`);
@@ -2001,6 +2017,8 @@ test('日本語の原稿を編集し，参考文献と PDF を更新する', asy
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-ready', 'true');
   await expect(canvas).toHaveAttribute('data-build-id', finished.pdfBuildId);
+  await expect(page.locator('#pdf-stage .page[data-page-number="1"] .textLayer')).toContainText('既存の設定');
+  expect(attempts).toBeGreaterThan(1);
   await expect.poll(() => canvas.evaluate(element => {
     const context = element.getContext('2d');
     if (!context || element.width < 300 || element.height < 300) return false;

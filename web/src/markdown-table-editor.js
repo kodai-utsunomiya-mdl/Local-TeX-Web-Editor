@@ -12,7 +12,7 @@ export function leaveTable(view, endOnly=false) {
   }
   return false;
 }
-function paragraphAfter(view,pos){
+export function paragraphAfter(view,pos){
   if(!view.editable)return false;
   const {state}=view, tr=state.tr, resolved=tr.doc.resolve(pos);
   if(resolved.nodeAfter?.type!==state.schema.nodes.paragraph){

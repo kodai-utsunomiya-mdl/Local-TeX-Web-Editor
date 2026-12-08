@@ -15,6 +15,14 @@ export function translated(tag, key, attributes = {}) {
   return element(tag, { ...attributes, 'data-i18n': key }, t(key));
 }
 
+export function confirmOnEnter(button, ...fields) {
+  for (const field of fields) field.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    event.preventDefault();
+    if (!event.repeat && !button.disabled) button.click();
+  });
+}
+
 export function labelledInput(id, key, tag = 'input', attributes = {}) {
   const group = element('div', { class: 'import-field' });
   const label = translated('label', key, { for: id, class: 'field-label' });

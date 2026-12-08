@@ -37,7 +37,8 @@ async function openHome(page) {
 }
 
 async function inspectDeletion(page, root) {
-  await card(page, root).locator('[data-action="delete"]').click();
+  await card(page, root).locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="delete"]').click();
   await expect(page.locator('#project-delete-dialog')).toBeVisible();
   await expect(page.locator('#project-delete-path')).toHaveText(root);
   await expect(page.locator('#project-delete-cancel')).toBeFocused();
@@ -90,7 +91,7 @@ test('ロゴでホームへ移り，削除をキャンセルして同じエデ�
   await expect(page.locator('#project-delete-unsaved')).toContainText('main.tex');
   await page.locator('#project-delete-cancel').click();
   await expect(page.locator('#project-delete-dialog')).toBeHidden();
-  await expect(card(page, root).locator('[data-action="delete"]')).toBeFocused();
+  await expect(card(page, root).locator('[data-action="more"]')).toBeFocused();
   await card(page, root).locator('[data-action="resume"]').click();
 
   await expect(source(page)).toBeVisible();
@@ -238,7 +239,9 @@ test('外部で移動した最近のプロジェクトを表示し，原稿と�
   await expect(previousCard).toHaveAttribute('data-project-status', 'missing');
   await expect(previousCard).toContainText('Folder not found');
   await expect(previousCard.locator('[data-action="open"]')).toBeDisabled();
-  await expect(previousCard.locator('[data-action="delete"]')).toBeDisabled();
+  await previousCard.locator('[data-action="more"]').click();
+  await expect(page.locator('#project-home-actions-menu [data-action="delete"]')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await page.locator('#welcome-open').click();
   const previousRecent = page.locator('#project-recent-list .recent-project').filter({ hasText: previousRoot });
   const currentRecent = page.locator('#project-recent-list .recent-project').filter({ hasText: current.project.root });
@@ -261,7 +264,8 @@ test('外部で移動した最近のプロジェクトを表示し，原稿と�
   await expect(currentRecent).toBeEnabled();
   await expect(previousRecent).toBeDisabled();
   await page.locator('#project-dialog [data-close-dialog="project-dialog"]').last().click();
-  await previousCard.locator('[data-action="forget"]').click();
+  await previousCard.locator('[data-action="more"]').click();
+  await page.locator('#project-home-actions-menu [data-action="forget"]').click();
   await expect(previousCard).toHaveCount(0);
   expect(await readFile(path.join(moved, 'notes.md'), 'utf8')).toBe('# Keep the moved document\n');
   expect((await json(session, storageURL('drafts', previousRoot))).value.entries[0].content).toBe('# Keep the saved draft\n');
@@ -303,7 +307,7 @@ test('現在のフォルダーの移動を再確認し，本文を編集した�
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(current).toHaveAttribute('data-project-status', 'missing');
   } finally { releaseOlderState(); await page.unroute('**/api/state', delayState); }
-  await expect(current.locator('[data-action="delete"]')).toBeDisabled();
+  await expect(current.locator('[data-action="more"]')).toBeDisabled();
   await current.locator('[data-action="resume"]').click();
   await expect(source(page)).toHaveText(text);
   await expect(page.locator('#save-button')).toBeDisabled();
@@ -320,7 +324,7 @@ test('現在のフォルダーの移動を再確認し，本文を編集した�
   await rename(moved, root);
   await current.locator('[data-action="refresh"]').click();
   await expect(current).toHaveAttribute('data-project-status', 'available');
-  await expect(current.locator('[data-action="delete"]')).toBeEnabled();
+  await expect(current.locator('[data-action="more"]')).toBeEnabled();
   await current.locator('[data-action="resume"]').click();
   await expect(source(page).locator('.cm-line')).toHaveText(edited.split('\n'));
   await expect(page.locator('#save-button')).toBeEnabled();

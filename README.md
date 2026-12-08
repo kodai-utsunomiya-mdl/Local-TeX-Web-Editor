@@ -163,7 +163,7 @@ Choose another name if a folder with that name already exists. Japanese filename
 
 ### Download a project as ZIP
 
-**Export the full project.** On Home or in the editor, choose **ZIP → Download project as ZIP** or **Save project ZIP as…**. Open edits are saved before exporting the current project. For another recent project the ZIP uses the files on disk.
+**Export the full project.** Open **…** beside the project on Home, or **ZIP** in the editor. Choose **Download project as ZIP** or **Save project ZIP as…**. Open edits are saved before exporting the current project. For another recent project the ZIP uses the files on disk.
 
 [![The ZIP menu with Download project as ZIP and Save project ZIP as…](docs/screenshots/project-zip-menu-en.png)](docs/screenshots/project-zip-menu-en.png)
 

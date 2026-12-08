@@ -4150,12 +4150,14 @@ help = createHelp({
     const otherDialogs = [...document.querySelectorAll('dialog[open]')].filter(dialog => dialog.id !== 'help-dialog');
     const returnToSettings = otherDialogs.length === 1 && otherDialogs[0].id === 'settings-dialog';
     return {
-      log: !otherDialogs.length && !!state.meta?.project && !state.closed,
+      hasProject: !!visibleProject(),
+      hasLog: !!visibleProject() && !!state.build?.id,
+      log: !otherDialogs.length && !!visibleProject() && !!state.build?.id && !state.closed,
       settings: returnToSettings || (!otherDialogs.length && !state.operation && !isRunning() && !state.closed),
       returnToSettings, blockedByDialog: otherDialogs.length > 0,
     };
   },
-  onOpenLog: () => { setLogVisible(true); showRawLog(true); $('build-log').focus(); },
+  onOpenLog: () => { setLogVisible(true); showRawLog(false); $('log-view-issues').focus(); },
   onOpenSettings: () => { if (!$('settings-dialog').open) runTask(showSettings); },
 });
 applyLanguage(state.preferences.language);

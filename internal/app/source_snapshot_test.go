@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
 )
 
 func TestSourceDigestAfterExternalEditsAndReplacement(t *testing.T) {
@@ -43,5 +45,39 @@ func TestSourceDigestAfterExternalEditsAndReplacement(t *testing.T) {
 	}
 	if _, ok := cache.snapshot(root, "main.tex")["main.tex"]; ok {
 		t.Fatal("deleted file remained in snapshot")
+	}
+}
+
+func TestCachedPDFSourceWithLegacyRecordAndRestoredModificationTime(t *testing.T) {
+	root := t.TempDir()
+	name := "main.tex"
+	path := filepath.Join(root, name)
+	writeTestFile(t, path, []byte("one"))
+	original, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := map[string]string{name: revision([]byte("one"))}
+	sizes := map[string]int64{name: 3}
+	different := func(stamps map[string]platform.SourceStamp) bool {
+		return cachedSourcesChanged(root, expected, stamps, sizes, make(map[string]cachedSourceRevision))
+	}
+	if different(nil) {
+		t.Fatal("legacy cache did not recognize the source")
+	}
+	stamp, ok := platform.PathSourceStamp(path)
+	if !ok {
+		t.Skip("filesystem does not supply change time and identity")
+	}
+	stamps := map[string]platform.SourceStamp{name: stamp}
+	if different(stamps) {
+		t.Fatal("unchanged source was marked stale")
+	}
+	writeTestFile(t, path, []byte("two"))
+	if err = os.Chtimes(path, original.ModTime(), original.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if !different(stamps) {
+		t.Fatal("new content with the same size and modification time was missed")
 	}
 }

@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
@@ -17,17 +19,18 @@ import (
 )
 
 type cachedBuild struct {
-	Format         int               `json:"format"`
-	ID             string            `json:"id"`
-	Main           string            `json:"main"`
-	Name           string            `json:"name,omitempty"`
-	Mode           string            `json:"mode"`
-	StartedAt      string            `json:"startedAt"`
-	FinishedAt     string            `json:"finishedAt"`
-	Changed        bool              `json:"sourceChanged"`
-	Sources        map[string]string `json:"sources"`
-	MarkdownInputs []string          `json:"markdownInputs"`
-	SyncTeX        *synctexVersion   `json:"synctex,omitempty"`
+	Format         int                             `json:"format"`
+	ID             string                          `json:"id"`
+	Main           string                          `json:"main"`
+	Name           string                          `json:"name,omitempty"`
+	Mode           string                          `json:"mode"`
+	StartedAt      string                          `json:"startedAt"`
+	FinishedAt     string                          `json:"finishedAt"`
+	Changed        bool                            `json:"sourceChanged"`
+	SourceStamps   map[string]platform.SourceStamp `json:"sourceStamps,omitempty"`
+	Sources        map[string]string               `json:"sources"`
+	MarkdownInputs []string                        `json:"markdownInputs"`
+	SyncTeX        *synctexVersion                 `json:"synctex,omitempty"`
 }
 
 func (a *App) projectCacheDirectory(root string) string {
@@ -42,9 +45,17 @@ func (a *App) saveCachedBuild(project Project, run *buildRun, pdf string) error 
 	value := cachedBuild{Format: 1, ID: run.result.ID, Main: project.Main, Name: compiledPDFName(run.pdfName), Mode: project.Mode,
 		StartedAt: run.result.StartedAt, FinishedAt: run.result.FinishedAt,
 		Changed: run.result.SourceChanged, Sources: run.sources, MarkdownInputs: markdownInputList(run.markdownInputs), SyncTeX: run.synctex}
+	value.SourceStamps = a.compileSources.verifiedStamps(project.Root, run.sources)
 	data, err := json.Marshal(value)
 	if err != nil {
 		return err
+	}
+	if len(data) > maxTextSize && len(value.SourceStamps) > 0 {
+		value.SourceStamps = nil
+		data, err = json.Marshal(value)
+		if err != nil {
+			return err
+		}
 	}
 	if len(data) > maxTextSize {
 		return messages.Errorf("PDF に対応する原稿の一覧が 8 MiB を超えています．")
@@ -100,8 +111,8 @@ func (a *App) trimPDFCacheLocked(directory string) {
 // Reopening a project can display its last successful result immediately.
 // A damaged or unavailable cache leaves the project ready to compile again.
 func (a *App) restoreCachedBuildLocked(project Project) {
-	a.cacheMu.RLock()
-	defer a.cacheMu.RUnlock()
+	a.cacheMu.Lock()
+	defer a.cacheMu.Unlock()
 	directory := a.projectCacheDirectory(project.Root)
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -122,6 +133,10 @@ func (a *App) restoreCachedBuildLocked(project Project) {
 	}
 	sort.Sort(sort.Reverse(sort.StringSlice(names)))
 	sourceRevisions := make(map[string]cachedSourceRevision)
+	sizes := make(map[string]int64, len(project.Files))
+	for _, f := range project.Files {
+		sizes[f.Path] = f.Size
+	}
 	for _, name := range names {
 		data, err := readCacheFile(filepath.Join(directory, name), maxTextSize)
 		if err != nil {
@@ -175,7 +190,27 @@ func (a *App) restoreCachedBuildLocked(project Project) {
 				}
 			}
 		}
-		changed := value.Changed || value.Mode != project.Mode || cachedSourcesChanged(project.Root, value.Sources, sourceRevisions)
+		changed := value.Changed || value.Mode != project.Mode || cachedSourcesChanged(project.Root, value.Sources, value.SourceStamps, sizes, sourceRevisions)
+		if !changed {
+			// Upgrade older records once after verifying the bytes. Only cache a
+			// stamp when the digest was read from the same unchanged file.
+			update := false
+			for path := range value.Sources {
+				current := sourceRevisions[path]
+				if current.reusable && value.SourceStamps[path] != current.stamp {
+					if value.SourceStamps == nil {
+						value.SourceStamps = make(map[string]platform.SourceStamp)
+					}
+					value.SourceStamps[path] = current.stamp
+					update = true
+				}
+			}
+			if update {
+				if encoded, e := json.Marshal(value); e == nil && len(encoded) <= maxTextSize {
+					_ = writeAtomic(filepath.Join(directory, name), encoded, 0600)
+				}
+			}
+		}
 		inputs := markdownInputSet(value.MarkdownInputs)
 		if !listed {
 			a.recordCompiledPDFLocked(value.Main, value.Name, value.ID, pdf, changed, inputs)
@@ -206,32 +241,69 @@ func (a *App) restoreCachedBuildLocked(project Project) {
 
 type cachedSourceRevision struct {
 	revision string
-	size     int64
-	valid    bool
+	stamp    platform.SourceStamp
+	reusable bool
 }
 
-func cachedSourcesChanged(root string, sources map[string]string, checked map[string]cachedSourceRevision) bool {
+func cachedSourcesChanged(root string, sources map[string]string, stamps map[string]platform.SourceStamp, sizes map[string]int64, checked map[string]cachedSourceRevision) bool {
 	if len(sources) == 0 {
 		return true
 	}
 	remaining := int64(128 << 20)
-	for relative, previous := range sources {
-		current, exists := checked[relative]
-		if !exists {
-			_, path, err := projectFilePath(root, relative, false)
-			if err == nil {
-				if data, err := readBytes(path); err == nil {
-					current = cachedSourceRevision{revision: revision(data), size: int64(len(data)), valid: true}
-				}
-			}
-			checked[relative] = current
-		}
-		if !current.valid || current.size > remaining || current.revision != previous {
+	pending := make([]string, 0, len(sources))
+	for path, expected := range sources {
+		size, listed := sizes[path]
+		if !listed || size < 0 || size > maxTextSize || size > remaining {
 			return true
 		}
-		remaining -= current.size
+		remaining -= size
+		if previous, ok := checked[path]; ok {
+			if previous.revision != expected {
+				return true
+			}
+		} else {
+			pending = append(pending, path)
+		}
 	}
-	return false
+	if len(pending) == 0 {
+		return false
+	}
+	values := make([]cachedSourceRevision, len(pending))
+	var next atomic.Int64
+	var changed atomic.Bool
+	var workers sync.WaitGroup
+	for n := 0; n < min(8, len(pending)); n++ {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			buf := make([]byte, 64<<10)
+			for !changed.Load() {
+				index := int(next.Add(1) - 1)
+				if index >= len(pending) {
+					return
+				}
+				path := pending[index]
+				if expected, ok := stamps[path]; ok && expected.Size == sizes[path] {
+					if actual, reliable := platform.PathSourceStamp(absoluteFrom(root, path)); reliable && actual == expected {
+						values[index] = cachedSourceRevision{sources[path], actual, true}
+						continue
+					}
+				}
+				digest := readSourceDigest(root, path, buf)
+				values[index] = cachedSourceRevision{digest.digest, digest.stamp, digest.reusable}
+				if digest.digest == "" || digest.digest != sources[path] {
+					changed.Store(true)
+				}
+			}
+		}()
+	}
+	workers.Wait()
+	for index, value := range values {
+		if value.revision != "" {
+			checked[pending[index]] = value
+		}
+	}
+	return changed.Load()
 }
 
 func readCacheFile(path string, limit int64) ([]byte, error) {

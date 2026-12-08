@@ -17,7 +17,7 @@ func init() {
 		"削除するプロジェクトのフォルダー名を正確に入力してください．":                          "Enter the exact name of the project folder to delete.",
 		"コンパイルが終了してからプロジェクトを削除してください．":                            "Wait for compilation to finish before deleting the project.",
 		"プロジェクトの内容や草稿が変更されました．現在の項目を確認してから，もう一度削除してください．":         "Project files or drafts changed. Review the current items before confirming deletion again.",
-		"プロジェクトを削除しましたが，一部の設定，草稿，PDF の記録を消去できませんでした: %v":          "The project was deleted, but some settings, drafts, or saved PDF files could not be removed: %v",
+		"一部の設定，草稿，PDF の記録を消去できませんでした: %v":          "Some settings, drafts, or saved PDF files could not be removed: %v",
 	} {
 		english[key] = value
 	}

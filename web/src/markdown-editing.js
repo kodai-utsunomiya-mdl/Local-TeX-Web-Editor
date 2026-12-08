@@ -1,7 +1,7 @@
 import katex from 'katex';
 import { isInTable } from 'prosemirror-tables';
 import { t, onLanguageChange, translateElements } from './i18n.js';
-import { createImportDialog, element, labelledInput, translated } from './import-dialog.js';
+import { confirmOnEnter, createImportDialog, element, labelledInput, translated } from './import-dialog.js';
 import { markdownEdit, markdownMathSource, selectedMarkdownMath, sameMarkdownSelection } from './markdown-editing-commands.js';
 import { markdownFormattingState } from './markdown-toolbar-state.js';
 
@@ -95,7 +95,10 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
     formattingButton('bold', '太字', 'B', () => run('bold', { placeholder: t('文字') }), 'markdown-edit-bold'),
     formattingButton('italic', '斜体', 'I', () => run('italic', { placeholder: t('文字') }), 'markdown-edit-italic'),
     formattingButton('strike', '取消線', 'S', () => run('strike', { placeholder: t('文字') }), 'markdown-edit-strike'));
-  const colors = translated('button','文字色・マーカー',{type:'button',class:'button button-small markdown-color-control'});
+  const colors = element('button', {type:'button',class:'button button-small markdown-color-control'});
+  const sample = element('span', {class:'markdown-paint-sample','aria-hidden':'true'}, 'A');
+  colors.append(sample, translated('span','文字色・マーカー'));
+  const paintGroups = [];
   const palette = element('div',{popover:'auto',class:'markdown-color-palette',id:container.id+'-color-palette'});
   colors.setAttribute('popovertarget',palette.id);
   colors.setAttribute('aria-expanded','false');
@@ -106,7 +109,12 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   ];
   for (const [command,label,reset,index] of [['color','文字の色','標準の文字色',1],['highlight','マーカー','マーカーなし',2]]) {
     const group=element('fieldset',{}), grid=element('div',{class:'markdown-color-grid'});
-    group.append(translated('legend',label),grid);
+    const status = element('span', {class:'markdown-paint-status'});
+    const legend = element('legend');
+    legend.append(translated('span',label), status);
+    group.append(legend,grid);
+    const options = new Map();
+    paintGroups.push({command, label, reset, status, options});
     for (const [name,value] of [[reset,''],...swatches.map(s=>[s[0],s[index]])]) {
       const option=element('button',{type:'button','data-markdown-paint':command,'data-value':value});
       if (value) {
@@ -117,9 +125,29 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
       option.append(translated('span',name));
       option.addEventListener('mousedown',event=>event.preventDefault());
       option.addEventListener('click',()=>{palette.hidePopover();run(command,{color:value});});
+      options.set(value, {option, name});
       grid.append(option);
     }
     palette.append(group);
+  }
+  let lastPaint = '';
+  function updatePaint(state) {
+    const signature = JSON.stringify([state?.color, state?.highlight, t('文字色・マーカー')]);
+    if (lastPaint === signature) return;
+    lastPaint = signature;
+    const labels = [];
+    for (const {command, label, status, options} of paintGroups) {
+      const value = state?.[command] || '';
+      const selected = options.get(value);
+      const name = selected ? t(selected.name) : value === 'mixed' ? t('複数の色') : value;
+      labels.push(t(label) + ' · ' + name);
+      status.textContent = name;
+      for (const [key, {option}] of options) option.setAttribute('aria-pressed', String(key === value));
+      sample.style.setProperty('--md-' + command, value === 'mixed' ? '' : value);
+      sample.classList.toggle(command + '-mixed', value === 'mixed');
+    }
+    colors.title = labels.join(' / ');
+    colors.setAttribute('aria-label', t('文字色・マーカー') + ' · ' + colors.title);
   }
   function positionPalette() {
     if (!palette.matches(':popover-open')) return;
@@ -157,6 +185,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const linkInsert = translated('button', 'リンクを挿入', { class: 'button button-primary', type: 'button', id: 'markdown-link-confirm' });
   const linkCancel = translated('button', 'キャンセル', { class: 'button', type: 'button' });
   link.body.append(linkLabel.group, linkURL.group, linkHelp, linkPreview.group); link.footer.append(linkCancel, linkInsert);
+  confirmOnEnter(linkInsert, linkURL.input, linkLabel.input);
   linkCancel.onclick = () => link.close();
   link.dialog.addEventListener('close', () => { if (linkDocument) focusDocument(linkDocument); });
   function updateLink() {
@@ -223,6 +252,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const mathCancel = translated('button', 'キャンセル', { class: 'button', type: 'button' });
   mathDialog.body.append(mathOptions, mathDisplayHelp, mathTableHelp, mathInput.group, mathRenderGroup, mathPreview.group);
   mathDialog.footer.append(mathCancel, mathInsert);
+  confirmOnEnter(mathInsert, mathInput.input);
   mathCancel.onclick = () => mathDialog.close();
   mathDialog.dialog.addEventListener('close', () => { if (mathDocument) focusDocument(mathDocument); });
   function mathValues() {
@@ -287,6 +317,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
       lastFormattingState = currentState;
       formattingState = currentState ? markdownFormattingState(currentState) : null;
     }
+    if (rich) updatePaint(formattingState);
     for (const [command, control] of formattingButtons) {
       if (formattingState) control.setAttribute('aria-pressed', String(formattingState[command]));
       else control.removeAttribute('aria-pressed');

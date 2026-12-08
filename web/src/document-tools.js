@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { createImportDialog, element, labelledInput, translated } from './import-dialog.js';
+import { confirmOnEnter, createImportDialog, element, labelledInput, translated } from './import-dialog.js';
 import { sameMarkdownSelection, isMarkdownPath } from './markdown-document.js';
 import { documentDownloadName, extractPDFText, markdownPageDetails, suggestedMarkdownPagePath } from './document-conversion.js';
 
@@ -27,6 +27,7 @@ export function createDocumentTools({ api, token, getDocument, getProject, getPD
   openLabel.append(openCreated, translated('span', '作成したページを開く'));
   const create = translated('button', 'ページを作成してリンクを挿入', { id: 'markdown-page-confirm', type: 'button', class: 'button button-primary' });
   const pageCancel = translated('button', 'キャンセル', { type: 'button', class: 'button' });
+  confirmOnEnter(create, title.input, path.input);
   pageDialog.body.append(title.group, path.group,
     translated('p', '既存のフォルダー内に新しいページを作成します．現在の原稿には相対パスのリンクを挿入します．', { class: 'field-help' }), source.group, openLabel);
   pageDialog.footer.append(pageCancel, create);
