@@ -26,8 +26,12 @@ test('settings keep the save button on screen and distinguish pending edits',asy
   await expect(save).toBeInViewport();await expect(notice).toHaveAttribute('data-dirty','false');
   const before=await choice.isChecked();await choice.setChecked(!before);
   await expect(notice).toHaveAttribute('data-dirty','true');
+  await page.locator('#settings-tab-pdf').click();
+  await page.locator('#settings-tab-app').click();
+  await expect(save).toBeVisible();
   await page.locator('#settings-form .settings-scroll').evaluate(scroll=>{scroll.scrollTop=scroll.scrollHeight;});
   await expect(save).toBeInViewport();await save.click();
   await expect(page.locator('#settings-dialog')).toBeHidden();
-  await page.getByTestId('settings-button').click();await expect(notice).toHaveAttribute('data-dirty','false');expect(await choice.isChecked()).toBe(!before);
+  await page.getByTestId('settings-button').click();
+  await expect(notice).toHaveAttribute('data-dirty','false');expect(await choice.isChecked()).toBe(!before);
 });

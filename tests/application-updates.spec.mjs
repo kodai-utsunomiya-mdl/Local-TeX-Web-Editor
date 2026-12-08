@@ -47,6 +47,7 @@ for (const language of ['ja', 'en']) {
       const updates = await mockUpdates(context, updateState());
       await openProject(session); await openEditor(page, session);
       await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
       const automatic = page.locator('#application-updates-automatic');
       await expect(automatic).toBeChecked();
       await expect(automatic).toBeEnabled();
@@ -157,6 +158,7 @@ test('設定から手動で更新すると原稿を保存し，自動確認が�
   await editor.press('End'); await editor.press('Enter');
   await editor.pressSequentially('% saved before app update');
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
   await page.locator('#application-updates-install').click();
   await expect(page.locator('#settings-dialog')).not.toBeVisible();
   await expect(page.locator('#decision-dialog')).toBeVisible();

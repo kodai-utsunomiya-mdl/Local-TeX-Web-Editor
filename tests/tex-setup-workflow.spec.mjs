@@ -69,9 +69,12 @@ test('導入を背景で進めながら Markdown の編集と保存を続け，�
   const rich = page.locator('#markdown-rich-primary .markdown-rich-document');
   await expect(rich).toBeVisible();
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-tex').click();
   await expect(page.locator('#settings-tex-management')).toBeVisible();
   await expect(page.locator('#settings-tex-management')).toBeDisabled();
+  await page.locator('#settings-tab-editor').click();
   await page.locator('#editor-font-size').fill('18');
+  await page.locator('#settings-tab-tex').click();
   await page.locator('#settings-tex-setup').click();
   await page.locator('#tex-setup-start').click();
   await page.locator('#tex-setup-close').click();
@@ -89,12 +92,13 @@ test('導入を背景で進めながら Markdown の編集と保存を続け，�
 
   await page.getByTestId('settings-button').click();
   await page.locator('#editor-font-size').fill('19');
+  await page.locator('#settings-tab-tex').click();
   setup.complete();
   await expect(page.locator('#tex-bin')).toHaveValue(setup.installedBin);
   await expect(page.locator('#tex-bin')).toBeEnabled();
   await expect(page.locator('#editor-font-size')).toHaveValue('19');
-  await expect(page.locator('#settings-tex-setup')).toHaveText('TeX をセットアップ…');
-  await expect(page.locator('#settings-tex-management')).toHaveText('TeX を管理…');
+  await expect(page.locator('#settings-tex-setup')).toHaveText('TinyTeX をインストール…');
+  await expect(page.locator('#settings-tex-management')).toHaveText('パッケージを管理…');
   await expect(page.locator('#settings-tex-management')).toBeEnabled();
   await page.locator('#settings-tex-setup').click();
   await expect(page.locator('#tex-setup-review')).toBeVisible();
@@ -124,7 +128,7 @@ test('導入を背景で進めながら Markdown の編集と保存を続け，�
   expect((await json(session, '/api/state')).project.root).toBe(meta.project.root);
   await page.locator('#go-home').click();
   await expect(page.locator('#tex-setup-home')).toBeVisible();
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をインストール…');
   await page.locator('#home-tex-tools summary').click();
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
@@ -207,7 +211,8 @@ test('停止できない環境削除中は終了ボタンを無効にし，Markd
   await expect(page.locator('#tex-setup-stop')).toBeHidden();
   await page.locator('#tex-setup-close').click();
   await page.getByTestId('settings-button').click();
-  await expect(page.locator('#settings-tex-setup')).toHaveText('TeX をセットアップ…');
+  await page.locator('#settings-tab-tex').click();
+  await expect(page.locator('#settings-tex-setup')).toHaveText('TinyTeX をインストール…');
   await expect(page.locator('#settings-tex-management')).toBeDisabled();
   expect(setup.calls).toEqual([]);
   expect(stopRequests).toEqual([]);

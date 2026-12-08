@@ -99,7 +99,7 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ```text
 Version 0.1.28
 
-• The first-launch screen offers a desktop shortcut and Start pinning. Checked options are applied when you leave that screen. You can also use Settings → App shortcuts later.
+• The first-launch screen offers a desktop shortcut and Start pinning. Checked options are applied when you leave that screen. You can also use Settings → Application → App shortcuts later.
 • On Home, choose an existing TeX installation or install TinyTeX. Install missing core tools such as latexmk or SyncTeX directly. Document-specific packages are offered when compilation reports them missing.
 ```
 
@@ -162,7 +162,7 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ```text
 バージョン 0.1.28
 
-・初回画面を閉じると、チェックしたデスクトップのショートカット作成とスタートへのピン留めが反映されます。後から「設定 → 起動用のショートカット」でも変更できます。
+・初回画面を閉じると、チェックしたデスクトップのショートカット作成とスタートへのピン留めが反映されます。後から「設定 → アプリ → 起動用のショートカット」でも変更できます。
 ・ホームで既存の TeX を選ぶか、TinyTeX を新しく導入できます。初回画面と設定で不足している基本ツールを追加でき、原稿ごとの不足はコンパイルエラーから追加できます。
 ```
 

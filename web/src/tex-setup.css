@@ -83,3 +83,17 @@
 
 /* The same impact message is already visible in the banner above Home. */
 .app-shell:has(#tex-tools-notice:not([hidden])) .welcome .tex-impact-note { display:none; }
+
+.initial-setup .tex-missing-selection [data-testid="install-selected-tex-tools"],
+.initial-setup #tex-setup-home[data-detected="false"][data-can-install="true"] #home-tex-setup { display:none; }
+.initial-setup .dialog-actions { justify-content:flex-end; }
+
+.tex-home-method { grid-column:1 / -1; min-width:0; border:0; padding:0; margin:12px 0 2px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; }
+.tex-home-method legend { padding:0; margin:0 0 10px; font-size:12px; font-weight:600; color:var(--secondary); }
+.tex-method-choice { display:flex; align-items:flex-start; gap:9px; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:5px; cursor:pointer; }
+.tex-method-choice:has(input:checked) { border-color:var(--accent); }
+.tex-method-choice input { flex:none; margin:3px 0 0; }
+.tex-method-choice strong { font-size:13px; }
+.tex-method-choice small { display:block; margin-top:4px; font-size:11px; line-height:1.65; color:var(--muted); }
+.initial-setup #tex-setup-home[data-detected="false"][data-can-install="true"] .tex-setup-home-actions { display:none; }
+@media(max-width:540px) { .tex-home-method { grid-template-columns:minmax(0,1fr); } }

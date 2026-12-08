@@ -36,6 +36,7 @@ test('Home captures only the selected folder and leaves the editor workspace int
   await expect(page.locator('#project-zip-menu [data-action=download]')).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.locator('#settings-button').click();
+  await page.locator('#settings-tab-tex').click();
   await expect(page.locator('#main-field')).toBeHidden();
   await expect(page.locator('#mode-field')).toBeHidden();
   await page.keyboard.press('Escape');

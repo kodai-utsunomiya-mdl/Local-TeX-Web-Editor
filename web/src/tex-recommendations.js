@@ -1,3 +1,9 @@
+const installActions = new WeakMap();
+export function initialInstallAction(container) {
+  const section = container.querySelector('.tex-missing-selection');
+  return section && installActions.get(section);
+}
+
 export function missingTeXFeatures(info, requiredPrograms = []) {
   const programs = new Map((info?.programs || []).map(program => [program.name,program]));
   const engines = ['pdflatex','lualatex','xelatex','uplatex','platex'];
@@ -29,16 +35,16 @@ export function renderMissingSelection({language, rows, excluded, home, target, 
   const caption=single?(ja?rows[0].id+' をインストール':'Install '+rows[0].id):(ja?'選んだ項目をインストール':'Install selected components');
   const button=element('button',caption,'button button-primary');
   button.type='button';button.dataset.testid=home?'install-selected-tex-tools':'settings-install-selected-tex-tools';
-  function refresh(){button.disabled=busy || loading || !canInstall || (!single && rows.every(row=>excluded.has(row.id)));}
+  function refresh(){button.disabled=busy || loading || !canInstall || rows.every(row=>excluded.has(row.id));}
   for (const row of rows) {
-    const label=element(single?'div':'label',undefined,'tex-missing-choice');
+    const label=element('label',undefined,'tex-missing-choice');
     const check=element('input');check.type='checkbox';check.checked=!excluded.has(row.id);check.value=row.id;
     check.disabled=busy;check.onchange=()=>{if(check.checked)excluded.delete(row.id);else excluded.add(row.id);refresh();};
     const name=row.id;
     const caption=element('span');
     const suffix=row.recommended ? (ja?' (推奨)':' (recommended)') : '';
     caption.append(element('strong', name+suffix),element('small',ja?row.ja:row.en));
-    if (!single) label.append(check);
+    label.append(check);
     label.append(caption);choices.append(label);
   }
   group.append(choices,element('p',(ja?'追加先: ':'Install in: ')+target,'tex-package-location'));
@@ -49,7 +55,7 @@ export function renderMissingSelection({language, rows, excluded, home, target, 
     const copy=element('button',ja?'選んだパッケージ名をコピー':'Copy selected package names','button');
     copy.type='button';
     copy.onclick=async()=>{
-      const packages=[...new Set(rows.filter(row=>single || !excluded.has(row.id)).flatMap(row=>row.packages))].join(' ');
+      const packages=[...new Set(rows.filter(row=>!excluded.has(row.id)).flatMap(row=>row.packages))].join(' ');
       if(!packages)return;
       try{await navigator.clipboard.writeText(packages);help.textContent=ja?'パッケージ名をコピーしました。':'Package names copied.';}
       catch{help.textContent=packages;}
@@ -61,10 +67,19 @@ export function renderMissingSelection({language, rows, excluded, home, target, 
     }
   }
   refresh();
-  button.onclick=()=>{
-    const selected=rows.filter(row=>single || !excluded.has(row.id));
-    if (button.disabled || !selected.length) return;
-    install([...new Set(selected.flatMap(row=>row.packages))], [...new Set(selected.flatMap(row=>row.repair))]);
+  const action = {
+    get selected() { return rows.some(row=>!excluded.has(row.id)); },
+    get names() { return rows.filter(row=>!excluded.has(row.id)).map(row=>row.id); },
+    get ready() { return canInstall && !button.disabled; },
+    async start(continueEditing=false) {
+      const selected=rows.filter(row=>!excluded.has(row.id));
+      if (!this.ready || !selected.length) return false;
+      const packages=[...new Set(selected.flatMap(row=>row.packages))];
+      const repair=[...new Set(selected.flatMap(row=>row.repair))];
+      return install(packages,repair,continueEditing);
+    }
   };
+  if (canInstall) installActions.set(group,action);
+  button.onclick=()=>action.start();
   return group;
 }

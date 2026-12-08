@@ -60,7 +60,7 @@ export function renderTeXPackagesHelp(container, info, { managed = false, canIns
   const detected = !!(directory || info?.manager || info?.programs?.some(p=>p.available));
   const selection = detected && renderMissingSelection({language,rows,excluded,home,target:directory || info?.bin || '',busy,
     loading:false,canInstall,element,openManager:managerApplication && onOpenManager,
-    install:(packages,repairPackages)=>onInstall({packages,repairPackages,submitToDirectory:directory})});
+    install:(packages,repairPackages,continueEditing)=>onInstall({packages,repairPackages,continueEditing,submitToDirectory:directory})});
   function mount() {
     if (home && onManage) {
       const manage=element('button',language==='ja'?'インストール済みパッケージを管理…':'Manage installed packages…','button');

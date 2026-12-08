@@ -51,6 +51,7 @@ import { BrowserSession } from './browser-session.js';
 import { browserTokenKey, editorLaunchScheme, restoreBrowserToken, rememberBrowserLanguage, registerConnectionPage } from './browser-connection.js';
 import { isMac, shortcutModifier } from './platform-keys.js';
 import { missingDocumentPrograms } from './tex-setup-session.js';
+import { createSettingsNavigation } from './settings-navigation.js';
 import { renderTeXPackagesHelp } from './tex-packages.js';
 import { createTeXSetup, isTeXSetupRunning, missingTeXPrograms, teXEnvironment } from './tex-setup.js';
 import { createSettingsReset } from './settings-reset.js';
@@ -1837,7 +1838,7 @@ async function pickProject() {
 function renderPickerState() {
   const pending = !!state.folderPicker;
   $('project-picker-status').hidden = !pending;
-  $('pick-project').textContent = pending ? t("選択画面を表示") : t("参照…");
+  $('pick-project').textContent = pending ? t("フォルダー選択画面を表示") : t("フォルダーを選ぶ…");
   for (const id of ['project-path', 'project-tex-bin', 'open-project']) $(id).disabled = pending || (id === 'project-tex-bin' && state.texSetupBusy);
   $('pick-project').disabled = false;
   renderRecentControls();
@@ -1866,8 +1867,9 @@ async function openInitialSetup() {
   try {
     initialSetupView ||= loadFeature('initial-setup',()=>import('./initial-setup.js')).then(({createInitialSetup}) =>
       createInitialSetup({api, getMeta:()=>state.meta,
+        reviewNewTeX:afterStart=>texSetup.open({reason:'home',afterStart}),
         onShortcutResult:(message, failed)=>{
-          if (failed) showError(new Error(message),{label:t('設定を開く'),run:showSettings});
+          if (failed) showError(new Error(message),{label:t('設定を開く'),run:()=>showSettings('app')});
           else toast(message);
         }, onDismiss:()=>{
         state.meta.showInitialSetup=false;
@@ -2050,6 +2052,7 @@ function updateTools(meta) {
 let mainDocumentFilter;
 const savedSettingsFields = ['language-setting','autosave-setting','tex-completion-setting','completion-on-type-setting','editor-font-size','main-file','compile-mode','tex-bin'];
 let settingsInitialValues = new Map();
+let settingsNavigation;
 function settingsValues() {
   const controls = [...savedSettingsFields.map($), ...$('settings-form').querySelectorAll('[data-pdf-link-preview]')];
   return new Map(controls.map(control => [control,control.type === 'checkbox' ? control.checked : control.value]));
@@ -2058,13 +2061,18 @@ function updateSettingsNotice() {
   const dirty = [...settingsValues()].some(([control,value]) => settingsInitialValues.get(control) !== value);
   const notice = $('settings-save-status');
   notice.dataset.dirty = String(dirty);
-  notice.textContent = t(dirty ? '未保存の変更があります。' : '編集・コンパイル設定の変更は保存してください。');
+  const immediate = settingsNavigation?.selected === 'app';
+  notice.textContent = dirty ? t('未保存の変更があります。') : immediate ? '' : t('変更は保存すると反映されます。');
+  $('save-settings').hidden = immediate && !dirty;
+  const close = $('settings-form').querySelector('.settings-actions [data-close-dialog] span');
+  close.dataset.i18n = immediate && !dirty ? '閉じる' : 'キャンセル';
+  close.textContent=t(close.dataset.i18n);
 }
 function visibleProject() {
   return state.homeVisible ? null : state.meta?.project;
 }
 
-async function showSettings() {
+async function showSettings(section = 'editor') {
   if (state.operation || state.closed) return;
   if (isRunning()) { showError(new Error(t("コンパイルが終了してから設定を変更してください．"))); return; }
   const project = visibleProject();
@@ -2087,11 +2095,13 @@ async function showSettings() {
   $('completion-on-type-setting').disabled = !state.preferences.texCompletion;
   $('language-setting').value = state.preferences.language;
   $('editor-font-size').value = String(state.preferences.editorFontSize);
+  $('settings-project-options').hidden = !project;
   $('main-field').hidden = !project; $('mode-field').hidden = !project;
   $('shortcut-settings').hidden = state.meta?.platform !== 'windows' || state.meta?.shortcutsSupported === false;
-  $('shortcut-portable-help').hidden = !!state.meta?.packageIdentity;
   $('shortcut-store-help').hidden = !state.meta?.packageIdentity;
-  settingsInitialValues=settingsValues(); updateSettingsNotice();
+  settingsInitialValues=settingsValues();
+  settingsNavigation ||= createSettingsNavigation($('settings-dialog'),updateSettingsNotice);
+  settingsNavigation.select(section);
   $('settings-error').hidden = true; $('settings-dialog').showModal(); $('settings-form').querySelector('.settings-scroll').scrollTop=0;
   void startupSettings.refresh();
   void applicationUpdates?.refresh({ reportError: true });
@@ -2672,7 +2682,7 @@ async function startBuild() {
   const doc = activeDocument();
   const useMarkdown = !!doc && isMarkdown(doc.path);
   const main = currentCompileTarget();
-  if (!useMarkdown && !main) { await showSettings(); return; }
+  if (!useMarkdown && !main) { await showSettings('tex'); return; }
   if (!useMarkdown && (state.texSetupBusy || missingTeXPrograms(state.meta).length)) {
     await texSetup?.open({ reason: 'compile', progress: state.texSetupBusy, target: { root: state.meta.project.root, main } });
     return;
@@ -2726,7 +2736,7 @@ function renderControls() {
   $('main-document').disabled = busy || !project || running;
   $('settings-button').disabled = busy || running;
   $('settings-tex-setup').disabled = busy || running;
-  $('settings-tex-setup').firstElementChild.textContent = t(state.texSetupBusy ? 'セットアップの進捗を見る' : 'TeX をセットアップ…');
+  $('settings-tex-setup').firstElementChild.textContent = t(state.texSetupBusy ? 'セットアップの進捗を見る' : 'TinyTeX をインストール…');
   $('settings-tex-management').disabled = busy || running || state.texSetupBusy || !(teXEnvironment(texSetup?.snapshot).directory || state.meta?.latexmk);
   $('tex-bin').disabled = busy || state.texSetupBusy;
   $('project-tex-bin').disabled = busy || state.texSetupBusy || !!state.folderPicker;
@@ -3791,9 +3801,9 @@ function initializeLogIssues(createLogIssues) {
       await navigate(() => goToSource(path,line));
     }),
     onAction: action => runTask(async () => {
-      if (action.kind === 'compiler') { await showSettings(); if ($('settings-dialog').open) $('compile-mode').focus(); }
+      if (action.kind === 'compiler') { await showSettings('tex'); if ($('settings-dialog').open) $('compile-mode').focus(); }
       else if (action.kind === 'program') {
-        if (state.texPackages?.programs?.find(p=>p.name===action.program)?.available) await showSettings();
+        if (state.texPackages?.programs?.find(p=>p.name===action.program)?.available) await showSettings('tex');
         else await installNavigationTools([action.program]);
       }
       else if (action.kind === 'package') await texSetup.open({reason:'compile',operation:'packages',missingFile:action.file,confirmedProvider:action.provider});
@@ -3884,7 +3894,7 @@ async function syncForward(position = null) {
     await afterNavigationFrame();
     clearError(); noteSourceChanged(result);
   } catch (error) {
-    if (error.status === 503) showError(error, { label: t("設定を開く"), run: showSettings });
+    if (error.status === 503) showError(error, { label: t("設定を開く"), run: () => showSettings('tex') });
     throw error;
   } finally { state.syncing = false; renderControls(); }
 }
@@ -3899,7 +3909,7 @@ async function syncInverse(position) {
     await goToSource(result.path, result.line, result.column);
     clearError(); noteSourceChanged(result);
   } catch (error) {
-    if (error.status === 503) showError(error, { label: t("設定を開く"), run: showSettings });
+    if (error.status === 503) showError(error, { label: t("設定を開く"), run: () => showSettings('tex') });
     throw error;
   } finally { state.syncing = false; renderControls(); }
 }
@@ -4191,7 +4201,7 @@ startupSettings = createStartupSettings({ api });
 applicationUpdates = createApplicationUpdates({
   api, onInstall: installApplicationUpdate,
   onOpenSettings: () => runTask(async () => {
-    await showSettings();
+    await showSettings('app');
     if ($('settings-dialog').open) $('application-updates').scrollIntoView({ block: 'center', behavior: 'smooth' });
   }),
 });
@@ -4200,7 +4210,7 @@ onClick('settings-reset-data', () => {
   $('settings-dialog').close();
   return settingsReset.open();
 });
-onClick('settings-button', showSettings); onClick('main-document', showSettings);
+onClick('settings-button', showSettings); onClick('main-document', () => showSettings('tex'));
 onClick('application-reload', () => { $('settings-dialog').close(); return reloadUpdatedApplication(); });
 onClick('settings-tex-setup', () => texSetup.open({ reason: 'settings', progress: state.texSetupBusy }));
 onClick('settings-tex-management', () => openTeXManagement());

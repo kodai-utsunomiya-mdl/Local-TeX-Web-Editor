@@ -107,9 +107,9 @@ test('エラー欄で選んだ追加先とパッケージを再確認してイ�
 });
 
 test('TeX がないホームから内容と保存先を確認し，開始前はダウンロードしない', async ({ page }, testInfo) => {
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をインストール…');
   await expect(page.locator('#home-tex-management')).toBeHidden();
-  await expect(page.locator('#home-tex-existing')).toBeVisible();
+  await expect(page.locator('#home-method-existing')).toBeVisible();
   await page.locator('#home-tex-setup').click();
   await expect(page.locator('#tex-setup-dialog')).toBeVisible();
   await expect(page.locator('#tex-setup-close')).toBeFocused();
@@ -255,14 +255,14 @@ test('最後の処理がパッケージ追加でも，新規導入では固定�
     await setup.refresh();
   });
   await expect(page.locator('#tex-setup-home')).toBeVisible();
-  await expect(page.locator('#home-tex-setup')).toHaveText('TeX を新しくインストール…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('TeX をインストール…');
   await page.locator('#home-tex-tools summary').click();
   await expect(page.locator('#home-tex-management')).toHaveText('インストール済みパッケージを管理…');
   await expect(page.locator('#home-tex-management')).toBeEnabled();
   await page.locator('#home-tex-management').click();
   expect(await page.evaluate(() => managementOpened)).toBe(1);
   await page.evaluate(() => setLanguage('en'));
-  await expect(page.locator('#home-tex-setup')).toHaveText('Install a new TeX environment…');
+  await expect(page.locator('#home-tex-setup')).toHaveText('Install TeX…');
   await expect(page.locator('#home-tex-management')).toHaveText('Manage installed packages…');
   await page.locator('#home-tex-change').click();
   await page.locator('#home-tex-setup').click();

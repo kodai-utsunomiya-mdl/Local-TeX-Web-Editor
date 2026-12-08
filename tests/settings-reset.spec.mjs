@@ -52,6 +52,7 @@ async function replaceSource(page, text) {
 
 async function openReset(page) {
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
   await page.locator('#settings-reset-data').click();
   await expect(page.locator('#settings-reset-dialog')).toBeVisible();
   await expect(page.locator('#reset-settings')).toBeEnabled();

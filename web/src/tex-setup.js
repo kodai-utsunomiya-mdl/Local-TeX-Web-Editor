@@ -67,7 +67,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const estimate = element('p', { class: 'field-help', id: 'tex-setup-size-estimate' });
   const parent = labelledInput('tex-setup-parent', 'インストール先の親フォルダー', 'input', { autocomplete: 'off', spellcheck: 'false' });
   const pathField = element('div', { class: 'path-field' });
-  const browse = translated('button', '参照…', { id: 'tex-setup-browse', type: 'button', class: 'button' });
+  const browse = translated('button', 'インストール先を選ぶ…', { id: 'tex-setup-browse', type: 'button', class: 'button' });
   pathField.append(parent.input, browse); parent.group.append(pathField);
   parent.group.append(translated('p', 'このフォルダー内にアプリ用の TeX フォルダーを作ります．空欄の場合は推奨の場所を使います．', { class: 'field-help' }));
   const pickerStatus = translated('p', 'フォルダーの選択画面で選んでください．', { role: 'status', hidden: '' });
@@ -104,19 +104,32 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
   const homeTitle = translated('h2', 'TeX の導入と管理', { id: 'tex-setup-home-title' });
   const homeStatus = element('p', { id: 'tex-setup-home-status' });
   const homeNote = element('p', { class: 'field-help' });
-  const homeOpen = translated('button', 'TeX を新しくインストール…', { id: 'home-tex-setup', type: 'button', class: 'button' });
+  const homeOpen = translated('button', 'TeX をインストール…', { id: 'home-tex-setup', type: 'button', class: 'button' });
   const change = translated('button','変更…',{id:'home-tex-change',type:'button',class:'button button-small','aria-controls':'home-tex-choices','aria-expanded':'false','data-i18n-aria-label':'使用する TeX を変更','aria-label':t('使用する TeX を変更')});
   const statusRow = element('div',{class:'tex-home-location'});
   statusRow.append(homeStatus,change);
   let changing = false, lastLocation;
   change.onclick=()=>{changing=!changing;render();if(changing)useExisting.focus();};
   const homeActions = element('div', { id:'home-tex-choices', class:'tex-setup-home-actions' });
-  const useExisting = translated('button','インストール済みの TeX を使う…',{id:'home-tex-existing',type:'button',class:'button'});
+  const useExisting = translated('button','TeX のフォルダーを指定…',{id:'home-tex-existing',type:'button',class:'button'});
   useExisting.addEventListener('click',()=>onSelectExisting());
+  const method = element('fieldset',{class:'tex-home-method',id:'home-tex-method'});
+  method.append(translated('legend','TeX の用意方法'));
+  function methodChoice(value,title,help) {
+    const label=element('label',{class:'tex-method-choice'});
+    const radio=element('input',{type:'radio',name:'home-tex-method',value,id:'home-method-'+value});
+    const words=element('span');
+    words.append(translated('strong',title),translated('small',help));
+    label.append(radio,words);method.append(label);return radio;
+  }
+  const newInstall=methodChoice('install','新しくインストールする','この PC に TinyTeX を導入します。');
+  const existingInstall=methodChoice('existing','PC にある TeX を使う','TeX Live や MacTeX のフォルダーを指定します。');
+  newInstall.checked=true;
+  method.addEventListener('change',()=>render());
   const installationGuide = translated('a','TeX Live の導入手順',{class:'button',href:'https://www.tug.org/texlive/quickinstall.html',target:'_blank',rel:'noreferrer'});
   homeActions.append(useExisting, homeOpen, installationGuide);
   const homeTools = element('div',{id:'home-tex-tools',class:'home-tex-tools'});
-  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, statusRow, homeNote, homeActions, homeTools); }
+  if (home) { home.classList.add('tex-setup-home'); home.append(homeTitle, statusRow, homeNote, method, homeActions, homeTools); }
 
   let session;
   let view = 'review';
@@ -278,27 +291,35 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
       change.disabled=locked;
       change.setAttribute('aria-expanded',String(changing));
       homeActions.hidden=detected && !changing && !working;
-      useExisting.hidden=working;
-      useExisting.dataset.i18n=detected?'別の TeX 環境を選ぶ…':'インストール済みの TeX を使う…';
+      const chooseMethod = !detected && !working && snapshot?.supported !== false;
+      method.hidden=!chooseMethod;
+      newInstall.disabled=existingInstall.disabled=locked;
+      home.dataset.method=chooseMethod && existingInstall.checked ? 'existing' : 'install';
+      useExisting.hidden=working || (chooseMethod && !existingInstall.checked);
+      useExisting.dataset.i18n=detected?'別の TeX のフォルダーを指定…':'TeX のフォルダーを指定…';
+      home.dataset.detected=String(detected);
+      home.dataset.canInstall=String(!!snapshot?.supported && !working);
       useExisting.textContent=t(useExisting.dataset.i18n);
       homeStatus.textContent = working || ['failed', 'cancelled'].includes(snapshot?.status) ? describeStatus()
         : detected ? t('使用中の TeX: {path}',{path:location || meta.texPackages?.bin || ''}) : t('TeX を自動検出できませんでした。');
       homeNote.textContent = t(detected
         ? '現在の環境から切り替える場合は、使用する TeX を選んでください。'
-        : 'TeX Live や MacTeX がある場合はその環境を選んでください。これから使う場合は TinyTeX をインストールできます。');
+        : 'TeX 原稿を PDF にするには TeX が必要です。TinyTeX を新しく導入するか、既に TeX Live や MacTeX がある場合は、そのフォルダーを指定してください。');
       if (detected && meta.synctex === '' && meta.latexmk) {
         homeNote.textContent=t('SyncTeX が見つかりません。PDF は表示できますが、原稿と PDF の対応箇所へ移動できません。');
       } else if (detected && meta.latexmk === '') {
         homeNote.textContent=t('latexmk が見つからないため、TeX 原稿をコンパイルできません。');
       }
-      homeOpen.textContent = t(working ? 'セットアップの進捗を見る' : 'TeX を新しくインストール…');
+      homeOpen.textContent = t(working ? 'セットアップの進捗を見る' : 'TeX をインストール…');
       useExisting.disabled = locked || working;
+      homeOpen.classList.toggle('button-primary', !detected && !working);
       homeOpen.disabled = locked;
-      homeOpen.hidden = !working && snapshot?.supported === false;
-      installationGuide.hidden = !homeOpen.hidden || detected;
+      homeOpen.hidden = !working && (snapshot?.supported === false || (chooseMethod && existingInstall.checked));
+      installationGuide.hidden = working || snapshot?.supported !== false || detected;
       if (!detected && snapshot?.supported === false) homeNote.textContent=t('インストール済みの TeX を選ぶか、TeX Live の導入手順を開いてください。');
       homeNote.classList.toggle('tex-impact-note', detected && (meta.latexmk === '' || meta.synctex === ''));
-      homeNote.hidden = detected && meta.latexmk && meta.synctex && !changing;
+      homeNote.hidden = chooseMethod || (detected && meta.latexmk && meta.synctex && !changing);
+      useExisting.classList.toggle('button-primary',chooseMethod && existingInstall.checked);
       homeTools.hidden = !detected;
 
     }
@@ -362,7 +383,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     if (destroyed || isBlocked()) return;
     returnFocus = document.activeElement;
     const opened = ++generation; localError = null; copyStatus.textContent = '';
-    context = { reason: options.reason || 'settings', operation: options.operation || 'install', missingFile: options.missingFile || '', providers: [],
+    context = { afterStart:options.afterStart, reason: options.reason || 'settings', operation: options.operation || 'install', missingFile: options.missingFile || '', providers: [],
       packages: parseTeXPackageNames(Array.isArray(options.packages) ? options.packages.join(' ') : options.packages) || [],
       repairPackages: options.repairPackages, repairMissing: !!options.repairMissing, reinstall: !!options.reinstall, target: options.reason === 'home' ? null : options.target || getCompileTarget(), directory: '', revision: '', environment: null };
     parentEdited = false; parent.input.value = session.snapshot?.install?.parent || session.snapshot?.parent || '';
@@ -374,14 +395,15 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     if (opened === generation && ui.dialog.open && context.operation === 'packages' && view === 'review') await loadPackageReview();
     if (options.submitToDirectory && opened === generation && ui.dialog.open && view === 'review' &&
         !start.disabled && context.directory === options.submitToDirectory && !context.missingFile) {
-      start.click();
-      return;
+      const accepted = await startInstallation();
+      if (accepted && options.continueEditing) ui.close();
+      return accepted;
     }
     const confirmed = options.confirmedProvider;
     if (confirmed && opened === generation && ui.dialog.open && !start.disabled && context.providers.length === 1 &&
         confirmed.name === context.packages[0] && confirmed.directory === context.directory &&
         confirmed.revision === context.revision && confirmed.installed === context.reinstall) {
-      start.click();
+      return startInstallation();
     }
   }
 
@@ -398,14 +420,20 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     } catch (error) { if (!controller.signal.aborted && opened === generation) localError = error; }
     finally { if (picker === controller) { picker = null; render(); if (ui.dialog.open) browse.focus(); } }
   });
-  start.addEventListener('click', async () => {
-    if (start.disabled) return;
+  async function startInstallation() {
+    if (start.disabled) return false;
     localError = null;
     const accepted = await session.start({ operation: context.operation, parent: parent.input.value, packages: context.packages,
       reinstall: context.reinstall, directory: context.directory, revision: context.revision });
     if (!accepted && !isTeXSetupRunning(session.snapshot)) view = 'review';
     render();
-  });
+    if (accepted && context.afterStart) {
+      const done=context.afterStart;context.afterStart=null;
+      ui.close();await done();
+    }
+    return accepted;
+  }
+  start.addEventListener('click',()=>{void startInstallation();});
   stop.addEventListener('click', () => { void session.stop(); });
   close.addEventListener('click', () => ui.close());
   retry.addEventListener('click', () => {

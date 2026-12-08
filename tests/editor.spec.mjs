@@ -332,8 +332,9 @@ test.describe('Interface language', () => {
     await expect(page.getByTestId('settings-button')).toHaveAccessibleName('Settings');
     await page.getByTestId('settings-button').click();
     await page.getByTestId('autosave-setting').uncheck();
-    await expect(page.locator('#settings-tex-setup')).toHaveText('Set up TeX…');
-    await expect(page.locator('#settings-tex-management')).toHaveText('Manage TeX…');
+  await page.locator('#settings-tab-tex').click();
+    await expect(page.locator('#settings-tex-setup')).toHaveText('Install TinyTeX…');
+    await expect(page.locator('#settings-tex-management')).toHaveText('Manage packages…');
     await page.locator('#settings-tex-management').click();
     await expect(page.locator('#tex-package-refresh')).toBeEnabled();
     await page.locator('#tex-management-dialog > .dialog-actions').getByRole('button', { name: 'Close', exact: true }).click();
@@ -341,10 +342,12 @@ test.describe('Interface language', () => {
     await expect(page.getByTestId('tex-packages').locator('summary').first()).toHaveText('Add TeX packages');
     await page.getByTestId('tex-package-names').fill('siunitx');
     await expect(page.getByTestId('tex-packages').locator('textarea')).toHaveCount(0);
+    const addition=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/tex/setup' && req.method()==='POST');
+    await page.route('**/api/tex/setup',route=>route.request().method()==='POST'
+      ? route.fulfill({status:409,json:{error:'Package destination changed'}}) : route.continue());
     await page.getByTestId('tex-package-add').click();
-    await expect(page.locator('#tex-setup-package-list > li')).toHaveText(['siunitx']);
-    await expect(page.locator('#tex-setup-start')).toBeEnabled();
-    await expect(page.locator('#tex-setup-start')).toHaveText('Add these packages');
+    expect((await addition).postDataJSON().packages).toEqual(['siunitx']);
+    await page.unroute('**/api/tex/setup');
     await page.locator('#tex-setup-close').click();
     await page.locator('#save-settings').click();
     await expect(page.locator('#settings-dialog')).not.toBeVisible();
@@ -493,6 +496,7 @@ test('最後のタブを閉じた後も同じアプリを開け，終了ボタ�
   expect(meta.version).toBe(applicationVersion);
   await expect(page.locator('#app-version')).toHaveText(`v${applicationVersion}`);
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
   await expect(page.locator('#application-version')).toHaveText(`v${applicationVersion}`);
   await expect(page.locator('#application-executable')).toHaveText(meta.executablePath);
   expect(path.resolve(meta.executablePath)).toBe(executable);
@@ -1658,6 +1662,7 @@ test('編集中の原稿と設定を残して F1 のヘルプを開き，小さ�
   expect(await readFile(path.join(session.project, 'main.tex'), 'utf8')).toBe(original);
 
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-tex').click();
   await page.getByTestId('compile-mode').selectOption('xelatex');
   await page.getByTestId('editor-font-size').fill('17');
   await page.keyboard.press('F1');
@@ -1887,6 +1892,7 @@ test('外観の変更をキャンセルや Escape で戻し，OS とテーマボ
   const initial = await readEditorAppearance(page);
   const initialPreferences = (await json(session, '/api/storage?key=preferences')).value;
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-tex').click();
   await page.getByTestId('compile-mode').selectOption('xelatex');
   await page.locator('#open-appearance').click();
   await page.locator('#appearance-mode').selectOption('dark');

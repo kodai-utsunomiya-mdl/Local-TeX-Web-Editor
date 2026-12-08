@@ -28,7 +28,7 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 
 ## First document
 
-On first launch, the app checks your existing TeX environment for latexmk and SyncTeX. Install a missing tool directly by name, or install several selected tools together. Use **Change…** beside the path to switch installations or expand **Tool list and package management** to manage packages. If TeX is missing, choose **Install a new TeX environment…** for TinyTeX. You can choose **Start editing** and return from **TeX setup and management** on Home.
+On first launch, the app checks your existing TeX environment for latexmk and SyncTeX. Install a missing tool directly by name, or install several selected tools together. Use **Change…** beside the path to switch installations or expand **Tool list and package management** to manage packages. If TeX is not detected, choose **Install a new environment** for TinyTeX, or **Use TeX already on this computer** to select its folder. You can choose **Install later** and return from **TeX setup and management** on Home.
 
 1. Start the app and choose **Open project folder** on Home. Select the file you want to edit. For a new note, choose **Create from a template → Markdown notes**.
 2. For LaTeX, [install TeX](#set-up-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.
@@ -66,7 +66,7 @@ Use the distribution's TeX Live and `latexmk` to compile. On Ubuntu, `sudo apt i
 
 ## Set up TeX from the app
 
-Use the steps below to install TinyTeX. To change the interface language, choose **Settings → Language / 言語設定** and save the setting. For an existing TeX Live or MacTeX installation, go to [Use an existing TeX installation](#use-an-existing-tex-installation).
+Use the steps below to install TinyTeX. To change the interface language, choose **Settings → Editor & display → Language / 言語設定** and save the setting. For an existing TeX Live or MacTeX installation, go to [Use an existing TeX installation](#use-an-existing-tex-installation).
 
 ### 1. Open TeX setup from Home
 
@@ -175,7 +175,7 @@ To use the ZIP in Overleaf, choose **New project → Existing project (.zip)** a
 
 ### Restore the editor after restarting the computer
 
-To resume a restored tab, start the same edition of the app that opened it. **Settings → Start at login** controls whether the app waits in the background when you sign in.
+To resume a restored tab, start the same edition of the app that opened it. **Settings → Application → Start at login** controls whether the app waits in the background when you sign in.
 
 From a bookmarked waiting page, choose **Start the app and reconnect** and accept the browser’s Open prompt. Launch the updated Windows ZIP executable once to register it.
 
@@ -183,7 +183,7 @@ If the connection drops while saving an editing position, keep the tab open and 
 
 ### Update the app
 
-Check the installed version and update status under **Settings → App updates**. Choose **Check now** to check manually or change automatic updates in the same panel. Apply an update after saving and finishing active compilations, or postpone it for one hour from the notification.
+Check the installed version and update status under **Settings → Application → App updates**. Choose **Check now** to check manually or change automatic updates in the same panel. Apply an update after saving and finishing active compilations, or postpone it for one hour from the notification.
 
 The **Microsoft Store edition** uses updates available from the Store, following Windows update settings and connection conditions. Store review and publication must complete before an update becomes available. The **Windows ZIP edition** verifies signed update information and replaces the running executable after the app exits. If the new app fails to start, it restores the previous executable. The **macOS edition** uses the bundled Sparkle updater to verify and update the application.
 
@@ -191,7 +191,7 @@ For a ZIP installation of v0.1.16 or earlier, install a version with automatic u
 
 ### Launch from the Start menu or desktop (Windows)
 
-Both Windows editions offer a desktop shortcut and Start pinning on first launch. Both options are checked by default and applied when you close the first-launch screen. Windows also registers the Store app in the Start menu app list during installation. Use **Settings → App shortcuts** to make changes later. This section also lets you remove a desktop shortcut or unpin the app from Start. Store shortcuts open the registered app. The ZIP edition installs its copy at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
+Both Windows editions offer a desktop shortcut and Start pinning on first launch. Both options are checked by default and applied when you close the first-launch screen. Windows also registers the Store app in the Start menu app list during installation. Use **Settings → Application → App shortcuts** to make changes later. This section also lets you remove a desktop shortcut or unpin the app from Start. Store shortcuts open the registered app. The ZIP edition installs its copy at `%LOCALAPPDATA%\Programs\LocalTeXEditor\local-tex-web-editor.exe`. Launching the executable from a newer ZIP updates that copy and its shortcuts.
 
 ## Edit documents
 

@@ -185,7 +185,7 @@ try {
       await page.screenshot({ path: path.join(output, 'tex-setup-home.png') });
       if (await page.locator('#home-tex-change').isVisible()) await page.locator('#home-tex-change').click();
       await expect(page.locator('#home-tex-setup')).toBeVisible();
-      await expect(page.locator('#home-tex-existing')).toBeVisible();
+      if (await page.locator('#home-tex-method').isVisible()) await expect(page.locator('#home-method-install')).toBeChecked();
       await page.locator('#home-tex-setup').click();
       await expect(page.locator('#tex-setup-review')).toBeVisible();
       await expect(page.locator('#tex-setup-start')).toBeEnabled();
@@ -287,9 +287,11 @@ try {
   const editor = page.getByTestId('editor').locator('.cm-content');
   await expect(editor).toBeVisible({ timeout: 20000 });
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
   await expect(page.locator('#shortcut-settings')).toBeVisible();
   await expect(page.locator('#shortcut-start-menu')).toBeVisible();
   await expect(page.locator('#shortcut-desktop')).toBeVisible();
+  await page.locator('#settings-tab-editor').click();
   await page.getByTestId('language-setting').selectOption('en');
   await page.locator('#save-settings').click();
   await expect(page.locator('#save-settings')).toBeHidden();
@@ -386,6 +388,7 @@ $\widehat w$ & Estimated coefficient vector \\
   await page.screenshot({ path: path.join(output, 'editor-tex-dark.png') });
   await captureProjectZIP();
   await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-tex').click();
   await page.locator('#settings-tex-management').click();
   const management = page.locator('#tex-management-dialog');
   await expect(management).toBeVisible();

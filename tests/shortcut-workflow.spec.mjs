@@ -31,8 +31,10 @@ for (const packaged of [false, true]) {
     expect(actions).toEqual(packaged ? ['desktop','pin-start'] : ['desktop']);
     await page.reload();
     await page.getByTestId('settings-button').click();
+  await page.locator('#settings-tab-app').click();
     await expect(page.locator('#shortcut-start-menu')).toBeVisible();
-    await expect(page.locator(packaged ? '#shortcut-store-help' : '#shortcut-portable-help')).toBeVisible();
+    if (packaged) await expect(page.locator('#shortcut-store-help')).toBeVisible();
+    else await expect(page.locator('#shortcut-store-help')).toBeHidden();
     await page.locator('#shortcut-desktop').click();
     await expect(page.locator('#shortcut-path')).toContainText('Local TeX Web Editor.lnk');
     if (packaged) await expect(page.locator('#shortcut-executable')).toBeHidden();

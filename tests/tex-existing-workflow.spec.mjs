@@ -11,6 +11,7 @@ test('Home selects an existing partial TeX installation without changing the pro
   await page.goto(session.url+'#token='+encodeURIComponent(session.token));
   await expect(page.locator('#tex-setup-home')).toBeVisible();
   if (await page.locator('#home-tex-change').isVisible()) await page.locator('#home-tex-change').click();
+  if (await page.locator('#home-method-existing').isVisible()) await page.locator('#home-method-existing').check();
   await page.locator('#home-tex-existing').click();
   const dialog=page.locator('#existing-tex-dialog');
   await dialog.locator('input').fill(path.join(session.temp,'absent'));
