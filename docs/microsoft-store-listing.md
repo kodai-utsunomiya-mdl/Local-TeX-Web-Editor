@@ -97,10 +97,10 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.28
+Version 0.1.29
 
-• The first-launch screen offers a desktop shortcut and Start pinning. Checked options are applied when you leave that screen. You can also use Settings → Application → App shortcuts later.
-• On Home, choose an existing TeX installation or install TinyTeX. Install missing core tools such as latexmk or SyncTeX directly. Document-specific packages are offered when compilation reports them missing.
+• The Windows app registers for restart before a Store update begins and uses the downloaded packages for installation.
+• If the app takes longer to restart, the editor tab offers “Start app and reconnect.” It checks the running version before reopening the document. If the previous version starts, you can check for updates again.
 ```
 
 ## 日本語の掲載内容
@@ -160,10 +160,10 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.28
+バージョン 0.1.29
 
-・初回画面を閉じると、チェックしたデスクトップのショートカット作成とスタートへのピン留めが反映されます。後から「設定 → アプリ → 起動用のショートカット」でも変更できます。
-・ホームで既存の TeX を選ぶか、TinyTeX を新しく導入できます。初回画面と設定で不足している基本ツールを追加でき、原稿ごとの不足はコンパイルエラーから追加できます。
+・Microsoft Store 版の更新時に、ダウンロードが終わった後もタブに「更新中」と表示され続ける問題を修正しました。
+・再起動後は同じタブで原稿に戻れます。接続に時間がかかると「アプリを起動して再接続」が表示され、旧版で再接続した場合は更新を再確認できます。
 ```
 
 ## Images and captions
