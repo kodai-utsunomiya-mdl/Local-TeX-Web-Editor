@@ -36,13 +36,13 @@ var (
 // ManageStoreUpdates serializes access. Close runs after the app's update workers exit.
 type StoreUpdateSelection struct {
 	closeOnce sync.Once
-	reference *nativeCOMObject
+	reference *storeUpdateReference
 	count     int
 }
 
-func (s *StoreUpdateSelection) replace(reference *nativeCOMObject, count int) {
+func (s *StoreUpdateSelection) replace(reference *storeUpdateReference, count int) {
 	if s.reference != nil {
-		s.reference.call(2)
+		s.reference.close()
 	}
 	s.reference, s.count = reference, count
 }
@@ -62,19 +62,49 @@ func (s *StoreUpdateSelection) Close() {
 	})
 }
 
-func agileStoreReference(object *nativeCOMObject, iid *nativeGUID) (*nativeCOMObject, error) {
-	var reference *nativeCOMObject
-	hr, _, _ := startupCombase.NewProc("RoGetAgileReference").Call(0, uintptr(unsafe.Pointer(iid)),
-		uintptr(unsafe.Pointer(object)), uintptr(unsafe.Pointer(&reference)))
-	if int32(hr) < 0 || reference == nil {
-		return nil, storeWindowsError(hr)
-	}
-	return reference, nil
+// Windows must keep the COM runtime alive between the download STA going
+// away and the installation STA starting. An IAgileReference by itself
+// does not keep the process MTA alive across this interval.
+type storeUpdateReference struct {
+	object    *nativeCOMObject
+	mtaCookie uintptr
 }
 
-func resolveStoreReference(reference *nativeCOMObject, iid *nativeGUID) (*nativeCOMObject, error) {
+func (ref *storeUpdateReference) close() {
+	ref.object.call(2)
+	ole32.NewProc("CoDecrementMTAUsage").Call(ref.mtaCookie)
+}
+
+func agileStoreReference(object *nativeCOMObject, iid *nativeGUID) (*storeUpdateReference, error) {
+	// A proxy for an apartment-bound collection would lose its target when
+	// that apartment exits. In that case the caller uses a single Store
+	// download-and-install operation after the editors are ready.
+	iidAgileObject := nativeGUID{0x94ea2b94, 0xe9cc, 0x49e0, [8]byte{0xc0, 0xff, 0xee, 0x64, 0xca, 0x8f, 0x5b, 0x90}}
+	var marker *nativeCOMObject
+	hr := object.call(0, uintptr(unsafe.Pointer(&iidAgileObject)), uintptr(unsafe.Pointer(&marker)))
+	if int32(hr) < 0 || marker == nil {
+		return nil, storeWindowsError(hr)
+	}
+	marker.call(2)
+
+	var cookie uintptr
+	hr, _, _ = ole32.NewProc("CoIncrementMTAUsage").Call(uintptr(unsafe.Pointer(&cookie)))
+	if int32(hr) < 0 {
+		return nil, storeWindowsError(hr)
+	}
+	var reference *nativeCOMObject
+	hr, _, _ = startupCombase.NewProc("RoGetAgileReference").Call(0, uintptr(unsafe.Pointer(iid)),
+		uintptr(unsafe.Pointer(object)), uintptr(unsafe.Pointer(&reference)))
+	if int32(hr) < 0 || reference == nil {
+		ole32.NewProc("CoDecrementMTAUsage").Call(cookie)
+		return nil, storeWindowsError(hr)
+	}
+	return &storeUpdateReference{object: reference, mtaCookie: cookie}, nil
+}
+
+func resolveStoreReference(reference *storeUpdateReference, iid *nativeGUID) (*nativeCOMObject, error) {
 	var object *nativeCOMObject
-	hr := reference.call(3, uintptr(unsafe.Pointer(iid)), uintptr(unsafe.Pointer(&object)))
+	hr := reference.object.call(3, uintptr(unsafe.Pointer(iid)), uintptr(unsafe.Pointer(&object)))
 	if int32(hr) < 0 || object == nil {
 		return nil, storeWindowsError(hr)
 	}
@@ -309,7 +339,7 @@ func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options St
 	if err := ctx.Err(); err != nil {
 		return state, err
 	}
-	var prepared *nativeCOMObject
+	var prepared *storeUpdateReference
 	if options.Action == "download" && options.Selection != nil {
 		prepared, err = agileStoreReference(iterable, &iidStoreUpdateIterable)
 		if err != nil {
@@ -322,7 +352,7 @@ func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options St
 		}
 		defer func() {
 			if prepared != nil {
-				prepared.call(2)
+				prepared.close()
 			}
 		}()
 	}
