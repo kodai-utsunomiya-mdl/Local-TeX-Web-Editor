@@ -10,6 +10,8 @@ import (
 // StoreUpdateOptions selects a Store operation. Install may cause Windows to
 // close this process, so callers must finish saving work before requesting it.
 type StoreUpdateOptions struct {
+	OnRequest        func()
+	Selection        *StoreUpdateSelection
 	RestartWaitUntil func(time.Time)
 	Action           string
 	Interactive      bool

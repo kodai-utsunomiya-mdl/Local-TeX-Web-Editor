@@ -27,6 +27,7 @@ export function applicationUpdateMessage(state) {
     case 'preparing': return t('開いている編集画面を確認し，更新の準備をしています…');
     case 'applying': return t('アプリを更新しています．再起動後に編集画面へ戻ります．');
     case 'waiting': return t('アプリの更新を待っています．保存や実行中の処理が済むと更新できます．');
+    case 'installed': return t('Microsoft Store のインストール処理が完了しました。現在起動している版は v{version} です。',{version:state.currentVersion});
     case 'up-to-date': return t('最新のバージョンを使用しています．');
     case 'error': return t('更新を完了できませんでした．編集を続けながら，後で再試行できます．');
     default: return state.automatic ? t('自動更新は有効です．起動後に新しいバージョンを確認します．') : t('自動更新は無効です．「今すぐ確認」から更新できます．');
@@ -36,8 +37,8 @@ export function applicationUpdateMessage(state) {
 // A preparation belongs to one server attempt. Every participating editor
 // acknowledges its completed writes before the server starts the replacement.
 export class UpdatePreparation {
-  constructor({ clientId, api, prepare, release, onApplying, onError, timeout = 45000, restartTimeout = 180000 }) {
-    Object.assign(this, { clientId, api, prepare, release, onApplying, onError, timeout, restartTimeout });
+  constructor({ clientId, api, prepare, release, onApplying, onUnavailable, onSettled, onError, timeout = 45000, restartTimeout = 180000 }) {
+    Object.assign(this, { clientId, api, prepare, release, onApplying, onUnavailable, onSettled, onError, timeout, restartTimeout });
     this.attempt = null;
     this.timer = null;
   }
@@ -107,10 +108,14 @@ export class UpdatePreparation {
       try {
         const state = await this.api('/api/updates', { projectRoot: null });
         if (this.attempt !== attempt) return;
-        if (!['preparing', 'applying'].includes(state?.phase)) this.cancel(attempt.id);
-        else this.armTimeout(attempt, this.restartTimeout);
+        if (['preparing', 'applying'].includes(state?.phase)) this.armTimeout(attempt, this.restartTimeout);
+        else if (this.onSettled) await this.onSettled(attempt,state);
+        else this.cancel(attempt.id);
       } catch {
-        if (this.attempt === attempt) this.armTimeout(attempt, 10000);
+        if (this.attempt === attempt) {
+          if (attempt.ready) this.onUnavailable?.();
+          this.armTimeout(attempt, 10000);
+        }
       }
     }, delay);
   }
@@ -123,7 +128,7 @@ export class UpdatePreparation {
   }
 }
 
-export function createApplicationUpdates({ api, onInstall, onOpenSettings, onState, document = globalThis.document }) {
+export function createApplicationUpdates({ api, onInstall, onReconnect, onOpenSettings, onState, restartGrace = 15000, document = globalThis.document }) {
   const byId = id => document.getElementById(id);
   const section = byId('application-updates');
   const checkbox = byId('application-updates-automatic');
@@ -139,15 +144,33 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
   const banner = byId('application-update-banner');
   const bannerText = byId('application-update-message');
   const bannerInstall = byId('application-update-install');
+  const reconnect = byId('application-update-reconnect');
   const postpone = byId('application-update-defer');
   const indicator = byId('application-update-open');
   let state = null, busy = false, reading = false, started = false, timer = null, localError = '', pendingAutomatic = null, revision = 0;
-  let countdown = null;
+  let countdown = null, restartTimer = null;
+  let restartPhase = '';
+
+  function waitForRestart() {
+    if (restartPhase) return;
+    restartPhase = 'restarting';
+    ++revision;
+    clearTimeout(timer);
+    render();
+    restartTimer = setTimeout(() => { restartPhase = 'disconnected'; render(); }, restartGrace);
+  }
+  function clearRestartWait() {
+    if (!restartPhase) return;
+    clearTimeout(restartTimer);
+    restartPhase = '';
+    render();
+    schedule();
+  }
 
   function renderProgress() {
     clearTimeout(countdown);
-    const phase = state?.phase;
-    const active = ['downloading','preparing','applying'].includes(phase);
+    const phase = restartPhase || state?.phase;
+    const active = ['downloading','preparing','applying','restarting'].includes(phase);
     meter.hidden = progress.hidden = !active;
     const remaining = phase === 'applying' ? Date.parse(state.restartWaitUntil) - Date.now() : 0;
     let fraction = null, label = '';
@@ -168,15 +191,19 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
 
   function render() {
     const supported = state?.supported === true;
-    const changing = ['checking', 'downloading', 'preparing', 'applying'].includes(state?.phase);
-    const preparing = ['preparing', 'applying'].includes(state?.phase);
+    const changing = !!restartPhase || ['checking', 'downloading', 'preparing', 'applying'].includes(state?.phase);
+    const preparing = !!restartPhase || ['preparing', 'applying'].includes(state?.phase);
     const available = supported && ['ready', 'waiting', 'preparing', 'applying', 'downloading'].includes(state?.phase);
     const deferred = Date.parse(state?.deferredUntil || '') > Date.now();
     section.setAttribute('aria-busy', String(busy));
     checkbox.checked = pendingAutomatic === null ? state?.automatic !== false : pendingAutomatic;
     checkbox.disabled = busy || !supported || preparing;
-    status.textContent = applicationUpdateMessage(state);
-    status.dataset.phase = state?.phase || 'loading';
+    const message = restartPhase === 'restarting' ? t('アプリへの接続が切れました。再起動後、このタブで自動的に編集を再開します。')
+      : restartPhase === 'launching' ? t('アプリの起動を待っています。ブラウザの確認画面が出たら「開く」を選んでください。')
+      : restartPhase === 'disconnected' ? t('更新後のアプリに接続できていません。アプリを起動して、このタブに再接続できます。')
+      : applicationUpdateMessage(state);
+    status.textContent = message;
+    status.dataset.phase = restartPhase || state?.phase || 'loading';
     check.disabled = busy || !supported || changing;
     install.hidden = !state?.canInstall;
     install.disabled = busy || preparing;
@@ -188,9 +215,11 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
     error.hidden = !error.textContent;
     for (const id of ['application-updates-notes', 'application-update-notes']) byId(id).href = updateReleaseNotesURL(state?.releaseNotesURL);
     byId('application-updates-store-note').hidden = state?.channel !== 'store';
-    banner.hidden = !available || (deferred && !preparing);
-    bannerText.textContent = applicationUpdateMessage(state);
-    bannerInstall.hidden = !state?.canInstall;
+    banner.hidden = !restartPhase && (!available || (deferred && !preparing));
+    bannerText.textContent = message;
+    reconnect.hidden = restartPhase !== 'disconnected' && restartPhase !== 'launching';
+    reconnect.disabled = restartPhase === 'launching';
+    bannerInstall.hidden = !!restartPhase || !state?.canInstall;
     bannerInstall.disabled = busy || preparing;
     postpone.hidden = !available || !state?.automatic || preparing;
     postpone.disabled = busy;
@@ -201,13 +230,14 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
 
   function schedule() {
     clearTimeout(timer);
-    if (!started) return;
+    if (!started || restartPhase) return;
     const delay = ['checking', 'downloading', 'preparing', 'applying'].includes(state?.phase) ? 3000
       : ['ready', 'waiting'].includes(state?.phase) ? 10000 : 60000;
     timer = setTimeout(() => { void refresh(); }, delay);
   }
 
   async function refresh({ reportError = false } = {}) {
+    if (restartPhase) return;
     if (reading || busy) { schedule(); return; }
     reading = true;
     const requestedRevision = revision;
@@ -230,6 +260,14 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
     finally { busy = false; render(); void refresh(); }
   }
 
+  reconnect.addEventListener('click', () => {
+    if (restartPhase !== 'disconnected') return;
+    restartPhase = 'launching';
+    render();
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(() => { restartPhase = 'disconnected'; render(); }, restartGrace);
+    onReconnect?.();
+  });
   check.addEventListener('click', () => perform(() => api('/api/updates/check', { method: 'POST', projectRoot: null, body: {} })));
   checkbox.addEventListener('change', () => {
     if (busy) { render(); return; }
@@ -246,15 +284,16 @@ export function createApplicationUpdates({ api, onInstall, onOpenSettings, onSta
   const removeLanguage = onLanguageChange(() => { render(); if (started) void refresh(); });
   render();
   return {
-    refresh,
+    refresh, waitForRestart, clearRestartWait,
+    get waitingForRestart() { return !!restartPhase; },
     applying() {
       ++revision;
       state = {...state,supported:true,phase:'applying',canInstall:false,message:''};
       render(); void refresh();
     },
     start() { if (started) return; started = true; void refresh(); },
-    stop() { started = false; clearTimeout(timer); clearTimeout(countdown); },
-    destroy() { started = false; clearTimeout(timer); clearTimeout(countdown); removeLanguage(); },
+    stop() { started = false; clearTimeout(timer); clearTimeout(countdown); clearTimeout(restartTimer); restartPhase = ''; },
+    destroy() { started = false; clearTimeout(timer); clearTimeout(countdown); clearTimeout(restartTimer); restartPhase = ''; removeLanguage(); },
     get snapshot() { return state; },
   };
 }

@@ -1,4 +1,12 @@
 export const applicationUpdatesEnglish = {
+  'アプリの起動を待っています。ブラウザの確認画面が出たら「開く」を選んでください。': 'Waiting for the app to start. Choose Open if your browser asks.',
+  'Microsoft Store のインストール処理が完了しました。現在起動している版は v{version} です。':'Microsoft Store finished installing the update. The running version is v{version}.',
+  'アプリのバージョンを確認できませんでした。':'Could not verify the running app version.',
+  'アプリを起動して再接続': 'Start app and reconnect',
+  'アプリへの接続が切れました。再起動後、このタブで自動的に編集を再開します。':'The app disconnected. Editing will resume in this tab when it restarts.',
+  '更新後のアプリに接続できていません。アプリを起動して、このタブに再接続できます。':'This tab is still waiting for the app after the update. Start the app to reconnect.',
+  'v{version} で再接続しました。新しい版への更新は確認できませんでした。':'Reconnected to v{version}. The new version has not started.',
+
   'アプリを再起動できるまで残り {seconds} 秒':'App restart available in {seconds} s',
   'アプリの更新': 'App updates',
   'アプリを自動で更新する (推奨)': 'Update the app automatically (recommended)',

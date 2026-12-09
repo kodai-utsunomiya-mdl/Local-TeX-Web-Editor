@@ -2018,6 +2018,7 @@ async function prepareApplicationUpdate({ automatic }) {
 }
 
 function releaseApplicationUpdate() {
+  applicationUpdates?.clearRestartWait();
   clearTimeout(manualUpdateTimer); manualUpdateTimer = null; manualUpdateConsent = false;
   applicationUpdateLocked = false;
   if (['updating', 'update-request'].includes(state.operation) && !state.reloadForUpdate) setOperation('');
@@ -2041,13 +2042,27 @@ async function installApplicationUpdate() {
   } catch (error) { releaseApplicationUpdate(); throw error; }
 }
 
-async function reconnectAfterApplicationUpdate() {
-  try {
-    const meta = await api('/api/state', { projectRoot: null });
-    if (state.closed || !applicationUpdatePreparation.prepared || notifyApplicationUpdate(meta)) return;
-    const update = await api('/api/updates', { projectRoot: null });
-    if (!['preparing', 'applying'].includes(update?.phase)) applicationUpdatePreparation.cancel();
-  } catch { /* The browser session will retry while the updated process starts. */ }
+async function reconcileApplicationUpdate(attempt, update) {
+  const current = update || await api('/api/updates', { projectRoot: null });
+  if (state.closed || applicationUpdatePreparation.attempt !== attempt || !attempt?.ready) return;
+  // The authenticated update status already identifies the running version.
+  // Do not rescan the open project before resuming its tab.
+  const version = current?.currentVersion || (await api('/api/state',{projectRoot:null}))?.version;
+  if (applicationUpdatePreparation.attempt !== attempt || state.closed) return;
+  if (!version) throw new Error(t('アプリのバージョンを確認できませんでした。'));
+  if (notifyApplicationUpdate({version})) return;
+  const interrupted = attempt.applying && applicationUpdates?.waitingForRestart;
+  applicationUpdates?.clearRestartWait();
+  if (['preparing', 'applying'].includes(current?.phase)) return;
+  applicationUpdatePreparation.cancel(attempt.id);
+  if (interrupted && !current?.error) {
+    showError(new Error(t('v{version} で再接続しました。新しい版への更新は確認できませんでした。', {version})),
+      { label: t('今すぐ確認'), run: async () => {
+        clearError();
+        await api('/api/updates/check', { method: 'POST', projectRoot: null, body: {} });
+        await applicationUpdates.refresh({ reportError: true });
+      }});
+  }
 }
 function updateTools(meta) {
   if (!state.meta) return;
@@ -3104,6 +3119,8 @@ const applicationUpdatePreparation = new UpdatePreparation({
   clientId: browserClientId, api, prepare: prepareApplicationUpdate,
   release: () => { if (applicationUpdateLocked) releaseApplicationUpdate(); },
   onApplying: () => { applicationUpdates?.applying(); },
+  onUnavailable: () => applicationUpdates?.waitForRestart(),
+  onSettled: reconcileApplicationUpdate,
   onError: () => { void applicationUpdates?.refresh(); },
 });
 let streamGeneration=0;
@@ -3117,9 +3134,15 @@ const browserSession = new BrowserSession({ token, clientId: browserClientId, on
   const lost = !connected && state.connected;
   const reconnecting = connected && !state.connected;
   setConnected(connected);
-  if (lost && state.operation !== 'shutdown' && !applicationUpdatePreparation.prepared)
+  const replacingApp = applicationUpdatePreparation.prepared || applicationUpdates?.snapshot?.phase === 'applying';
+  if (!connected && replacingApp) applicationUpdates?.waitForRestart();
+  if (connected && !applicationUpdatePreparation.prepared) applicationUpdates?.clearRestartWait();
+  if (lost && state.operation !== 'shutdown' && !replacingApp)
     showError(new APIError(t('PC 上のアプリとの接続が切れました．「再接続」でアプリを起動して，このタブの編集を続けられます．')));
-  if (connected && applicationUpdatePreparation.prepared) { void reconnectAfterApplicationUpdate(); return; }
+  if (connected && applicationUpdatePreparation.prepared) {
+    void reconcileApplicationUpdate(applicationUpdatePreparation.attempt).catch(() => { /* The update watchdog also checks the version. */ });
+    return;
+  }
   if (reconnecting && state.operation !== 'initialising') runTask(() => state.meta ? heartbeat({ forceFiles: true }) : initialise());
 } });
 const panelLayout = createPanelLayout({
@@ -4258,6 +4281,11 @@ settingsReset = createSettingsReset({ api, onReset: resetSavedInformation, reloa
 startupSettings = createStartupSettings({ api });
 applicationUpdates = createApplicationUpdates({
   api, onInstall: installApplicationUpdate,
+  onReconnect: () => {
+    $('launch-editor').href = launchScheme + '://connect';
+    $('launch-editor').click();
+    browserSession.resume();
+  },
   onOpenSettings: () => runTask(async () => {
     await showSettings('app');
     if ($('settings-dialog').open) $('application-updates').scrollIntoView({ block: 'center', behavior: 'smooth' });

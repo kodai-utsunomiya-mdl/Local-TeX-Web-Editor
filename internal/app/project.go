@@ -69,6 +69,7 @@ type configuration struct {
 	StartupRegistration    string                     `json:"startupRegistration,omitempty"`
 	AutomaticAppUpdates    *bool                      `json:"automaticAppUpdates,omitempty"`
 	LastAppUpdateCheck     time.Time                  `json:"lastAppUpdateCheck,omitempty"`
+	PendingStoreUpdateFrom string                     `json:"pendingStoreUpdateFrom,omitempty"`
 	AppUpdateDeferredUntil time.Time                  `json:"appUpdateDeferredUntil,omitempty"`
 }
 

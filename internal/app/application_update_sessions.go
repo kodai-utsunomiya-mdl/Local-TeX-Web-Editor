@@ -223,6 +223,7 @@ func (a *App) commitApplicationUpdate(id string) {
 	a.mu.Unlock()
 	a.settingsMu.Unlock()
 	var err error
+	var storeAlreadyCurrent bool
 	if u.install != nil {
 		err = u.install(automatic)
 	} else {
@@ -238,7 +239,12 @@ func (a *App) commitApplicationUpdate(id string) {
 			}
 		case "store":
 			var result platform.StoreUpdateState
-			result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "install", Interactive: !automatic, Restart: true, ConfigDir: a.options.ConfigDir,
+			result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "install", Interactive: !automatic, Restart: true, ConfigDir: a.options.ConfigDir, Selection: &u.storeSelection,
+				OnRequest: func() {
+					if a.options.RecordLifecycle != nil {
+						a.options.RecordLifecycle("store-install-requested")
+					}
+				},
 				RestartWaitUntil: func(until time.Time) {
 					u.mu.Lock()
 					defer u.mu.Unlock()
@@ -248,7 +254,8 @@ func (a *App) commitApplicationUpdate(id string) {
 					}
 				},
 			})
-			if err == nil && result.Status != "installed" {
+			storeAlreadyCurrent = err == nil && result.Status == "current"
+			if err == nil && !storeAlreadyCurrent && result.Status != "installed" {
 				err = messages.Errorf("Microsoft Store の設定や接続状況により，更新を待っています．")
 			}
 			// Store may terminate and restart this process while the call is active.
@@ -264,7 +271,6 @@ func (a *App) commitApplicationUpdate(id string) {
 			err = errors.New("application updates are unavailable for this platform")
 		}
 	}
-	a.releaseUpdatePreparation()
 	u.mu.Lock()
 	u.state.Message = ""
 	if err != nil {
@@ -274,11 +280,15 @@ func (a *App) commitApplicationUpdate(id string) {
 		u.nextInstall = time.Now().Add(time.Hour)
 	} else {
 		u.state.Phase = "up-to-date"
+		if channel == "store" && !storeAlreadyCurrent {
+			u.state.Phase = "installed"
+		}
 		u.state.CanInstall = false
 		u.state.Error = ""
 		u.problem = nil
 	}
 	u.mu.Unlock()
+	a.releaseUpdatePreparation()
 }
 
 func (a *App) releaseUpdatePreparation() {

@@ -231,7 +231,13 @@ func (a *App) Close() error {
 		<-setupDone
 	}
 	done := make(chan struct{})
-	go func() { a.workers.Wait(); close(done) }()
+	go func() {
+		a.workers.Wait()
+		if a.updates != nil {
+			a.updates.storeSelection.Close()
+		}
+		close(done)
+	}()
 	wait := 15 * time.Second
 	if setupRunning {
 		wait = time.Minute

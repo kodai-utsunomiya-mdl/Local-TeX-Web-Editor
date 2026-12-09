@@ -2,6 +2,7 @@ package messages
 
 func init() {
 	for key, value := range map[string]string{
+		"Microsoft Store に更新があります。インストール時にダウンロードします。":   "A Microsoft Store update is available. It will be downloaded when installation starts.",
 		"Microsoft Store から導入した Windows 版で更新できます．":      "Updates are available for the Windows edition installed from Microsoft Store.",
 		"アプリの更新操作を選んでください．":                             "Choose an app update action.",
 		"Microsoft Store の更新を取り消しました．":                  "The Microsoft Store update was cancelled.",

@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
 )
 
 func updateTestApp(t *testing.T) (*App, chan bool) {
@@ -438,5 +440,39 @@ func TestAutomaticUpdateRetriesAfterACheckFailsWithoutAPreparedUpdate(t *testing
 	case <-installed:
 		t.Fatal("installed an update without a completed download")
 	default:
+	}
+}
+
+func TestStagedStorePackageIsCheckedOnRestartOfOldVersion(t *testing.T) {
+	a, _ := updateTestApp(t)
+	lastCheck := time.Now().UTC()
+	oldPackage := "Example_1.1.27.0_x64__publisher"
+	a.recordApplicationUpdateCheck(lastCheck, oldPackage)
+	for _, name := range []string{oldPackage, "Example_1.1.28.0_x64__publisher"} {
+		a.updates.cancel()
+		a.packageIdentity = &platform.PackageIdentity{FullName: name}
+		a.initApplicationUpdates()
+		if a.updates.nextCheck.IsZero() != (name == oldPackage) {
+			t.Fatalf("next check for %q: %v", name, a.updates.nextCheck)
+		}
+	}
+	a.recordApplicationUpdateCheck(lastCheck, "")
+	if a.config.PendingStoreUpdateFrom != "" {
+		t.Fatal("completed check retained the old pending package")
+	}
+}
+
+func TestStoreInstallerReturningDoesNotCallOldRunningVersionLatest(t *testing.T) {
+	a, _ := updateTestApp(t)
+	u := a.updates
+	u.state.Channel = "store"
+	u.install = func(bool) error { return nil }
+	if err := a.beginUpdateAttempt(false); err != nil {
+		t.Fatal(err)
+	}
+	a.workers.Wait()
+	got := a.updateState("en")
+	if got.Phase != "installed" || got.CanInstall || a.updateApplying {
+		t.Fatalf("after Store installation returned: %+v", got)
 	}
 }

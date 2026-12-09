@@ -31,6 +31,56 @@ var (
 	storeWindowClass       = syscall.StringToUTF16Ptr("LocalTeXEditor.StoreUpdates")
 )
 
+// StoreUpdateSelection keeps the exact StorePackageUpdate objects from a completed
+// download. Each Store call owns its STA, so only an agile reference crosses calls.
+// ManageStoreUpdates serializes access. Close runs after the app's update workers exit.
+type StoreUpdateSelection struct {
+	closeOnce sync.Once
+	reference *nativeCOMObject
+	count     int
+}
+
+func (s *StoreUpdateSelection) replace(reference *nativeCOMObject, count int) {
+	if s.reference != nil {
+		s.reference.call(2)
+	}
+	s.reference, s.count = reference, count
+}
+
+func (s *StoreUpdateSelection) Close() {
+	s.closeOnce.Do(func() {
+		if s.reference == nil {
+			return
+		}
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		hr, _, _ := startupCombase.NewProc("RoInitialize").Call(1)
+		if int32(hr) >= 0 {
+			defer startupCombase.NewProc("RoUninitialize").Call()
+		}
+		s.replace(nil, 0)
+	})
+}
+
+func agileStoreReference(object *nativeCOMObject, iid *nativeGUID) (*nativeCOMObject, error) {
+	var reference *nativeCOMObject
+	hr, _, _ := startupCombase.NewProc("RoGetAgileReference").Call(0, uintptr(unsafe.Pointer(iid)),
+		uintptr(unsafe.Pointer(object)), uintptr(unsafe.Pointer(&reference)))
+	if int32(hr) < 0 || reference == nil {
+		return nil, storeWindowsError(hr)
+	}
+	return reference, nil
+}
+
+func resolveStoreReference(reference *nativeCOMObject, iid *nativeGUID) (*nativeCOMObject, error) {
+	var object *nativeCOMObject
+	hr := reference.call(3, uintptr(unsafe.Pointer(iid)), uintptr(unsafe.Pointer(&object)))
+	if int32(hr) < 0 || object == nil {
+		return nil, storeWindowsError(hr)
+	}
+	return object, nil
+}
+
 // ManageStoreUpdates runs on an STA with an owning window and a message loop.
 // It only asks the Store for this packaged app; it never opens a web release or
 // installs a package downloaded by the application itself.
@@ -58,6 +108,9 @@ func ManageStoreUpdates(ctx context.Context, options StoreUpdateOptions) (StoreU
 		return StoreUpdateState{}, ctx.Err()
 	}
 	if options.Action == "install" && options.Restart {
+		if err := registerStoreRestart(options.ConfigDir); err != nil {
+			return StoreUpdateState{}, err
+		}
 		// Windows restarts an updated app only after it has run for 60 seconds.
 		// The process time covers manual updates immediately after launch too.
 		// https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-registerapplicationrestart
@@ -171,72 +224,108 @@ func newStoreContext(hwnd uintptr) (*nativeCOMObject, error) {
 	return store, nil
 }
 
-func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options StoreUpdateOptions) (StoreUpdateState, error) {
-	state := StoreUpdateState{Status: "current"}
+func discoverStoreUpdates(ctx context.Context, store *nativeCOMObject) (*nativeCOMObject, int, error) {
 	var operation *nativeCOMObject
 	hr := store.call(23, uintptr(unsafe.Pointer(&operation))) // GetAppAndOptionalStorePackageUpdatesAsync
 	if int32(hr) < 0 || operation == nil {
-		return state, storeWindowsError(hr)
+		return nil, 0, storeWindowsError(hr)
 	}
 	defer operation.call(2)
 	if err := waitStoreOperation(ctx, operation); err != nil {
-		return state, err
+		return nil, 0, err
 	}
 	var updates *nativeCOMObject
 	if hr = operation.call(8, uintptr(unsafe.Pointer(&updates))); int32(hr) < 0 || updates == nil { // GetResults
-		return state, storeWindowsError(hr)
+		return nil, 0, storeWindowsError(hr)
 	}
 	defer updates.call(2)
 	var count uint32
 	if hr = updates.call(7, uintptr(unsafe.Pointer(&count))); int32(hr) < 0 { // IVectorView.Size
-		return state, storeWindowsError(hr)
+		return nil, 0, storeWindowsError(hr)
 	}
-	state.PackageCount, state.Available = int(count), count > 0
-	if !state.Available {
-		return state, nil
-	}
-	state.Status = "available"
-	var silent *nativeCOMObject
-	hr = store.call(0, uintptr(unsafe.Pointer(&iidStoreContext3)), uintptr(unsafe.Pointer(&silent)))
-	if int32(hr) < 0 || silent == nil {
-		return state, storeWindowsError(hr)
-	}
-	defer silent.call(2)
-	var allowed uint8
-	if hr = silent.call(6, uintptr(unsafe.Pointer(&allowed))); int32(hr) < 0 {
-		return state, storeWindowsError(hr)
-	}
-	state.CanSilentlyDownload = allowed != 0
-	if options.Action == "check" {
-		return state, nil
-	}
-	if !state.CanSilentlyDownload && !options.Interactive {
-		state.Status = "waiting"
-		state.Message = "Microsoft Store の設定や通信の状態により，自動更新を待っています．"
-		return state, nil
+	if count == 0 {
+		return nil, 0, nil
 	}
 	var iterable *nativeCOMObject
 	hr = updates.call(0, uintptr(unsafe.Pointer(&iidStoreUpdateIterable)), uintptr(unsafe.Pointer(&iterable)))
 	if int32(hr) < 0 || iterable == nil {
-		return state, storeWindowsError(hr)
+		return nil, 0, storeWindowsError(hr)
+	}
+	return iterable, int(count), nil
+}
+
+func storeCandidates(ctx context.Context, store *nativeCOMObject, options StoreUpdateOptions) (*nativeCOMObject, int, error) {
+	if options.Action == "install" && options.Selection != nil && options.Selection.reference != nil {
+		iterable, err := resolveStoreReference(options.Selection.reference, &iidStoreUpdateIterable)
+		if err == nil {
+			return iterable, options.Selection.count, nil
+		}
+		// A Store catalog refresh may invalidate a prepared object. A fresh
+		// discovery lets a later revision replace it.
+		options.Selection.replace(nil, 0)
+	}
+	return discoverStoreUpdates(ctx, store)
+}
+
+func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options StoreUpdateOptions) (StoreUpdateState, error) {
+	state := StoreUpdateState{Status: "current"}
+	iterable, count, err := storeCandidates(ctx, store, options)
+	if err != nil {
+		return state, err
+	}
+	if count == 0 {
+		// A staged update need no longer be advertised in a fresh search.
+		if options.Action == "download" && options.Selection != nil && options.Selection.reference != nil {
+			state.Status, state.Available, state.Downloaded = "ready", true, true
+			state.PackageCount = options.Selection.count
+		}
+		return state, nil
 	}
 	defer iterable.call(2)
+	state.PackageCount, state.Available = count, true
+	state.Status = "available"
+	var silent *nativeCOMObject
+	var hr uintptr
+	if !options.Interactive || options.Action == "check" {
+		hr = store.call(0, uintptr(unsafe.Pointer(&iidStoreContext3)), uintptr(unsafe.Pointer(&silent)))
+		if int32(hr) < 0 || silent == nil {
+			return state, storeWindowsError(hr)
+		}
+		defer silent.call(2)
+		var allowed uint8
+		if hr = silent.call(6, uintptr(unsafe.Pointer(&allowed))); int32(hr) < 0 {
+			return state, storeWindowsError(hr)
+		}
+		state.CanSilentlyDownload = allowed != 0
+		if options.Action == "check" {
+			return state, nil
+		}
+		if !state.CanSilentlyDownload {
+			state.Status = "waiting"
+			state.Message = "Microsoft Store の設定や通信の状態により，自動更新を待っています．"
+			return state, nil
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return state, err
 	}
-	registered := false
-	if options.Action == "install" && options.Restart {
-		if err := registerStoreRestart(options.ConfigDir); err != nil {
-			return state, err
+	var prepared *nativeCOMObject
+	if options.Action == "download" && options.Selection != nil {
+		prepared, err = agileStoreReference(iterable, &iidStoreUpdateIterable)
+		if err != nil {
+			// If this WinRT collection cannot cross apartments, use one Store
+			// download-and-install request after the tabs finish their writes.
+			options.Selection.replace(nil, 0)
+			state.Status = "ready-to-install"
+			state.Message = "Microsoft Store に更新があります。インストール時にダウンロードします。"
+			return state, nil
 		}
-		registered = true
+		defer func() {
+			if prepared != nil {
+				prepared.call(2)
+			}
+		}()
 	}
-	installed := false
-	defer func() {
-		if registered && !installed {
-			RegisterCrashRestart(options.ConfigDir)
-		}
-	}()
 	var change *nativeCOMObject
 	object, index := silent, 7 // TrySilentDownloadStorePackageUpdatesAsync
 	if options.Action == "install" {
@@ -247,6 +336,9 @@ func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options St
 		if options.Action == "install" {
 			index = 25 // RequestDownloadAndInstallStorePackageUpdatesAsync
 		}
+	}
+	if options.OnRequest != nil {
+		options.OnRequest()
 	}
 	hr = object.call(index, uintptr(unsafe.Pointer(iterable)), uintptr(unsafe.Pointer(&change)))
 	if int32(hr) < 0 || change == nil {
@@ -265,8 +357,16 @@ func performStoreUpdates(ctx context.Context, store *nativeCOMObject, options St
 	if hr = result.call(6, uintptr(unsafe.Pointer(&overall))); int32(hr) < 0 { // OverallState
 		return state, storeWindowsError(hr)
 	}
-	state, err := storeUpdateResult(state, options.Action, overall)
-	installed = state.Status == "installed"
+	state, err = storeUpdateResult(state, options.Action, overall)
+	if options.Selection != nil && err == nil {
+		switch state.Status {
+		case "ready":
+			options.Selection.replace(prepared, count)
+			prepared = nil
+		case "installed":
+			options.Selection.replace(nil, 0)
+		}
+	}
 	return state, err
 }
 
@@ -344,11 +444,21 @@ func storeRestartArguments(configDir string) (string, error) {
 // Offer to reopen the same browser endpoint after a Windows application
 // failure. Registering with Windows costs no resident helper process.
 func RegisterCrashRestart(configDir string) {
-	_ = registerWindowsRestart(configDir, 4|8)
+	identity, _ := CurrentPackageIdentity()
+	_ = registerAppRestart(configDir, identity != nil)
 }
 
 func registerStoreRestart(configDir string) error {
-	return registerWindowsRestart(configDir, 8)
+	return registerAppRestart(configDir, true)
+}
+
+func registerAppRestart(configDir string, packaged bool) error {
+	const noPatch, noReboot = 4, 8
+	// The Store can close a packaged app before its final installation call.
+	if packaged {
+		return registerWindowsRestart(configDir, noReboot)
+	}
+	return registerWindowsRestart(configDir, noPatch|noReboot)
 }
 
 func registerWindowsRestart(configDir string, flags uintptr) error {

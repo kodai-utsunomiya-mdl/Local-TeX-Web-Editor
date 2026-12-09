@@ -63,6 +63,7 @@ type updateAttempt struct {
 }
 
 type applicationUpdates struct {
+	storeSelection    platform.StoreUpdateSelection
 	mu                sync.Mutex
 	state             ApplicationUpdateState
 	ctx               context.Context
@@ -100,6 +101,11 @@ func (a *App) initApplicationUpdates() {
 	switch {
 	case a.packageIdentity != nil:
 		u.state.Channel = "store"
+		if a.config.PendingStoreUpdateFrom != "" && a.config.PendingStoreUpdateFrom == a.packageIdentity.FullName {
+			// The old package restarted after staging. Reacquire the Store update
+			// instead of waiting until the next daily check.
+			u.nextCheck = time.Time{}
+		}
 		u.state.Supported = true
 	case runtime.GOOS == "windows" && runtime.GOARCH == "amd64":
 		u.state.Channel = "windows-zip"
@@ -407,9 +413,13 @@ func (a *App) startUpdateCheck(manual bool) error {
 		if u.state.CanInstall && u.failedVersion != "" && u.failedVersion == u.state.LatestVersion {
 			u.state.Message = failedApplicationUpdateMessage
 		}
+		pendingFrom := ""
+		if channel == "store" && u.state.CanInstall && a.packageIdentity != nil {
+			pendingFrom = a.packageIdentity.FullName
+		}
 		u.mu.Unlock()
 		if err == nil {
-			a.recordApplicationUpdateCheck(time.Now())
+			a.recordApplicationUpdateCheck(time.Now(), pendingFrom)
 		}
 	}()
 	return nil
@@ -505,37 +515,35 @@ func (a *App) restoreDownloadedUpdate() {
 
 func (a *App) checkStoreUpdate(manual bool) error {
 	u := a.updates
-	result, err := platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "check", ConfigDir: a.options.ConfigDir})
-	if err != nil {
-		return err
-	}
-	u.mu.Lock()
-	u.state.LastCheckedAt = time.Now().UTC().Format(time.RFC3339)
-	u.state.LatestVersion = result.Version
-	u.state.ReleaseNotesURL = "https://apps.microsoft.com/detail/9P6QF32N19HG"
-	u.mu.Unlock()
-	if !result.Available {
-		u.mu.Lock()
-		u.state.Phase = "up-to-date"
-		u.state.CanInstall = false
-		u.mu.Unlock()
-		return nil
-	}
-	u.mu.Lock()
-	u.state.Phase = "downloading"
-	u.state.Progress = 0
-	u.mu.Unlock()
-	result, err = platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{Action: "download", Interactive: manual, ConfigDir: a.options.ConfigDir})
+	result, err := platform.ManageStoreUpdates(u.ctx, platform.StoreUpdateOptions{
+		Action: "download", Interactive: manual, ConfigDir: a.options.ConfigDir, Selection: &u.storeSelection,
+		OnRequest: func() {
+			u.mu.Lock()
+			u.state.Phase = "downloading"
+			u.state.Progress = 0
+			u.mu.Unlock()
+		},
+	})
 	if err != nil {
 		return err
 	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
+	u.state.LastCheckedAt = time.Now().UTC().Format(time.RFC3339)
+	u.state.LatestVersion = result.Version
+	u.state.ReleaseNotesURL = "https://apps.microsoft.com/detail/9P6QF32N19HG"
+	if !result.Available {
+		u.state.Phase = "up-to-date"
+		u.state.CanInstall = false
+		return nil
+	}
 	u.state.Message = result.Message
-	u.state.CanInstall = result.Downloaded
-	if result.Downloaded {
+	u.state.CanInstall = result.Downloaded || result.Status == "ready-to-install"
+	if u.state.CanInstall {
 		u.state.Phase = "ready"
-		u.state.Progress = 1
+		if result.Downloaded {
+			u.state.Progress = 1
+		}
 	} else {
 		u.state.Phase = "waiting"
 	}
@@ -612,19 +620,20 @@ func (a *App) nativeApplicationUpdateHandler(w http.ResponseWriter, r *http.Requ
 	}
 	u.mu.Unlock()
 	if checked, err := time.Parse(time.RFC3339, input.CheckedAt); err == nil && !checked.After(time.Now()) {
-		a.recordApplicationUpdateCheck(checked)
+		a.recordApplicationUpdateCheck(checked, "")
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-func (a *App) recordApplicationUpdateCheck(when time.Time) {
+func (a *App) recordApplicationUpdateCheck(when time.Time, pendingStoreFrom string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.closed || a.config.LastAppUpdateCheck.Equal(when) {
+	if a.closed || (a.config.LastAppUpdateCheck.Equal(when) && a.config.PendingStoreUpdateFrom == pendingStoreFrom) {
 		return
 	}
 	config := cloneConfig(a.config)
 	config.LastAppUpdateCheck = when.UTC()
+	config.PendingStoreUpdateFrom = pendingStoreFrom
 	if a.saveConfig(config) == nil {
 		a.config = config
 	}

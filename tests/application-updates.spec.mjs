@@ -87,6 +87,7 @@ async function useUpdateStream(context) {
     window.__closeApplicationUpdateStream = () => controller.close();
     window.fetch = (url, options) => {
       if (typeof url === 'string' && url.split('?')[0] === '/api/session') {
+        if (window.__holdUpdateRestart) return Promise.reject(new TypeError('App is offline'));
         const body = new ReadableStream({ start(stream) {
           controller = stream;
           options.signal.addEventListener('abort', () => { try { stream.close(); } catch { /* Already closed. */ } }, { once: true });
@@ -184,6 +185,7 @@ test('更新の準備を済ませたタブは新しいアプリへの接続後�
     const state = await response.json();
     await route.fulfill({ json: { ...state, version: '9.9.9' } });
   });
+  updates.state={...updates.state,currentVersion:'9.9.9'};
   const loaded = page.waitForEvent('load');
   await page.evaluate(() => {
     window.__sendApplicationUpdate({ type: 'applying-update', attemptId: 'restart' });
@@ -194,3 +196,48 @@ test('更新の準備を済ませたタブは新しいアプリへの接続後�
   await expect(page.locator('#app-version')).toHaveText('v9.9.9');
   expect(page.url()).toBe(originalURL);
 });
+
+for (const restartedVersion of [applicationVersion,'9.9.9']) {
+  test('a missing Store host offers a restart and verifies version '+restartedVersion,async({page,context,session})=>{
+    const updates=await mockUpdates(context,updateState({phase:'ready',channel:'store',canInstall:true}));
+    let offline=false,restarted=false;
+    await context.route('**/api/health',route=>offline ? route.abort() : route.continue());
+    await context.route('**/api/state',async route=>{
+      if (offline) return route.abort();
+      const response=await route.fetch(), meta=await response.json();
+      await route.fulfill({json:{...meta,packageIdentity:{familyName:'test-package'},version:restarted ? restartedVersion : applicationVersion}});
+    });
+    await useUpdateStream(context);
+    await openProject(session); await openWithUpdateStream(page,session);
+    const url=page.url(), editor=page.getByTestId('editor').locator('.cm-content');
+    await page.evaluate(()=>window.__sendApplicationUpdate({type:'prepare-update',attemptId:'stored',automatic:false}));
+    await expect.poll(()=>updates.requests.some(r=>r.endpoint==='/api/updates/ready' && r.data.ready)).toBe(true);
+    updates.state={...updates.state,phase:'applying'};
+    await page.evaluate(()=>window.__sendApplicationUpdate({type:'applying-update',attemptId:'stored'}));
+    await expect(editor).toHaveAttribute('contenteditable','false');
+    offline=true;
+    await page.evaluate(()=>{
+      window.__holdUpdateRestart=true;
+      window.__closeApplicationUpdateStream();
+      document.getElementById('launch-editor').addEventListener('click',event=>{
+        event.preventDefault();
+        sessionStorage.setItem('tested-restart-uri',event.currentTarget.href);
+        window.__holdUpdateRestart=false;
+      });
+    });
+    const reconnect=page.locator('#application-update-reconnect');
+    await expect(reconnect).toBeVisible({timeout:32000});
+    await expect(page.locator('#application-update-meter')).toBeHidden();
+    await expect(page.locator('#application-update-message')).toContainText('接続できていません');
+    await expect(editor).toHaveAttribute('contenteditable','false');
+    updates.state={...updates.state,currentVersion:restartedVersion,phase:'idle',canInstall:false};
+    offline=false;restarted=true;
+    await reconnect.click();
+    await expect.poll(()=>page.evaluate(()=>sessionStorage.getItem('tested-restart-uri'))).toBe('localtexeditor-store://connect');
+    await expect(page.locator('#app-version')).toHaveText('v'+restartedVersion);
+    await expect(editor).toHaveAttribute('contenteditable','true');
+    await expect(reconnect).toBeHidden();
+    if (restartedVersion===applicationVersion) await expect(page.locator('#app-error')).toContainText('新しい版への更新は確認できませんでした');
+    expect(page.url()).toBe(url);
+  });
+}
