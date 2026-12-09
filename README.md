@@ -400,7 +400,7 @@ After a failed or stopped build, use the last successful PDF while revising the 
 
 ## App files and storage
 
-The v0.1.28 downloads are 10.46 MB for Windows x64, 19.92 MB for macOS Universal and 8.48 MB for Linux x64. The extracted Windows and Linux executables are 19.69 MB and 19.07 MB, respectively. The Mac app bundle is 41.89 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
+The v0.1.29 downloads are 10.47 MB for Windows x64, 19.93 MB for macOS Universal and 8.48 MB for Linux x64. The extracted Windows and Linux executables are 19.70 MB and 19.08 MB, respectively. The Mac app bundle is 41.91 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
 Settings, drafts, edit history, custom templates, previous view positions, and copies of the PDF and SyncTeX data use these folders:
 
