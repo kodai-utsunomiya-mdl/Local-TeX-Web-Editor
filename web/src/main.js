@@ -3118,7 +3118,7 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
 const applicationUpdatePreparation = new UpdatePreparation({
   clientId: browserClientId, api, prepare: prepareApplicationUpdate,
   release: () => { if (applicationUpdateLocked) releaseApplicationUpdate(); },
-  onApplying: () => { applicationUpdates?.applying(); },
+  onApplying: message => { applicationUpdates?.applying(message); },
   onUnavailable: () => applicationUpdates?.waitForRestart(),
   onSettled: reconcileApplicationUpdate,
   onError: () => { void applicationUpdates?.refresh(); },

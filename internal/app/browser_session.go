@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/messages"
 	"github.com/kodai-utsunomiya-mdl/local-tex-editor/internal/platform"
 )
 
@@ -94,6 +95,7 @@ func (a *App) browserSessionHandler(w http.ResponseWriter, r *http.Request) {
 		case <-end:
 			return
 		case event := <-events:
+			event.Message = messages.Text(messages.LanguageFromContext(r.Context()), event.Message)
 			data, err := json.Marshal(event)
 			if err != nil {
 				return

@@ -1,6 +1,7 @@
 package messages
 
 func init() {
+	english["Windows の更新確認が表示されたら「OK」を選んでください。インストール後はこのタブに戻れます。"] = "Choose OK if Windows asks to install the update. This tab will reconnect after installation."
 	for key, value := range map[string]string{
 		"Microsoft Store に更新があります。インストール時にダウンロードします。":   "A Microsoft Store update is available. It will be downloaded when installation starts.",
 		"Microsoft Store から導入した Windows 版で更新できます．":      "Updates are available for the Windows edition installed from Microsoft Store.",

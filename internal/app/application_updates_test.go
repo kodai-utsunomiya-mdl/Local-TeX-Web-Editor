@@ -476,3 +476,35 @@ func TestStoreInstallerReturningDoesNotCallOldRunningVersionLatest(t *testing.T)
 		t.Fatalf("after Store installation returned: %+v", got)
 	}
 }
+
+func TestManualStoreUpdateExplainsWindowsConfirmationBeforeCallingInstaller(t *testing.T) {
+	for _, automatic := range []bool{false, true} {
+		a, _ := updateTestApp(t)
+		u := a.updates
+		u.state.Channel = "store"
+		finish := make(chan struct{})
+		u.install = func(bool) error { <-finish; return nil }
+		func() {
+			defer close(finish)
+			client := a.registerUpdateBrowser("store-prompt-test-client")
+			defer a.unregisterUpdateBrowser(client)
+			if err := a.beginUpdateAttempt(automatic); err != nil {
+				t.Fatal(err)
+			}
+			prepare := updateEventFrom(t, client, "prepare-update")
+			if code := updateReady(t, a, client, prepare.AttemptID, true); code != http.StatusOK {
+				t.Fatalf("ready: %d", code)
+			}
+			apply := updateEventFrom(t, client, "applying-update")
+			ja, en := a.updateState("ja"), a.updateState("en")
+			if !automatic {
+				if !strings.Contains(apply.Message, "「OK」") || ja.Message != apply.Message || !strings.Contains(en.Message, "Choose OK") {
+					t.Fatalf("manual update confirmation: event %q, Japanese %q, English %q", apply.Message, ja.Message, en.Message)
+				}
+			} else if strings.Contains(en.Message, "Choose OK") || apply.Message != "" {
+				t.Fatal("silent installation asked for confirmation")
+			}
+		}()
+		a.workers.Wait()
+	}
+}

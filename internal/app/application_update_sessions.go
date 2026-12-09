@@ -218,7 +218,12 @@ func (a *App) commitApplicationUpdate(id string) {
 	automatic := attempt.automatic
 	channel := u.state.Channel
 	directory := u.downloadDirectory
-	a.sendUpdateEventLocked(updateEvent{Type: "applying-update", AttemptID: id})
+	notice := ""
+	if channel == "store" && !automatic {
+		notice = "Windows の更新確認が表示されたら「OK」を選んでください。インストール後はこのタブに戻れます。"
+		u.state.Message = notice
+	}
+	a.sendUpdateEventLocked(updateEvent{Type: "applying-update", AttemptID: id, Message: notice})
 	u.mu.Unlock()
 	a.mu.Unlock()
 	a.settingsMu.Unlock()

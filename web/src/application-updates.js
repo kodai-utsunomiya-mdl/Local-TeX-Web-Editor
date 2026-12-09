@@ -57,7 +57,7 @@ export class UpdatePreparation {
       if (this.attempt?.id !== message.attemptId || !this.attempt.ready) return;
       this.attempt.applying = true;
       this.armTimeout(this.attempt, this.restartTimeout);
-      this.onApplying?.();
+      this.onApplying?.(message.message);
       return;
     }
     if (message.type !== 'prepare-update') return;
@@ -286,9 +286,9 @@ export function createApplicationUpdates({ api, onInstall, onReconnect, onOpenSe
   return {
     refresh, waitForRestart, clearRestartWait,
     get waitingForRestart() { return !!restartPhase; },
-    applying() {
+    applying(message = '') {
       ++revision;
-      state = {...state,supported:true,phase:'applying',canInstall:false,message:''};
+      state = {...state,supported:true,phase:'applying',canInstall:false,message};
       render(); void refresh();
     },
     start() { if (started) return; started = true; void refresh(); },
