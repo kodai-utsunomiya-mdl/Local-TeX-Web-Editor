@@ -42,6 +42,7 @@ type App struct {
 	lastUse               time.Time
 	compileSources        sourceRevisionCache // accessed only by the active compilation
 	lastLargeScan         time.Time
+	listingEpoch          uint64
 	project               *Project
 	build                 *buildRun
 	lastPDF               string
@@ -446,11 +447,11 @@ func (a *App) stateLocked(refresh bool, language ...string) State {
 	if len(language) > 0 {
 		selected = language[0]
 	}
-	return a.stateWithListingLocked(refresh, selected, "")
+	status := a.refreshProjectStatusLocked(refresh, selected)
+	return a.stateSnapshotLocked(selected, "", status, recentProjectStatuses(a.config.RecentProjects, status, selected))
 }
 
-func (a *App) stateWithListingLocked(refresh bool, selected, known string) State {
-	projectStatus := a.refreshProjectStatusLocked(refresh, selected)
+func (a *App) stateSnapshotLocked(selected, known string, projectStatus *ProjectStatus, recent []ProjectStatus) State {
 	executable, _ := os.Executable()
 	if executable != "" {
 		executable, _ = filepath.Abs(executable)
@@ -465,7 +466,7 @@ func (a *App) stateWithListingLocked(refresh bool, selected, known string) State
 		TexBin:             a.config.TexBin, RecentProjects: append([]string{}, a.config.RecentProjects...),
 		TexSetup: a.texSetupSnapshotLocked(selected),
 		Build:    a.buildSnapshotLocked(selected), CompiledPDFs: a.compiledPDFSnapshotLocked(),
-		ProjectStatus: projectStatus, RecentProjectStatuses: a.recentProjectStatusesLocked(projectStatus, selected),
+		ProjectStatus: projectStatus, RecentProjectStatuses: recent,
 	}
 	if a.project != nil {
 		if len(a.project.Files) > 500 && a.project.ListingRevision == "" {
@@ -516,8 +517,40 @@ func (a *App) stateHandler(w http.ResponseWriter, r *http.Request) {
 	if !requireMethod(w, r, http.MethodGet) {
 		return
 	}
+	// A cloud folder or disconnected drive can stall a directory walk. Do
+	// not serialize other tabs, autosaves or build polls behind that walk.
+	lang := messages.LanguageFromContext(r.Context())
 	a.mu.Lock()
-	state := a.stateWithListingLocked(a.refreshListingForRequest(r), messages.LanguageFromContext(r.Context()), r.URL.Query().Get("listing"))
+	active := a.project
+	var snapshot *Project
+	if active != nil {
+		copy := *active
+		snapshot = &copy
+	}
+	recent := append([]string(nil), a.config.RecentProjects...)
+	refresh := a.refreshListingForRequest(r)
+	epoch := a.listingEpoch
+	a.mu.Unlock()
+
+	status := scanProject(snapshot, refresh, lang)
+	var statuses []ProjectStatus
+	if r.Header.Get("X-Editor-Background") != "1" || active == nil {
+		statuses = recentProjectStatuses(recent, status, lang)
+	}
+	if r.Context().Err() != nil {
+		return
+	}
+	a.mu.Lock()
+	// Discard results that predate a save, rename, deletion or another scan.
+	if active != a.project || (active != nil && active.Root != snapshot.Root) || epoch != a.listingEpoch {
+		status = nil
+		statuses = nil
+	} else if active != nil && (refresh || status.Status != "available") {
+		active.Files, active.Directories = snapshot.Files, snapshot.Directories
+		active.DirectoryModifiedAt, active.ListingRevision = snapshot.DirectoryModifiedAt, snapshot.ListingRevision
+		a.listingEpoch++
+	}
+	state := a.stateSnapshotLocked(lang, r.URL.Query().Get("listing"), status, statuses)
 	a.mu.Unlock()
 	writeJSON(w, http.StatusOK, state)
 }
@@ -637,33 +670,28 @@ func (a *App) fileHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	var document FileDocument
-	err := a.checkProjectLocked(r.Header.Get("X-Project-Root"))
+	err := a.checkProjectLocked(r.Header.Get("X-Project-Root"), r.Method == http.MethodGet)
 	if err != nil {
 		// The request belongs to a different project opened in another tab.
 	} else if a.project == nil {
 		err = fail(http.StatusBadRequest, "原稿フォルダーを開いてください．")
 	} else if r.Method == http.MethodGet {
-		document, err = readDocument(a.project.Root, input.Path)
+		project, root := a.project, a.project.Root
+		a.mu.Unlock()
+		if _, err = inspectProjectFolder(root); err == nil {
+			document, err = readDocument(root, input.Path)
+		}
+		a.mu.Lock()
+		if project != a.project || project.Root != root {
+			err = fail(http.StatusConflict, "別の画面でプロジェクトが切り替わりました．編集中の内容を確認してから，この画面を開き直してください．")
+		}
 	} else {
 		document, err = a.saveDocumentWithHistoryLocked(input, messages.LanguageFromContext(r.Context()))
 		if err == nil {
 			if document.Revision != input.Revision {
 				a.noteSavedSourceLocked(document.Path)
 			}
-			if files, directories, directoryModifiedAt, listErr := listProjectEntries(a.project.Root); listErr == nil {
-				a.project.Files = files
-				a.project.ListingRevision = ""
-				a.project.Directories = directories
-				a.project.DirectoryModifiedAt = directoryModifiedAt
-				document.DirectoryModifiedAt = directoryModifiedAt
-				for _, file := range files {
-					if file.Path == document.Path {
-						entry := file
-						document.Entry = &entry
-						break
-					}
-				}
-			}
+			a.updateSavedEntryLocked(&document)
 		}
 	}
 	a.mu.Unlock()

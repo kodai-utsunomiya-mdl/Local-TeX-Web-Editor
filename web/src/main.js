@@ -395,7 +395,10 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
       throw error;
     }
     if (error.name === 'AbortError') {
-      throw new APIError(t('応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．'), 408);
+      const label = activity && t(activity).replace(/[… .。]+$/,'');
+      const message = label ? t('「{task}」の応答がありません。処理の結果を確認してから、もう一度お試しください。',{task:label})
+        : t('応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．');
+      throw new APIError(message, 408);
     }
     if (!state.closed && await hostResponds()) {
       setConnected(true);
@@ -406,8 +409,33 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   } finally { finish?.(); if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
 
+let syncRetryTimer = null, syncFailures = 0;
+function resetSyncRetry() {
+  clearTimeout(syncRetryTimer);
+  syncFailures = 0;
+  if ($('app-error').dataset.source === 'sync') clearError();
+}
+function retrySync(error, generation) {
+  if (state.closed || generation !== state.projectGeneration || error?.name === 'AbortError') return;
+  if (![408,502,503,504].includes(error.status)) {
+    if ($('app-error').hidden) showError(error);
+    return;
+  }
+  state.forceFileSync = true;
+  clearTimeout(syncRetryTimer);
+  syncFailures++;
+  syncRetryTimer = setTimeout(() => {
+    if (generation === state.projectGeneration && !state.closed) runTask(() => heartbeat({forceFiles:true}));
+  }, Math.min(15000,1000 * 2 ** Math.min(4,syncFailures-1)));
+  if (syncFailures >= 2 && $('app-error').hidden) {
+    showError(new Error(t('ファイルの変更を確認できませんでした。自動で再試行しています。')),
+      {label:t('再試行'),run:() => heartbeat({forceFiles:true})});
+    $('app-error').dataset.source = 'sync';
+  }
+}
 function showError(error, action = null) {
   if (state.closed || state.resetDetected || error?.name === 'AbortError') return;
+  delete $('app-error').dataset.source;
   state.connectionError = !state.connected && error instanceof APIError && (error.status === 0 || error.status === 401);
   const message = error?.message || String(error);
   $('error-text').textContent = message;
@@ -425,7 +453,7 @@ function showError(error, action = null) {
   if (error && typeof error === 'object') error.shown = true;
 }
 
-function clearError() { state.connectionError = false; $('app-error').hidden = true; $('error-action').onclick = null; }
+function clearError() { delete $('app-error').dataset.source; state.connectionError = false; $('app-error').hidden = true; $('error-action').onclick = null; }
 function toast(message) {
   clearTimeout(toastTimer);
   $('toast').textContent = message;
@@ -494,7 +522,7 @@ function applyProjectStatuses(meta, sequence = ++state.statusRequestSequence) {
   adoptProjectName(meta.project);
   const availableBefore = projectIsAvailable();
   state.meta.recentProjects = meta.recentProjects || [];
-  state.meta.recentProjectStatuses = meta.recentProjectStatuses || [];
+  if (meta.recentProjectStatuses) state.meta.recentProjectStatuses = meta.recentProjectStatuses;
   if (meta.project?.root === state.meta.project?.root) state.meta.projectStatus = meta.projectStatus || null;
   if (state.homeVisible && state.meta.project && !meta.project) {
     const root = state.meta.project.root;
@@ -1368,7 +1396,7 @@ function applyProjectListing(project) {
   if (settingsChanged) renderControls();
 }
 
-async function refreshOpenDocuments({ force = false } = {}) {
+async function refreshOpenDocuments({ force = false, background = false } = {}) {
   if (state.homeVisible || state.fileSyncInProgress || state.operation || state.closed || state.externalProjectChanged || !projectIsAvailable() || document.querySelector('dialog[open]')) return;
   const root = state.meta.project.root, generation = state.projectGeneration;
   const files = new Map(state.meta.project.files.map(file => [file.path, file]));
@@ -1379,12 +1407,12 @@ async function refreshOpenDocuments({ force = false } = {}) {
   try {
     const results = await Promise.allSettled([0, 1].map(async () => {
       while (next < docs.length) {
-        if (state.operation || state.closed || generation !== state.projectGeneration) { state.heartbeatPending = true; return; }
+        if (state.homeVisible || state.operation || state.closed || generation !== state.projectGeneration) { state.heartbeatPending = true; return; }
         const doc = docs[next++], path = doc.path, revision = doc.revision;
         let remote;
         try { remote = await api(`/api/file?path=${encodeURIComponent(path)}`, { projectRoot: root }); }
         catch (error) { if (error.status !== 404) throw error; remote = { path, missing: true, revision: '', content: '' }; }
-        if (state.closed || generation !== state.projectGeneration || state.documents.get(path) !== doc || doc.saving || doc.revision !== revision) continue;
+        if (state.homeVisible || state.closed || generation !== state.projectGeneration || state.documents.get(path) !== doc || doc.saving || doc.revision !== revision) continue;
         if (state.operation || visibleEditorSlots(path).some(([, slot]) => slot.view.composing || slot.rich?.composing)) { state.heartbeatPending = true; continue; }
         doc.diskSignature = fileDiskSignature(files.get(path));
         if (remote.missing) {
@@ -1409,8 +1437,10 @@ async function refreshOpenDocuments({ force = false } = {}) {
       }
     }));
     if (generation !== state.projectGeneration || state.closed) return;
-    for (const result of results) if (result.status === 'rejected') showError(result.reason);
     syncDrafts(); updatePreviewNote();
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure && background) throw failure.reason;
+    if (failure) showError(failure.reason);
     if (updated) toast(t('{count} 個の原稿を PC 上の内容に更新しました．', { count: updated }));
   } finally { state.fileSyncInProgress = false; }
 }
@@ -1445,7 +1475,7 @@ async function saveDocument(doc) {
     try {
       await preceding;
       if (generation !== state.projectGeneration) return false;
-      const result = await api('/api/file', { method: 'PUT', body: { path: doc.path, content: snapshot.toString(), revision: doc.revision } });
+      const result = await api('/api/file', { method: 'PUT', timeout:60000, body: { path: doc.path, content: snapshot.toString(), revision: doc.revision } });
       if (generation !== state.projectGeneration) return false;
       doc.revision = result.revision;
       doc.lineEnding = result.lineEnding || doc.lineEnding;
@@ -1459,7 +1489,7 @@ async function saveDocument(doc) {
         const files = project.files.some(file => file.path === result.entry.path)
           ? project.files.map(file => file.path === result.entry.path ? result.entry : file)
           : [...project.files, result.entry];
-        applyProjectListing({ ...project, listingRevision: '', files, directoryModifiedAt: result.directoryModifiedAt || project.directoryModifiedAt });
+        applyProjectListing({ ...project, listingRevision: '', files, directoryModifiedAt: {...project.directoryModifiedAt, ...result.directoryModifiedAt} });
       }
       if (result.historyWarning) toast(result.historyWarning);
       markPDFSourceChanged(doc.path);
@@ -1728,6 +1758,7 @@ function renderWorkspaceView() {
 async function showHome() {
   if (state.operation || state.closed) return;
   if (state.homeVisible) { $('home-title').focus(); await refreshProjectStatuses(); return; }
+  resetSyncRetry();
   rememberEditorPosition();
   syncDrafts();
   persistSession();
@@ -1745,7 +1776,11 @@ async function showHome() {
   // A suspended edit can still be recovered if the folder moves while Home is open.
   const pending = state.drafts.entries.length || isRunning() ||
     [...state.documents.values()].some(doc => doc.saving || isDirty(doc) || undoDepth(doc.state));
-  if (pending) { await refreshProjectStatuses(); return; }
+  if (pending) {
+    try { await refreshProjectStatuses(); }
+    catch (error) { retrySync(error, generation); }
+    return;
+  }
   setOperation('opening');
   try {
     await sessionStore.flush();
@@ -1753,7 +1788,8 @@ async function showHome() {
     state.persistenceReady = false;
     await applyMeta({...state.meta, project:null, projectStatus:null, build:null, compiledPDFs:[]}, true);
   } finally { setOperation(''); }
-  await refreshProjectStatuses();
+  try { await refreshProjectStatuses(); }
+  catch (error) { retrySync(error, state.projectGeneration); }
 }
 function resumeProject() {
   if (state.operation || state.closed) return;
@@ -1797,6 +1833,7 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   }
   const availableBefore = projectIsAvailable();
   if (resetProject && state.persistenceReady) { syncDrafts(); persistSession(); }
+  if (resetProject) resetSyncRetry();
   const generation = resetProject ? ++state.projectGeneration : state.projectGeneration;
   state.statusAppliedSequence = sequence;
   state.meta = meta;
@@ -1854,6 +1891,7 @@ function showProjectDialog() {
   $('project-tex-help').textContent = state.meta?.latexmk ? `latexmk: ${state.meta.latexmk}` : state.meta?.platform==='linux' ? '/usr/bin' : isMac ? t("例: /Library/TeX/texbin") : t("例: C:\\texlive\\2025\\bin\\windows");
   $('project-error').hidden = true; renderRecent();
   if (!$('project-dialog').open) $('project-dialog').showModal();
+  if (state.meta?.project && !state.homeVisible) runTask(heartbeat);
   if(state.meta?.platform==='linux') $('project-path').placeholder='/home/user/Documents/paper';
   $('project-path').focus();
 }
@@ -3067,11 +3105,14 @@ async function refreshFromServer({ forceFiles = false } = {}) {
     const query = new URLSearchParams();
     // The server shares recent large-directory scans across tabs. The explicit refresh command bypasses its cache.
     if (!state.homeVisible && state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
-    const meta = await api(query.size ? '/api/state?' + query : '/api/state');
+    const meta = await api(query.size ? '/api/state?' + query : '/api/state', {
+      headers:state.homeVisible || $('project-dialog').open ? {} : {'X-Editor-Background':'1'},
+    });
     if (state.closed || generation !== state.projectGeneration || (meta.project && homeTab)) return;
     notifyApplicationUpdate(meta);
     if (!applyProjectStatuses(meta, sequence)) return;
     if (state.homeVisible) {
+      resetSyncRetry();
       if (toolsGeneration === state.toolsGeneration) updateTools(meta);
       return;
     }
@@ -3090,10 +3131,11 @@ async function refreshFromServer({ forceFiles = false } = {}) {
     const force = state.forceFileSync;
     if (!state.operation && !document.querySelector('dialog[open]') && !state.fileSyncInProgress) {
       state.forceFileSync = false;
-      await refreshOpenDocuments({ force });
+      await refreshOpenDocuments({ force, background:true });
+      if (generation === state.projectGeneration) resetSyncRetry();
     }
   } catch (error) {
-    if (generation === state.projectGeneration && !state.closed && $('app-error').hidden) showError(error);
+    retrySync(error, generation);
   }
 }
 
@@ -3101,6 +3143,7 @@ function finishEditorClose(tabOnly) {
   state.closed = true; ++state.projectGeneration; ++state.openSequence;
   // Request closure before disposing views. A browser may keep a tab opened
   // from its own history, so complete session cleanup in either case.
+  resetSyncRetry();
   try { window.close(); } catch { /* The closed screen provides the keyboard shortcut. */ }
   texSetup?.destroy();
   texManagement?.destroy();
@@ -4705,7 +4748,9 @@ async function initialise() {
     await loadPreferences();
     await applyMeta(meta, true, sequence);
     clearInterval(state.heartbeat);
-    state.heartbeat = setInterval(() => runTask(heartbeat), 30000);
+    state.heartbeat = setInterval(() => {
+      if (!document.hidden) runTask(heartbeat);
+    }, 30000);
     registerConnectionPage();
     try { sessionStorage.removeItem('local-tex-editor-boot-retry'); } catch { /* Optional. */ }
   } catch (error) { showError(error); }

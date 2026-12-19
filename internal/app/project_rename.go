@@ -207,6 +207,7 @@ func (a *App) renameProjectHandler(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		workspace.project.Root = rebase(workspace.project.Root)
+		workspace.listingEpoch++
 		workspace.project.ListingRevision = ""
 		if workspace.build != nil {
 			workspace.build.project.Root = workspace.project.Root

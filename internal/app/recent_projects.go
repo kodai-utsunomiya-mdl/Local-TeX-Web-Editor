@@ -61,17 +61,22 @@ func projectFolderStatus(root, language string) ProjectStatus {
 }
 
 func (a *App) refreshProjectStatusLocked(refresh bool, language string) *ProjectStatus {
-	if a.project == nil {
+	a.listingEpoch++
+	return scanProject(a.project, refresh, language)
+}
+
+func scanProject(project *Project, refresh bool, language string) *ProjectStatus {
+	if project == nil {
 		return nil
 	}
-	status := projectFolderStatus(a.project.Root, language)
+	status := projectFolderStatus(project.Root, language)
 	if status.Status == "available" && refresh {
-		files, directories, modifiedAt, err := listProjectEntries(a.project.Root)
+		files, directories, modifiedAt, err := listProjectEntries(project.Root)
 		if err == nil {
-			a.project.Files, a.project.Directories, a.project.DirectoryModifiedAt = files, directories, modifiedAt
-			a.project.ListingRevision = ""
+			project.Files, project.Directories, project.DirectoryModifiedAt = files, directories, modifiedAt
+			project.ListingRevision = ""
 		} else {
-			status = projectFolderStatus(a.project.Root, language)
+			status = projectFolderStatus(project.Root, language)
 			if status.Status == "available" {
 				status.Status = "unavailable"
 				status.Message = messages.ErrorText(language, err)
@@ -79,17 +84,17 @@ func (a *App) refreshProjectStatusLocked(refresh bool, language string) *Project
 		}
 	}
 	if status.Status != "available" {
-		a.project.Files = []ProjectFile{}
-		a.project.ListingRevision = ""
-		a.project.Directories = []string{}
-		a.project.DirectoryModifiedAt = nil
+		project.Files = []ProjectFile{}
+		project.ListingRevision = ""
+		project.Directories = []string{}
+		project.DirectoryModifiedAt = nil
 	}
 	return &status
 }
 
-func (a *App) recentProjectStatusesLocked(current *ProjectStatus, language string) []ProjectStatus {
-	result := make([]ProjectStatus, 0, len(a.config.RecentProjects))
-	for _, path := range a.config.RecentProjects {
+func recentProjectStatuses(paths []string, current *ProjectStatus, language string) []ProjectStatus {
+	result := make([]ProjectStatus, 0, len(paths))
+	for _, path := range paths {
 		duplicate := false
 		for _, previous := range result {
 			if samePath(previous.Path, path) {

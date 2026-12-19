@@ -676,3 +676,29 @@ test('a quote inside a braced BibTeX name does not color subsequent entries as a
   for (const row of [0,1]) await expect(entries.nth(row).getByText('@article',{exact:true})).toHaveCSS('color',await entries.first().getByText('@article',{exact:true}).evaluate(el=>getComputedStyle(el).color));
   await expect(entries.last().getByText('title',{exact:true})).toBeVisible();
 });
+
+test('background timeouts retry without reloading or leaving a stale error above the document', async ({page,session})=>{
+  const file = await openMarkdown(page,session,'# Notebook\n\noriginal\n');
+  let attempts = 0;
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  await page.route('**/api/state*',async route=>{
+    if (route.request().headers()['x-editor-background'] !== '1') return route.continue();
+    attempts++;
+    if (attempts <= 2) return route.fulfill({status:408,json:{error:'Timed out'}});
+    await held;
+    await route.continue();
+  });
+  const start = await page.evaluate(()=>performance.timeOrigin);
+  const error = page.locator('#app-error');
+  try {
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await expect(error).toContainText('Retrying automatically');
+    await expect(page.locator('#connection-status')).toHaveClass(/connected/);
+    await writeFile(file,'# Notebook\n\nupdated externally\n');
+  } finally { release(); }
+  await expect(rich(page)).toContainText('updated externally');
+  await expect(error).toBeHidden();
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(start);
+  expect(attempts).toBeGreaterThanOrEqual(3);
+});

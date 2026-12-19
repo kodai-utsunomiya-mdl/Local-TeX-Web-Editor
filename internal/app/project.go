@@ -489,6 +489,52 @@ func listProjectEntries(root string) ([]ProjectFile, []string, map[string]time.T
 	return files, directories, directoryModifiedAt, nil
 }
 
+// A regular save only changes one file and its parent directory. New files
+// can also introduce parent directories, so refresh the tree in that case.
+func (a *App) updateSavedEntryLocked(document *FileDocument) {
+	p := a.project
+	a.listingEpoch++
+	p.ListingRevision = ""
+	index := sort.Search(len(p.Files), func(i int) bool { return p.Files[i].Path >= document.Path })
+	if index < len(p.Files) && p.Files[index].Path == document.Path {
+		path := filepath.Join(p.Root, filepath.FromSlash(document.Path))
+		info, err := os.Lstat(path)
+		if err != nil || !info.Mode().IsRegular() {
+			return
+		}
+		file := p.Files[index]
+		file.Size, file.ModifiedAt = info.Size(), info.ModTime().UTC()
+		// Builds can still reference the previous snapshot.
+		p.Files = append([]ProjectFile(nil), p.Files...)
+		p.Files[index], document.Entry = file, &file
+		parent := filepath.ToSlash(filepath.Dir(document.Path))
+		if parent != "." && p.DirectoryModifiedAt != nil {
+			if dir, err := os.Stat(filepath.Dir(path)); err == nil {
+				times := make(map[string]time.Time, len(p.DirectoryModifiedAt))
+				for key, modified := range p.DirectoryModifiedAt {
+					times[key] = modified
+				}
+				times[parent] = dir.ModTime().UTC()
+				p.DirectoryModifiedAt = times
+				document.DirectoryModifiedAt = times
+			}
+		}
+		return
+	}
+	files, directories, modifiedAt, err := listProjectEntries(p.Root)
+	if err != nil {
+		return
+	}
+	p.Files, p.Directories, p.DirectoryModifiedAt = files, directories, modifiedAt
+	document.DirectoryModifiedAt = modifiedAt
+	for _, file := range files {
+		if file.Path == document.Path {
+			document.Entry = &file
+			break
+		}
+	}
+}
+
 func cleanRelative(raw string) (string, error) {
 	raw = strings.ReplaceAll(raw, `\`, "/")
 	if raw == "" || strings.HasPrefix(raw, "/") || filepath.IsAbs(raw) || strings.ContainsAny(raw, ":\x00") {
