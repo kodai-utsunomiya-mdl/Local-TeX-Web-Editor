@@ -282,9 +282,15 @@ try {
     assert.match(repeated.message,/already on your desktop/);
     await writeFile(path.join(temporary,'desktop-shortcut.json'),JSON.stringify({path:shortcut.shortcut}));
   }
-  await api('/api/project/open', { path: project });
+  const opened = await api('/api/project/open', { path: project });
 
+  // A background open adds a recent project. Reloading Home keeps this tab
+  // on Home until the user explicitly opens that project.
   await page.reload();
+  await expect(page.locator('#welcome')).toBeVisible();
+  const recent = page.locator('#welcome-recent-list .project-home-card')
+    .filter({ has: page.getByRole('heading', { name: path.basename(opened.project.root), exact: true }) });
+  await recent.locator('[data-action="open"]').click();
   const editor = page.getByTestId('editor').locator('.cm-content');
   await expect(editor).toBeVisible({ timeout: 20000 });
   await page.getByTestId('settings-button').click();

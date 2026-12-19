@@ -30,8 +30,8 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 
 On first launch, the app checks your existing TeX environment for latexmk and SyncTeX. Install a missing tool directly by name, or install several selected tools together. Use **Change…** beside the path to switch installations or expand **Tool list and package management** to manage packages. If TeX is not detected, choose **Install a new environment** for TinyTeX, or **Use TeX already on this computer** to select its folder. You can choose **Install later** and return from **TeX setup and management** on Home.
 
-1. Start the app and choose **Open project folder** on Home. Select the file you want to edit. For a new note, choose **Create from a template → Markdown notes**.
-2. For LaTeX, [install TeX](#set-up-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.
+1. Choose **Create empty project** on Home, select a destination and name the new folder. Use **+** in Files to create your first document. If you already have a folder, choose **Open project folder**.
+2. For LaTeX, [install TeX](#install-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.
 3. Open `main.tex` and choose **Compile** to see the PDF beside the source.
 
 ## Requirements
@@ -68,15 +68,15 @@ Use the distribution's TeX Live and `latexmk` to compile. On Ubuntu, `sudo apt i
 
 Use the steps below to install TinyTeX. To change the interface language, choose **Settings → Editor & display → Language / 言語設定** and save the setting. For an existing TeX Live or MacTeX installation, go to [Use an existing TeX installation](#use-an-existing-tex-installation).
 
-### 1. Open TeX setup from Home
+### 1. Open the TeX installer
 
-On Home, choose **Install TeX…**. From the editor, click the TeX logo at the top left to reach Home.
+On Home, choose **Install TeX…**. If another installation is already selected, use **Change… → Install a new TeX environment…**. From the editor, open **Settings → TeX & compilation → Install TinyTeX…**.
 
 ![Home with Install TeX and Manage TeX](docs/screenshots/tex-setup-home.png)
 
 ### 2. Review the programs and packages
 
-Check the detected programs and the packages offered by setup.
+Review the download source, target folder and packages. The installation includes the fonts and packages used by the built-in LaTeX templates.
 
 The initial environment includes pdfLaTeX, upLaTeX, XeLaTeX and LuaLaTeX; `latexmk`, SyncTeX and `dvipdfmx`; Japanese classes and Harano Aji fonts; and BibTeX, upBibTeX, Biber and `upmendex`. Common mathematics, figures and theorem packages include `amsmath`, `mathtools`, `mathrsfs`, `dsfont`, TikZ, `tcolorbox` with its `most` libraries, `algorithm`, `algpseudocode`, `hyperref`, `pxjahyper` and `cleveref`.
 
@@ -120,7 +120,7 @@ An upLaTeX project usually needs `uplatex` and `dvipdfmx`, and may use `upbibtex
 
 ### Use an existing TeX installation
 
-In **Settings → TeX Live bin folder**, enter the directory containing `latexmk` and save the setting. Typical paths are `C:\texlive\2026\bin\windows` on Windows and `/Library/TeX/texbin` on Mac. Leave the field empty for automatic detection.
+In **Settings → TeX & compilation → TeX Live bin folder**, enter the directory containing `latexmk` and save the setting. Typical paths are `C:\texlive\2026\bin\windows` on Windows and `/Library/TeX/texbin` on Mac. Leave the field empty for automatic detection.
 
 If Japanese classes or fonts are missing, select Japanese typesetting under **Add TeX packages**, or enter individual package names.
 
@@ -148,7 +148,7 @@ Choose **Create empty project** on Home and enter a parent folder and a new fold
 
 Rename a project by clicking its name at the top left of the editor or choosing **Rename** on Home. This renames the folder on disk. Drafts, history and previews follow the project.
 
-Click the TeX logo to open Home and **Return to editing** to resume. Closing a browser tab leaves the local app running. **Quit** lets you review unsaved work and, when other tabs are open, choose whether to close only this tab or stop the app.
+Click the TeX logo to return to Home. Reloading the tab keeps Home open. Choose **Return to editing** to resume the last project in this tab. **Quit** lets you review unsaved work. If several tabs are open, you can close just this one or stop the app. If the browser keeps the tab open, press Ctrl + W (⌘ + W on Mac).
 
 ### Import a project from ZIP
 
@@ -179,7 +179,7 @@ To resume a restored tab, start the same edition of the app that opened it. **Se
 
 From a bookmarked waiting page, choose **Start the app and reconnect** and accept the browser’s Open prompt. Launch the updated Windows ZIP executable once to register it.
 
-If the connection drops while saving an editing position, keep the tab open and reconnect. Pending drafts and editing positions retry when the connection returns. If the app repeatedly exits, its settings folder may contain a Go runtime report in `runtime-crash.log`, or in `previous-runtime-crash.log` after restart.
+The editor retries interrupted checks for file changes automatically. If the local app has stopped, keep the tab open and choose **Reconnect**. Pending drafts and editing positions retry when the connection returns. If the app repeatedly exits, its settings folder may contain a Go runtime report in `runtime-crash.log`, or in `previous-runtime-crash.log` after restart.
 
 ### Update the app
 
@@ -292,7 +292,7 @@ If a conference, journal or university provides a LaTeX template, choose **Creat
 
 ### Choose the appearance
 
-Under **Settings → Appearance**, choose Light, Dark or System. Set the background, text and accent colors with the color picker or a hexadecimal value. Light and dark modes keep separate colors. Choose an editor font here. Adjust the text size in Settings or use Ctrl + wheel or pinch in the editor.
+Open **Settings → Editor & display → Open appearance** to choose Dark, Light or System. New installations use the Black color scheme. Set the background, text and accent colors with the color picker or a hexadecimal value. Light and dark modes keep separate colors. Choose an editor font here. Adjust the text size in Settings or use Ctrl + wheel or pinch in the editor.
 
 Choose **Save appearance** to keep the previewed settings. Cancel restores the previous appearance. Reset appearance previews the defaults. The theme button switches between light and dark using your selected colors.
 
@@ -334,7 +334,7 @@ To extract text, display a compiled PDF or open a project PDF, then choose **Edi
 
 ### Edit Markdown
 
-Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history.
+Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history. Extra blank lines before headings or at the end of a file appear as editable lines. Use Backspace or Delete to remove them. New list items use consecutive lines.
 
 In a blank paragraph, type / and press Enter for a 3 × 3 table. Choose **Table options…** or the toolbar’s **Insert a table** to set the dimensions and headers. **Table actions** lets you change headers, move rows or columns, color cells and copy a selection or the whole table.
 
@@ -382,12 +382,11 @@ Click a file and line number to edit the affected line. Selecting it from the ex
 
 ### Add SyncTeX
 
-The standard TeX setup already includes SyncTeX. If **Settings → Source–PDF navigation (SyncTeX)** reports it as missing:
+The standard TeX setup already includes SyncTeX. If **Settings → TeX & compilation → Source–PDF navigation (SyncTeX)** reports it as missing:
 
-1. Click **Add SyncTeX…**.
-2. Review the selected TeX folder and packages. Windows also needs the `synctex.windows` executable package; the app includes it when required.
-3. Click **Add these packages** and wait for completion. This flow can download files again when a package is registered but its executable is missing.
-4. Compile the document once in the app, then use **Go to PDF** or double-click the corresponding text in the PDF.
+1. On Home, choose **Install SyncTeX** for the selected TeX installation.
+2. Wait for installation to finish. On Windows the app includes the required `synctex.windows` executable package. If a package is listed but its executable is missing, use the reinstall option in package management.
+3. Compile the document once in the app, then use **Go to PDF** or double-click the corresponding text in the PDF.
 
 For a shared installation in the Store edition, the button can open the official TeX management tool. Add the packages there, return to the app, and check the environment again. If no TeX installation is selected, **Install TeX…** provides an environment that includes SyncTeX.
 
