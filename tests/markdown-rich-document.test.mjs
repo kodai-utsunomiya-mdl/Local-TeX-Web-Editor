@@ -63,7 +63,7 @@ test('本文を編集すると，そのブロックだけを書き換え，他�
   assert.equal(result.text, text.replace('最初', '変更後'));
   assert.deepEqual(result.changes, [{ from: text.indexOf('最初'), to: text.indexOf('最初') + 2, insert: '変更後' }]);
   assert.equal(applyChanges(text, result.changes), result.text);
-  const link = nodePositions(source.doc, 'paragraph').at(-1).node.content.content.find(node => node.marks.some(mark => mark.type.name === 'link'));
+  const link = nodePositions(source.doc, 'paragraph').flatMap(({node}) => node.content.content).find(node => node.marks.some(mark => mark.type.name === 'link'));
   assert.equal(link.marks.find(mark => mark.type.name === 'link').attrs.href, '../reference.md');
 });
 
@@ -115,7 +115,8 @@ test('空の文書，空白だけの文書，改行のない文書を編集で�
     const source = new MarkdownSource(original);
     assert.equal(source.doc.firstChild.type.name, 'paragraph');
     assert.deepEqual(source.update(source.doc), { text: original, changes: [], doc: source.doc });
-    const result = source.update(docWith([paragraph('本文')]));
+    const leading = source.doc.content.content.slice(0,-1);
+    const result = source.update(docWith([...leading,paragraph('本文')]));
     assert.equal(result.text, `${original}本文`);
     assert.equal(applyChanges(original, result.changes), result.text);
   }
@@ -369,4 +370,50 @@ test('all four row and column header choices survive source editing', () => {
   const onlyHeader=parseMarkdown(tableInsertion([rows[0]],{header:true,headerColumn:true}));
   assert.equal(onlyHeader.firstChild.attrs.hasHeaderColumn,true);
   assert.ok(parseMarkdown(serializeMarkdown(onlyHeader)).eq(onlyHeader));
+});
+
+test('extra lines have editable positions and do not grow when the document is reopened',()=>{
+  for (const nl of ['\n','\r\n']) {
+    const text = ['- Notes','','','','## Section','','First','','','',''].join(nl);
+    const source = new MarkdownSource(text);
+    const blanks = source.records.filter(record=>record.raw==='');
+    assert.equal(blanks.length,5);
+    for (const record of blanks) {
+      const pos = source.positionAtSource(record.from);
+      assert.equal(source.doc.resolve(pos).parent.type.name,'paragraph');
+      assert.equal(source.sourceOffsetAt(pos),record.from);
+    }
+    const edited = source.update(replaceText(source.doc,'First','Second'));
+    assert.equal(edited.text,text.replace('First','Second'));
+    const full = source.doc.content.content;
+    const trimmed = source.update(docWith(full.filter(node=>node.content.size)));
+    assert.equal(trimmed.text,['- Notes','','## Section','','Second',''].join(nl));
+    assert.equal(applyChanges(edited.text,trimmed.changes),trimmed.text);
+  }
+});
+test('new empty paragraphs add one blank line each, including at the end',()=>{
+  for (const ending of ['','\n','\r\n']) {
+    const nl=ending||'\n';
+    const source=new MarkdownSource('Body'+ending);
+    const first=source.doc.firstChild;
+    for(let index=0;index<4;index++) {
+      const one=source.update(docWith([first,paragraph()]));
+      assert.equal(one.text,'Body'+nl.repeat(2));
+      const two=source.update(docWith([first,paragraph(),paragraph()]));
+      assert.equal(two.text,'Body'+nl.repeat(3));
+      assert.equal(new MarkdownSource(two.text).doc.childCount,3);
+      assert.equal(source.update(docWith([first])).text,'Body'+ending);
+    }
+  }
+});
+
+test('a blank line between list items stays at that boundary when adding another item',()=>{
+  for (const original of ['- First\n\n- Second\n- Third', '1. First\n\n2. Second\n3. Third', '- First\n  - Child\n\n- Second\n- Third']) {
+    const source = new MarkdownSource(original);
+    const list = source.doc.firstChild;
+    assert.equal(list.firstChild.lastChild.type.name,'paragraph');
+    assert.equal(list.firstChild.lastChild.content.size,0);
+    const result = source.update(replaceText(source.doc,'Third','Changed'));
+    assert.equal(result.text,original.replace('Third','Changed'));
+  }
 });

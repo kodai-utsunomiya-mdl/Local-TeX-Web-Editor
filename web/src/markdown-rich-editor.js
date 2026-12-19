@@ -634,6 +634,22 @@ export class MarkdownRichEditor {
       const item = closestNode($from, node => node.type === nodes.list_item);
       return splitListItemKeepMarks(nodes.list_item, item?.node.attrs.checked == null ? undefined : { ...item.node.attrs, checked: false })(state, dispatch);
     };
+    // The base Backspace command joins a blank paragraph to the preceding
+    // list as an empty bullet. Deleting a blank line should remove just it.
+    const removeBlank = direction => (state, dispatch) => {
+      const cursor = state.selection.$cursor;
+      if (!cursor || cursor.parent.type !== nodes.paragraph || cursor.parent.content.size) return false;
+      const parent = cursor.node(-1);
+      const extraInList = parent.type === nodes.list_item && cursor.index(-1) > 0;
+      if (!extraInList && (parent.type !== nodes.doc || parent.childCount < 2)) return false;
+      if (dispatch) {
+        const start = cursor.before();
+        const tr = state.tr.delete(start, cursor.after());
+        const target = tr.doc.resolve(Math.min(start,tr.doc.content.size));
+        dispatch(tr.setSelection(Selection.near(target,direction)).scrollIntoView());
+      }
+      return true;
+    };
     const moveToDocumentBoundary = (direction, extend = false) => (state, dispatch) => {
       const boundary = direction < 0 ? Selection.atStart(state.doc) : Selection.atEnd(state.doc);
       const selection = extend
@@ -657,7 +673,8 @@ export class MarkdownRichEditor {
           if (dispatch) dispatch(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView());
           return true;
         },
-        Backspace: chainCommands(undoInputRule, baseKeymap.Backspace),
+        Backspace: chainCommands(undoInputRule, removeBlank(-1), baseKeymap.Backspace),
+        Delete: chainCommands(removeBlank(1), baseKeymap.Delete),
         Tab: (state, dispatch) => this.tab(state, dispatch, 1),
         'Shift-Tab': (state, dispatch) => this.tab(state, dispatch, -1),
         'Alt-Shift-ArrowUp': (state,dispatch) => moveMarkdownBlock(state,dispatch,-1),

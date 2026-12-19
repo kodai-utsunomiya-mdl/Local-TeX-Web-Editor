@@ -147,11 +147,11 @@ const parseRules = {
   hr: { node: 'horizontal_rule', getAttrs: token => ({ markup: token.markup }) },
   bullet_list: {
     block: 'bullet_list',
-    getAttrs: (token, tokens, index) => ({ ...defaultMarkdownParser.tokens.bullet_list.getAttrs(token, tokens, index), bullet: token.markup || '-' }),
+    getAttrs: (token, tokens, index) => ({ ...defaultMarkdownParser.tokens.bullet_list.getAttrs(token, tokens, index), tight:true, bullet: token.markup || '-' }),
   },
   ordered_list: {
     block: 'ordered_list',
-    getAttrs: (token, tokens, index) => ({ ...defaultMarkdownParser.tokens.ordered_list.getAttrs(token, tokens, index), delimiter: token.markup || '.' }),
+    getAttrs: (token, tokens, index) => ({ ...defaultMarkdownParser.tokens.ordered_list.getAttrs(token, tokens, index), tight:true, delimiter: token.markup || '.' }),
   },
   list_item: { block: 'list_item', getAttrs: token => ({ checked: token.meta?.checked ?? null }) },
   image: { node: 'image', getAttrs: token => ({ src: token.attrGet('src') || '', width:token.meta?.width || null, title: token.attrGet('title') || null, alt: token.children?.map(child => child.content).join('') || null }) },
@@ -173,10 +173,23 @@ const parseRules = {
 // can still be edited as its original Markdown.
 const blockParser = new MarkdownParser(markdownSchema, { parse: (_text, env) => env.tokens }, parseRules);
 
-function prepareTokens(tokens) {
+function prepareTokens(tokens, text) {
   const result = [];
+  const lines = tokens.some(token => token.type === 'list_item_open') ? text.split(/\r\n?|\n/) : [];
+  const items = [];
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index];
+    if (token.type === 'list_item_open') items.push(token);
+    if (token.type === 'list_item_close') {
+      const item = items.pop();
+      if (item?.map && tokens[index+1]?.type === 'list_item_open') {
+        // A single blank line makes markdown-it mark the *entire* list loose.
+        // Only the item that actually ended with blank lines needs them.
+        for (let i=item.map[1]-1; i>item.map[0] && !lines[i].trim(); i--) {
+          result.push({type:'paragraph_open',nesting:1},{type:'paragraph_close',nesting:-1});
+        }
+      }
+    }
     if (token.type === 'inline' && tokens[index - 1]?.type === 'paragraph_open' && tokens[index - 2]?.type === 'list_item_open') {
       const first = token.children?.[0];
       const match = first?.type === 'text' && /^\[([ xX])\](?:\s+|$)/.exec(first.content);
@@ -205,7 +218,7 @@ const rawNode = (text, kind = 'markdown') => markdownSchema.nodes.raw_block.crea
 function parseDocument(text) {
   const starts = lineStarts(text);
   let tokens;
-  try { tokens = prepareTokens(tokenizer.parse(text.replace(/\r\n?/g, '\n'), {})); }
+  try { tokens = prepareTokens(tokenizer.parse(text.replace(/\r\n?/g, '\n'), {}), text); }
   catch { return documentFromRecords(text, [{ node: rawNode(text), from: 0, to: text.length, raw: text }]); }
   const groups = [];
   for (let index = 0; index < tokens.length;) {
@@ -252,14 +265,45 @@ function parseDocument(text) {
   return documentFromRecords(text, records);
 }
 
-function documentFromRecords(text, records) {
-  if (!records.length) records.push({ node: markdownSchema.nodes.paragraph.create(), from: text.length, to: text.length, raw: '' });
-  const doc = markdownSchema.nodes.doc.create(null, records.map(record => record.node));
-  const gaps = [];
+function sameBlockKind(before,after) {
+  return before.type === after.type && emptyParagraph(before) === emptyParagraph(after);
+}
+
+function emptyParagraph(node) {
+  return node?.type === markdownSchema.nodes.paragraph && node.content.size === 0;
+}
+
+// Markdown-it folds runs of blank lines. Keep the block separator and final
+// line ending as syntax; each additional line gets an editable position.
+// Only inspect gaps between tokens, never the inside of code, math or tables.
+function documentFromRecords(text, blocks) {
+  const records = [];
+  const blank = pos => records.push({node:markdownSchema.nodes.paragraph.create(), from:pos, to:pos, raw:''});
+  function addBlanks(from,to,leading,trailing) {
+    if (from === to) return;
+    const offsets = [from];
+    for (const match of text.slice(from,to).matchAll(/\r\n?|\n/g)) {
+      offsets.push(from + match.index + match[0].length);
+    }
+    // Leading lines precede all text. Between blocks one more line is
+    // reserved for the paragraph separator than at the end of the file.
+    const reserved = leading || trailing ? 1 : 2;
+    for (let i = leading ? 0 : 1; i < offsets.length-reserved; i++) blank(offsets[i]);
+  }
   let end = 0;
+  for (const record of blocks) {
+    addBlanks(end,record.from,records.length === 0,false);
+    records.push(record);
+    end = record.to;
+  }
+  addBlanks(end,text.length,!blocks.length,true);
+  if (!blocks.length) blank(text.length);
+  const doc = markdownSchema.nodes.doc.create(null,records.map(record=>record.node));
+  const gaps = [];
+  end = 0;
   for (const record of records) { gaps.push(text.slice(end, record.from)); end = record.to; }
   gaps.push(text.slice(end));
-  return { doc, records, gaps };
+  return {doc,records,gaps};
 }
 
 export function parseMarkdown(text = '') { return parseDocument(String(text)).doc; }
@@ -335,7 +379,10 @@ const serializer = new MarkdownSerializer({
   },
   list_item(state, node) {
     if (node.attrs.checked !== null) state.write(node.attrs.checked ? '[x] ' : '[ ] ');
-    state.renderContent(node);
+    let end = node.childCount;
+    while (end > 1 && emptyParagraph(node.child(end-1))) end--;
+    for (let index = 0; index < end; index++) state.render(node.child(index),node,index);
+    if (end < node.childCount) state.flushClose(1 + node.childCount-end);
   },
   math_inline: (state, node) => writeMath(state, node, false),
   math_block: (state, node) => writeMath(state, node, true),
@@ -472,6 +519,7 @@ function recordPoints(record, pmStart) {
   const points = [{ pm: pmStart, source: record.from }];
   let cursor = 0;
   const add = (pm, source) => points.push({ pm, source: record.from + Math.min(record.raw.length, Math.max(0, source)), content: true });
+  if (emptyParagraph(record.node)) add(pmStart+1,0);
   record.node.descendants((node, position) => {
     const pm = pmStart + position + 1;
     if (node.isText) {
@@ -544,6 +592,7 @@ export class MarkdownSource {
     this.doc = parsed.doc;
     this.records = parsed.records;
     this.gaps = parsed.gaps;
+    this.finalEnding = parsed.gaps.at(-1);
     this.lineEnding = /\r\n/.test(this.text) ? '\r\n' : /\r/.test(this.text) ? '\r' : '\n';
     this.positions = null;
   }
@@ -555,33 +604,37 @@ export class MarkdownSource {
     const matches = matchRecords(this.records, nextNodes);
     const nextRecords = [];
     const gaps = [];
+    let hasContent = false;
     let text = '';
     for (let index = 0; index < nextNodes.length; index++) {
       const node = nextNodes[index];
       const match = matches[index];
       const old = match && this.records[match.index];
       const raw = match?.unchanged ? old.raw : serializeMarkdown(markdownSchema.nodes.doc.create(null, [node])).replace(/\r\n?|\n/g, this.lineEnding);
+      const previous = matches[index-1];
+      const adjacent = previous && match && previous.index+1 === match.index;
+      const sameBoundary = adjacent && sameBlockKind(this.records[previous.index].node,nextNodes[index-1])
+        && sameBlockKind(old.node,node);
       let gap;
       if (!index) gap = this.gaps[0];
+      else if (sameBoundary) gap = this.gaps[match.index];
+      else if (emptyParagraph(node) || !hasContent) gap = this.lineEnding;
       else {
-        const previous = matches[index - 1];
-        const adjacent = previous && match && previous.index + 1 === match.index;
-        gap = match ? this.gaps[match.index] : this.lineEnding.repeat(2);
-        const sameTypes = adjacent && this.records[previous.index].node.type === nextNodes[index - 1].type && old.node.type === node.type;
-        if (!sameTypes) {
-          const trailing = /[\t \r\n]*$/.exec(text)[0];
-          const leading = /^[\t \r\n]*/.exec(raw)[0];
-          const missing = 2 - countLineBreaks(trailing + gap + leading);
-          if (missing > 0) gap += this.lineEnding.repeat(missing);
-        }
+        gap = match && match.index > 0 ? this.gaps[match.index] : '';
+        const trailing = /[\t \r\n]*$/.exec(nextRecords[index-1].raw)[0];
+        const leading = /^[\t \r\n]*/.exec(raw)[0];
+        const missing = 2 - countLineBreaks(trailing + gap + leading);
+        if (missing > 0) gap += this.lineEnding.repeat(missing);
       }
+      if (!emptyParagraph(node)) hasContent = true;
       gaps.push(gap);
       text += gap;
       const from = text.length;
       text += raw;
       nextRecords.push({ node, raw, from, to: text.length, oldIndex: match?.index, unchanged: Boolean(match?.unchanged) });
     }
-    const tail = this.gaps[this.gaps.length - 1];
+    const needsEnding = hasContent && emptyParagraph(nextNodes.at(-1));
+    const tail = this.finalEnding || (needsEnding ? this.lineEnding : '');
     gaps.push(tail);
     text += tail;
     const changes = sourceChanges(this.text, text, this.records, nextRecords);

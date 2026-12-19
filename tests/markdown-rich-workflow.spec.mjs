@@ -496,6 +496,7 @@ test('空の段落から見出しを挿入し，段落の移動を元に戻せ�
   await expect(source(page)).toContainText('<td align="center">');
   expect((await sourceText(page)).split('\n')).not.toContain('/table');
   await page.getByTestId('save-button').click();
+  await expect(page.locator('#save-status')).toHaveText('Saved');
   await page.reload();
   await page.getByTestId('file-notes.md').click();
   await mode(page).selectOption('rich');
@@ -529,8 +530,8 @@ test('the slash table dialog can be cancelled or insert row headers and alignmen
   await table.locator('td').first().click();
   await page.locator('.rich-column-align select:visible').selectOption('right');
   await page.getByTestId('save-button').click();
-  const written=await readFile(file,'utf8');
-  expect(written).toContain('<th scope="row">');expect(written).toContain('<td align="right">');
+  await expect.poll(()=>readFile(file,'utf8')).toContain('<th scope="row">');
+  expect(await readFile(file,'utf8')).toContain('<td align="right">');
   await mode(page).selectOption('source');
   const rendered=page.locator('#markdown-preview-container table');
   await expect(rendered.locator('th[scope=row]')).toHaveCount(3);
@@ -656,7 +657,7 @@ test('width, alt text and link survive copying and reopening a Markdown image',a
 });
 
 test('Japanese middle dot starts a compact list at the start of a paragraph',async ({page,session})=>{
-  await openMarkdown(page,session,'Testing\n');
+  const file=await openMarkdown(page,session,'Testing\n');
   await rich(page).locator('p').click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -666,6 +667,8 @@ test('Japanese middle dot starts a compact list at the start of a paragraph',asy
   await page.keyboard.insertText('two');
   await expect(rich(page).locator('li')).toHaveCount(2);
   await expect(rich(page).locator('li p').first()).toHaveCSS('margin-bottom','0px');
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toContain('- one\n- two');
 });
 
 test('a quote inside a braced BibTeX name does not color subsequent entries as a string',async ({page,session})=>{
@@ -701,4 +704,29 @@ test('background timeouts retry without reloading or leaving a stale error above
   await expect(error).toBeHidden();
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(start);
   expect(attempts).toBeGreaterThanOrEqual(3);
+});
+
+test('the visual editor shows extra lines before headings and at the end without accumulating new ones',async ({page,session})=>{
+  const initial='- One\n- Two\n\n\n\n## Next\n\nBody\n\n\n';
+  const file=await openMarkdown(page,session,initial);
+  const editor=rich(page);
+  const blanks=editor.locator(':scope > p').filter({hasText:/^$/});
+  await expect(blanks).toHaveCount(4);
+  await blanks.first().click();
+  await page.keyboard.press('Backspace');
+  await expect(blanks).toHaveCount(3);
+  await blanks.last().click();
+  await page.keyboard.press('Backspace');
+  await expect(blanks).toHaveCount(2);
+  const saved='- One\n- Two\n\n\n## Next\n\nBody\n\n';
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toBe(saved);
+  await page.reload();
+  await expect(blanks).toHaveCount(2);
+  await editor.locator('li p').last().click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('Three');
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toBe(saved.replace('- Two','- Two\n- Three'));
 });
