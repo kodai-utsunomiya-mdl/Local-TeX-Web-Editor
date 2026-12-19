@@ -691,8 +691,8 @@ body.resizing * { cursor: inherit !important; user-select: none !important; }
 .template-import-fields .button { justify-self:start; }
 @media(max-width:420px){.template-dialog .template-list{grid-template-columns:repeat(2,minmax(0,1fr));}.template-thumbnail{height:80px;}}
 
-.template-large-preview { padding: 14px; width: fit-content; text-align: center; }
-.template-large-preview img { display:block; max-width:min(80vw,680px); max-height:72vh; margin:0 auto 10px; object-fit:contain; }
+.dialog.template-large-preview { padding:18px; width:fit-content; text-align:center; }
+.template-large-preview img { display:block; width:auto; height:min(72dvh, 115vw); max-width:calc(100vw - 76px); margin:0 auto 16px; object-fit:contain; }
 
 .template-source-sample { display:block; margin:0; height:96px; overflow:hidden; padding:6px; font:10px/1.45 monospace; color:var(--secondary); background:var(--subtle); }
 #settings-dialog[open] { display:flex; flex-direction:column; overflow:hidden; }

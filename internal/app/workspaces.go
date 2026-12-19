@@ -99,6 +99,9 @@ func (a *App) workspaceForRequest(r *http.Request) (*App, error) {
 				}
 			}
 		}
+		if id != "" && id != a.workspaceIdentity(root) && r.URL.Path != "/api/project/open" {
+			return nil, fail(http.StatusConflict, "別の画面でプロジェクトが切り替わりました．編集中の内容を確認してから，この画面を開き直してください．")
+		}
 		if found := a.workspaceLocked(root); found != nil {
 			w = found
 		} else if tab != "" && r.URL.Path == "/api/state" && filepath.IsAbs(root) {

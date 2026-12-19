@@ -318,3 +318,51 @@ func TestCompiledPDFsTrackMarkdownInputsAndRestoreAfterSettingsChange(t *testing
 		t.Fatalf("PDFs compiled with the previous settings did not reopen: %#v", list)
 	}
 }
+
+func TestTemplateAtReusedPathStartsWithoutTheOldPDF(t *testing.T) {
+	a, root := testApp(t)
+	old := finishCompiledPDFForTest(t, a, root, "main.tex", "main.pdf", nil)
+	oldCache, oldID := a.projectCacheDirectory(root), a.workspaceIdentity(root)
+	// Reproduce an old cleanup failure: the cached output survives the folder.
+	if err := os.Rename(root, root+"-old"); err != nil {
+		t.Fatal(err)
+	}
+	create := func() {
+		t.Helper()
+		response := apiRequest(a, http.MethodPost, "/api/templates/create-project", map[string]string{
+			"id": "builtin-japanese", "parent": filepath.Dir(root), "name": filepath.Base(root),
+		}, nil)
+		if response.Code != http.StatusCreated {
+			t.Fatal(response.Body.String())
+		}
+		response = apiRequest(a, http.MethodPost, "/api/project/open", map[string]string{"path": root}, nil)
+		if response.Code != http.StatusOK {
+			t.Fatal(response.Body.String())
+		}
+		state := compiledPDFStateForTest(t, a)
+		if len(state.CompiledPDFs) != 0 || a.lastPDFID != "" || a.pdfVersions[old.BuildID] != "" || state.Build != nil {
+			t.Fatalf("prior build was restored for a new project: %+v", state.CompiledPDFs)
+		}
+	}
+	create()
+	if a.projectCacheDirectory(root) == oldCache || a.workspaceIdentity(root) == oldID {
+		t.Fatal("new template reused the previous project's cache")
+	}
+	current := finishCompiledPDFForTest(t, a, root, "main.tex", "main.pdf", nil)
+	cache := a.projectCacheDirectory(root)
+	reopened := reopenCompiledPDFProjectForTest(t, a)
+	if restored := compiledPDFStateForTest(t, reopened); len(restored.CompiledPDFs) != 1 || restored.CompiledPDFs[0].BuildID != current.BuildID {
+		t.Fatalf("unexpected PDF after restart: %+v", restored.CompiledPDFs)
+	}
+	preview := projectDeletionForTest(t, a, root)
+	response := apiRequest(a, http.MethodDelete, "/api/project/delete", map[string]string{
+		"path": root, "revision": preview.Revision, "confirmation": preview.Name,
+	}, nil)
+	if response.Code != http.StatusOK {
+		t.Fatal(response.Body.String())
+	}
+	if _, err := os.Stat(cache); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("project cache still present: %v", err)
+	}
+	create()
+}

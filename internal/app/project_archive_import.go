@@ -432,5 +432,9 @@ func (a *App) projectImportHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
+	if err = a.registerCreatedProject(result.Path, projectSettings{Main: result.Main, Mode: result.Mode, DocumentDefaultApplied: true}); err != nil {
+		writeError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusCreated, result)
 }

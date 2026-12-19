@@ -92,7 +92,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   captureDetails.append(source.group,fields);
   fields.append(captureHelp, captureName.group, captureDescription.group, fileSearch.group, fileActions, captureCount, captureFiles, capture);
   const importSection = element('section', {id:'template-import'});
-  const distribution = labelledInput('template-distribution', '配布された ZIP または tar.gz', 'input', {
+  const distribution = labelledInput('template-distribution', 'テンプレートのファイル (ZIP、tar.gz)', 'input', {
     type: 'file', accept: '.zip,.tar.gz,.tgz',
   });
   const importFields = element('div', {class:'template-import-fields', hidden:''});
@@ -101,10 +101,19 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   const mainSelect = main.input;
   const importMainSearch = choiceFilter(mainSelect);
   const review = element('p', {class:'field-help', role:'status'});
-  const register = translated('button','テンプレートに登録',{type:'button',class:'button',id:'template-import-register'});
+  const register = translated('button','テンプレートに登録',{type:'button',class:'button button-primary',id:'template-import-register'});
   importFields.append(archiveName.group,main.group,review,register);
   const folderImport=translated('button','展開済みのフォルダーを選ぶ…',{type:'button',class:'button',id:'template-import-folder'});
-  importSection.append(translated('p','配布物から原稿、スタイル、図、参考文献を一緒に登録できます。',{class:'field-help'}),distribution.group,folderImport,importFields);
+  const importOptions = element('div',{class:'template-import-options'});
+  const chooseArchive = translated('button','ファイルを選ぶ…',{type:'button',class:'button'});
+  chooseArchive.onclick = () => distribution.input.click();
+  distribution.group.hidden = true;
+  const chosenSource = element('p',{class:'field-help template-import-source',dir:'auto',role:'status',hidden:''});
+  importOptions.append(chooseArchive,folderImport);
+  importSection.append(
+    translated('p','会議・学術誌・大学のサイトからダウンロードした LaTeX テンプレートを一覧に追加できます。次回からは見本の原稿や指定のスタイルを使って、新しいプロジェクトを作成できます。',{class:'template-import-intro'}),
+    translated('p','ZIP または tar.gz を選んでください。すでに展開した場合は、原稿が入ったフォルダーを選びます。',{class:'field-help'}),
+    distribution.group,importOptions,chosenSource,importFields);
   let importFile=null, archiveRequest=null;
   const archiveURL=source=>'/api/templates/from-zip?'+new URLSearchParams(source.folder?{folder:source.folder}:{filename:source.name});
   function requestDistribution(source,extra='',signal) {
@@ -112,6 +121,8 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   }
   async function inspect(source) {
     archiveRequest?.abort();importFile=null;importFields.hidden=true;ui.clearError();
+    chosenSource.hidden = !source;
+    chosenSource.textContent = source?.folder || source?.name || '';
     if(!source)return;
     const controller=archiveRequest=new AbortController();
     try {
@@ -124,7 +135,11 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
       importFields.hidden=false;
     }catch(error){if(!controller.signal.aborted)ui.showError(error);}
   }
-  distribution.input.onchange=()=>inspect(distribution.input.files?.[0]);
+  distribution.input.onchange = () => {
+    const file = distribution.input.files?.[0];
+    distribution.input.value = '';
+    if (file) void ui.run(() => inspect(file));
+  };
   folderImport.onclick=()=>ui.run(async()=>{
     const result=await api('/api/project/pick',{method:'POST',body:{},projectRoot:null,timeout:0});
     if(result.path){distribution.input.value='';await inspect({folder:result.path,name:result.path.split(/[\\/]/).filter(Boolean).pop()});}
@@ -134,7 +149,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
     if(!archiveName.input.value.trim())throw new Error(t('テンプレートの名前を入力してください．'));
     const query=new URLSearchParams({register:'1',name:archiveName.input.value.trim(),main:mainSelect.value});
     const item=await requestDistribution(file,'&'+query);
-    category.input.value='all';gallerySearch.input.value='';selected=item.id;await load();showPanel(catalog,true);distribution.input.value='';importFile=null;importFields.hidden=true;
+    category.input.value='all';gallerySearch.input.value='';selected=item.id;await load();showPanel(catalog,true);distribution.input.value='';importFile=null;importFields.hidden=true;chosenSource.hidden=true;
   });
   const gallerySearch=labelledInput('template-search','テンプレートを検索','input',{type:'search'});
   const category = labelledInput('template-category', '種類', 'select');
@@ -145,7 +160,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   filters.append(category.group,gallerySearch.group);
   category.input.addEventListener('change',renderList);
   const larger=translated('button','見本を大きく表示',{type:'button',class:'button button-small',id:'template-enlarge-preview'});
-  const large=element('dialog',{class:'manuscript-dialog template-large-preview'});
+  const large=element('dialog',{class:'dialog template-large-preview'});
   const largeTitle=element('h2'), largeImage=element('img',{alt:''});
   const dismiss=translated('button','閉じる',{type:'button',class:'button'});dismiss.onclick=()=>large.close();
   const previewControls = element('div',{class:'template-preview-controls'});
@@ -195,7 +210,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   ui.dialog.insertBefore(existing,ui.footer);
   const tabs = element('div', {class:'template-tabs', role:'tablist', 'aria-labelledby':'template-dialog-title'});
   const panels = [catalog,captureDetails,importSection];
-  const labels = ['テンプレートを使う','現在のプロジェクトから追加','配布ファイルから追加'];
+  const labels = ['テンプレートを使う','現在のプロジェクトから追加','ダウンロードした書式を追加'];
   const buttons = panels.map((panel,index) => {
     const id = panel.id + '-tab';
     panel.setAttribute('role','tabpanel');
@@ -466,6 +481,9 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
     ui.dialog.classList.toggle('empty-project-dialog', empty);
     for (const item of [tabs, filters, list, details, userDetails]) item.hidden = empty;
     offerExisting('');
+    importFields.hidden = chosenSource.hidden = true;
+    distribution.input.value = '';
+    importFile = null;
     const project=getProject();
     sourceRequest?.abort();
     source.group.hidden=!!project;

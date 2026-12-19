@@ -776,15 +776,7 @@ func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if err == nil {
-		a.mu.Lock()
-		config := cloneConfig(a.config)
-		config.Projects[root] = projectSettings{Main: item.Main, Mode: item.Mode, DocumentDefaultApplied: input.ID != "empty"}
-		config.rememberProject(root)
-		err = a.saveConfig(config)
-		if err == nil {
-			a.config = config
-		}
-		a.mu.Unlock()
+		err = a.registerCreatedProject(root, projectSettings{Main: item.Main, Mode: item.Mode, DocumentDefaultApplied: input.ID != "empty"})
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"existingPath": root, "error": messages.Text(language, "原稿を作成しましたが、最近のプロジェクトを保存できませんでした: %v", err)})
 			return

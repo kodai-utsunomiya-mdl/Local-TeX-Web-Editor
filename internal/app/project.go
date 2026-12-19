@@ -163,6 +163,41 @@ func projectFolder(rawPath string) (string, error) {
 	return root, nil
 }
 
+// A newly created directory may reuse the path of a deleted project. Give it
+// its own storage even if an older version could not remove the previous PDF.
+// Opening an existing folder and renaming a project preserve their identity.
+func (a *App) registerCreatedProject(root string, settings projectSettings) error {
+	key, err := randomID()
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	previous := a.workspaceLocked(root)
+	if previous != nil && previous.isRunningLocked() {
+		return fail(http.StatusConflict, "コンパイルが終わるか，停止してから別のプロジェクトを開いてください．")
+	}
+	config := cloneConfig(a.config)
+	for old := range config.DataRoots {
+		if old != root && samePath(old, root) {
+			delete(config.DataRoots, old)
+		}
+	}
+	config.DataRoots[root] = "project-" + key
+	config.Projects[root] = settings
+	config.rememberProject(root)
+	if err := a.saveConfig(config); err != nil {
+		return err
+	}
+	if previous != nil {
+		delete(a.workspaces, previous.project.Root)
+		previous.clearDeletedProjectLocked()
+	}
+	a.config = config
+	a.dataRoots.Store(identityPath(root), config.DataRoots[root])
+	return nil
+}
+
 func (a *App) openProjectLocked(rawPath string) error {
 	root, err := projectFolder(rawPath)
 	if err != nil {

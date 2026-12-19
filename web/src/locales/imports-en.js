@@ -1,4 +1,5 @@
 export const importsEnglish = {
+  '種類':'Category', '前へ':'Previous', '次へ':'Next',
   '貼り付けから作成':'Paste a table',
   '英語向け':'English-language','日本語向け':'Japanese-language','原稿の言語':'Document language','指定なし':'Unspecified',
   'このフォルダーを開く':'Open this folder',
@@ -6,10 +7,12 @@ export const importsEnglish = {
   '会議・ジャーナル':'Conferences and journals','一般の文書':'General documents',
   'テンプレートに登録できるファイルを読み込んでいます…':'Reading files available for the template…',
   'プロジェクトを選んで追加':'Add from a project','プロジェクトを選択':'Select a project','登録元のプロジェクト':'Source project','別のフォルダーを選ぶ…':'Browse folders…',
-  'テンプレートを使う':'Use a template','現在のプロジェクトから追加':'Add from current project','配布ファイルから追加':'Import publisher files',
-  '配布ファイルをテンプレートに追加':'Import a template distribution', '配布された ZIP または tar.gz':'ZIP or tar.gz file',
+  'テンプレートを使う':'Use a template','現在のプロジェクトから追加':'Add from current project','ダウンロードした書式を追加':'Import a downloaded template',
+  'テンプレートのファイル (ZIP、tar.gz)':'Template archive (ZIP or tar.gz)',
+  'ファイルを選ぶ…':'Choose a file…',
   '展開済みのフォルダーを選ぶ…':'Choose an extracted folder…','見本を大きく表示':'Enlarge preview',
-  '配布物から原稿、スタイル、図、参考文献を一緒に登録できます。':'Import the manuscript, styles, figures and bibliography together.',
+  '会議・学術誌・大学のサイトからダウンロードした LaTeX テンプレートを一覧に追加できます。次回からは見本の原稿や指定のスタイルを使って、新しいプロジェクトを作成できます。':'Add a LaTeX template from a conference, journal or university to your gallery. You can then start new projects with its sample manuscript and style files.',
+  'ZIP または tar.gz を選んでください。すでに展開した場合は、原稿が入ったフォルダーを選びます。':'Choose the ZIP or tar.gz file you downloaded. If you already extracted it, choose the folder containing the manuscript.',
 
   '見本の PDF または画像':'Preview PDF or image','表示中の PDF を見本に使う':'Use the displayed PDF as preview','見本画像を読み取れません。':'Could not read the preview image.',
   'すべて選択':'Select all','選択を解除':'Clear selection',

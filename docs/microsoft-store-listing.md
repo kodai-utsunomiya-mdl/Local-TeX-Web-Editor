@@ -99,7 +99,7 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ```text
 Version 0.1.30
 
-• Create an empty project from Home. Reloading Home keeps you there.
+• Create an empty project from Home. Compare templates with the arrow keys or import a template from a conference, journal or university. New projects no longer display a previous project’s PDF.
 • Find and replace text in visual Markdown mode. Resize images, change table headers, move rows or columns and color selected cells.
 • Updated the ICML 2027 template and included additional fonts and packages in the TeX installer.
 ```
@@ -163,7 +163,7 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ```text
 バージョン 0.1.30
 
-・ホームから空のプロジェクトを作成できます。ホームで再読み込みすると、ホームに戻ります。
+・ホームで空のプロジェクトを作成できます。テンプレートの見本を左右の矢印キーで比較できます。同じフォルダー名を再利用したときに以前の PDF が表示される問題を修正しました。
 ・Markdown のビジュアル編集で、本文の検索・置換、画像の幅の調整、表の見出しの変更、行や列の移動、セルの色付けができます。
 ・ICML 2027 のテンプレートを更新し、TeX のインストール時に追加するフォントやパッケージを増やしました。
 ```

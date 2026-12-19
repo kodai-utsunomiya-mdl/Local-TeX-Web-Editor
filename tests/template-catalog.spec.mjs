@@ -29,6 +29,9 @@ test('the catalog previews publisher templates and keeps file selections across 
   await page.locator('.template-zoom').first().click();
   await expect(page.locator('.template-large-preview img')).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.locator('#template-import-tab').click();
+  await expect(page.locator('#template-import')).toContainText(/conference, journal or university|会議・学術誌・大学/);
+  await expect(page.locator('.template-import-options button')).toHaveCount(2);
   await page.locator('#template-capture-tab').click();
   const rows = page.locator('#template-files input');
   await expect(rows).toHaveCount(150);

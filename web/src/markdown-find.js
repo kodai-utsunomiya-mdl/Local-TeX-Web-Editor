@@ -118,7 +118,7 @@ export class VisualFind {
         ranges.push(Decoration.inline(this.index.position(from),this.index.position(to),
           {class:current ? 'rich-find-hit current' : 'rich-find-hit'}));
       }
-      if (first && !selected) {
+      if (first && !selected && this.host.contains(this.editor.document.activeElement)) {
         this.reveal(first);
       }
     }

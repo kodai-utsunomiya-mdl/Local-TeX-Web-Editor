@@ -1,4 +1,4 @@
-import {CellSelection, isInTable, selectedRect, moveTableColumn, moveTableRow, setCellAttr} from 'prosemirror-tables';
+import {CellSelection, isInTable, selectedRect, moveTableColumn, moveTableRow} from 'prosemirror-tables';
 import {markdownSchema, serializeMarkdown} from './markdown-rich-document.js';
 import {swatches} from './markdown-swatches.js';
 import {t} from './i18n.js';
@@ -126,7 +126,14 @@ export function createTableMenu(editor) {
   colors.className = 'rich-cell-colors';
   for (const [key,,color] of [['背景色なし',null,null],...swatches]) {
     const button = makeButton(key, () => {
-      setCellAttr('background',color)(editor.view.state,dispatch);
+      const {state} = editor.view;
+      const rect = selectedRect(state);
+      const tr = state.tr;
+      for (const offset of rect.map.cellsInRect(rect)) {
+        const cell = rect.table.nodeAt(offset);
+        if (cell.attrs.background !== color) tr.setNodeAttribute(rect.tableStart+offset,'background',color);
+      }
+      if (tr.docChanged) dispatch(tr);
       close(); editor.focus();
     });
     button.removeAttribute('data-i18n');
