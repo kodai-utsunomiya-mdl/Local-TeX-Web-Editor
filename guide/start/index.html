@@ -123,7 +123,7 @@
           <section id="tex-install">
             <h2>Set up TeX</h2>
             <p>
-              On Windows and Mac, choose <strong>Set up TeX…</strong> on Home, review the destination and
+              On Windows and Mac, choose <strong>Install TeX…</strong> on Home, review the destination and
               choose Download and install. The initial download is about 250 MB on Windows or 300 MB on Mac. The
               editor selects the new installation when setup finishes. On Linux, install TeX Live and latexmk with your distribution’s package manager.
             </p>
@@ -141,10 +141,7 @@
             </details>
             <details id="tex-existing" open>
               <summary>If you already have TeX Live or MacTeX</summary>
-              <p>
-                Check the TeX Live bin folder in Settings. If automatic detection does not find it, select the
-                folder containing <code>latexmk</code> and save the setting.
-              </p>
+              <p>Check the active installation on Home. If the editor could not find it, choose Select a TeX folder and locate your installation.</p>
             </details>
           </section>
           <section id="tex-first-compile">
@@ -161,8 +158,12 @@
               <li>Double-click a passage in the PDF to return to its source line.</li>
             </ol>
             <details class="screen"><summary>Start with a publisher template</summary>
-              <p>In Create from a template, choose Conferences and journals. Select a venue and choose Create and open to start with its source and style files in a new folder. Publisher kits are downloaded on first use.</p>
-              <a href="/Local-TeX-Web-Editor/assets/venue-templates-en.png"><img loading="lazy" decoding="async" width="760" height="920" src="/Local-TeX-Web-Editor/assets/venue-templates-en.png" alt="Start with a publisher template"></a>
+              <p>Choose Create from a template and select Conferences and journals. Click the magnifier on a sample or select it and press Space. Compare samples with the left and right arrow keys. Press Esc to return to the gallery, then choose Create and open. The app downloads the official files on first use.</p>
+              <a href="/Local-TeX-Web-Editor/assets/venue-templates-en.png"><img loading="lazy" decoding="async" width="760" height="928" src="/Local-TeX-Web-Editor/assets/venue-templates-en.png" alt="Choose a conference or journal template"></a>
+            </details>
+            <details class="screen"><summary>Import a downloaded template</summary>
+              <p>If a conference, journal or university provides a LaTeX template, choose Create from a template → Import a downloaded template. Select the ZIP, tar.gz or extracted folder, check the name and main document, then choose Add to templates. You can now start new projects with those files from the gallery.</p>
+              <a href="/Local-TeX-Web-Editor/assets/template-import-en.png"><img loading="lazy" decoding="async" width="760" height="630" src="/Local-TeX-Web-Editor/assets/template-import-en.png" alt="Import a downloaded template"></a>
             </details>
             <details class="screen"><summary>Save your own project as a template</summary>
               <p>On Home, choose Create from a template → Add from a project and select a recent project or browse to a folder. While editing, go to Editing tools → Manage templates → Add from current project. Enter a template name, select the sources and figures to reuse, and save the template.</p>
@@ -178,7 +179,7 @@
             </p>
             <table>
               <caption>
-                v0.1.29 download and application sizes
+                v0.1.30 download and application sizes
               </caption>
               <thead>
                 <tr>
@@ -190,18 +191,18 @@
               <tbody>
                 <tr>
                   <th scope="row">Windows x64</th>
-                  <td>10.47 MB</td>
-                  <td>19.70 MB</td>
+                  <td>11.06 MB</td>
+                  <td>20.13 MB</td>
                 </tr>
                 <tr>
                   <th scope="row">macOS Universal</th>
-                  <td>19.93 MB</td>
-                  <td>41.91 MB</td>
+                  <td>20.90 MB</td>
+                  <td>42.76 MB</td>
                 </tr>
                 <tr>
                   <th scope="row">Linux x64</th>
-                  <td>8.48 MB</td>
-                  <td>19.08 MB</td>
+                  <td>8.86 MB</td>
+                  <td>19.49 MB</td>
                 </tr>
               </tbody>
             </table>

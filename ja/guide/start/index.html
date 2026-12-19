@@ -125,12 +125,12 @@
             <h2>TeX を準備する</h2>
             <p>
               Windows・Mac で TeX を導入するには、ホームで
-              <strong>「TeX をセットアップ…」</strong
+              <strong>「TeX をインストール…」</strong
               >を開き、導入先を確認して「ダウンロードしてインストール」を押します。初期のダウンロードは Windows
               で約 250 MB、Mac で約 300 MB です。完了すると、導入した TeX が選択されます。Linux ではディストリビューションの TeX Live と latexmk を使います。
             </p>
             <details class="screen">
-              <summary>TeX のセットアップ画面を見る</summary>
+              <summary>TeX のインストール画面を見る</summary>
               <a href="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
                 ><img
                   loading="lazy"
@@ -138,17 +138,12 @@
                   width="1600"
                   height="1000"
                   src="/Local-TeX-Web-Editor/assets/tex-setup-plan.png"
-                  alt="TeX のセットアップ画面を見る"
+                  alt="TeX のインストール画面を見る"
               /></a>
             </details>
             <details id="tex-existing" open>
               <summary>すでに TeX Live や MacTeX がある場合</summary>
-              <p>
-                「設定」の「TeX Live の bin フォルダー」を確認します。自動検出で見つからなければ、<code
-                  >latexmk</code
-                >
-                があるフォルダーを選んで設定を保存します。
-              </p>
+              <p>ホームの「TeX の導入と管理」で、使用中の環境を確認します。自動で見つからない場合は「TeX のフォルダーを指定…」からお使いの TeX を選びます。</p>
             </details>
           </section>
           <section id="tex-first-compile">
@@ -164,8 +159,12 @@
               <li>PDF の本文をダブルクリックすると、対応する原稿の行に戻れます。</li>
             </ol>
             <details class="screen"><summary>投稿先の書式から始める</summary>
-              <p>「テンプレートから作成」で種類を「会議・ジャーナル」にすると、投稿先から選べます。見本を選んで「作成して開く」を押すと、メイン原稿と書式が新しいフォルダーに揃います。公式配布の書式は初回使用時に取得します。</p>
-              <a href="/Local-TeX-Web-Editor/assets/venue-templates-ja.png"><img loading="lazy" decoding="async" width="760" height="920" src="/Local-TeX-Web-Editor/assets/venue-templates-ja.png" alt="投稿先の書式から始める"></a>
+              <p>「テンプレートから作成」で種類を「会議・ジャーナル」にすると、投稿先から選べます。見本の虫眼鏡を押すか、選択した状態でスペースキーを押すと拡大します。左右の矢印キーで見本を比べ、Esc で一覧に戻り、「作成して開く」を選びます。公式の書式は初回使用時に取得します。</p>
+              <a href="/Local-TeX-Web-Editor/assets/venue-templates-ja.png"><img loading="lazy" decoding="async" width="760" height="928" src="/Local-TeX-Web-Editor/assets/venue-templates-ja.png" alt="投稿先の見本を選ぶ"></a>
+            </details>
+            <details class="screen"><summary>ダウンロードした書式を追加する</summary>
+              <p>会議・学術誌・大学のサイトで入手した書式を使うには、「テンプレートから作成 → ダウンロードした書式を追加」を開きます。ZIP・tar.gz または展開済みのフォルダーを選び、テンプレート名とメイン原稿を確認して「テンプレートに登録」を押します。次回からは見本の原稿やスタイルを含むプロジェクトを一覧から作れます。</p>
+              <a href="/Local-TeX-Web-Editor/assets/template-import-ja.png"><img loading="lazy" decoding="async" width="760" height="630" src="/Local-TeX-Web-Editor/assets/template-import-ja.png" alt="ダウンロードした書式を追加する"></a>
             </details>
             <details class="screen"><summary>手元のプロジェクトをテンプレートに登録する</summary>
               <p>ホームでは「テンプレートから作成 → プロジェクトを選んで追加」を開き、最近開いたプロジェクトか、登録したいファイルのあるフォルダーを選びます。編集中は、「編集の操作 → テンプレートを管理 → 現在のプロジェクトから追加」を選びます。テンプレート名を入力し、使い回したい原稿や図を選んで保存します。</p>
@@ -181,7 +180,7 @@
             </p>
             <table>
               <caption>
-                v0.1.29 の配布容量
+                v0.1.30 の配布容量
               </caption>
               <thead>
                 <tr>
@@ -193,18 +192,18 @@
               <tbody>
                 <tr>
                   <th scope="row">Windows x64</th>
-                  <td>10.47 MB</td>
-                  <td>19.70 MB</td>
+                  <td>11.06 MB</td>
+                  <td>20.13 MB</td>
                 </tr>
                 <tr>
                   <th scope="row">macOS Universal</th>
-                  <td>19.93 MB</td>
-                  <td>41.91 MB</td>
+                  <td>20.90 MB</td>
+                  <td>42.76 MB</td>
                 </tr>
                 <tr>
                   <th scope="row">Linux x64</th>
-                  <td>8.48 MB</td>
-                  <td>19.08 MB</td>
+                  <td>8.86 MB</td>
+                  <td>19.49 MB</td>
                 </tr>
               </tbody>
             </table>
