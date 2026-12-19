@@ -1826,7 +1826,8 @@ test('ライトとダークのカラーコードを保存し，入力の取消�
   await expect(page.locator('#appearance-palette option')).toHaveCount(7);
   await expect(page.locator('#appearance-accent option')).toHaveCount(8);
   await expect(page.locator('#appearance-font option')).toHaveCount(10);
-  await expect(page.locator('#appearance-palette option').first()).toHaveText('グレー');
+  await expect(page.locator('#appearance-palette option').first()).toHaveText('ブラック');
+  await expect(page.locator('#appearance-palette')).toHaveValue('black');
   await expect(page.locator('#appearance-font option').first()).toHaveText('Consolas');
 
   await page.locator('#appearance-mode').selectOption('light');

@@ -31,6 +31,13 @@ Compilation runs on your computer. The app sets no time limit, so papers with ma
 On first launch, the app checks your existing TeX environment for latexmk and SyncTeX. Install a missing tool directly by name, or install several selected tools together. Use **Change…** beside the path to switch installations or expand **Tool list and package management** to manage packages. If TeX is not detected, choose **Install a new environment** for TinyTeX, or **Use TeX already on this computer** to select its folder. You can choose **Install later** and return from **TeX setup and management** on Home.
 
 1. Choose **Create empty project** on Home, select a destination and name the new folder. Use **+** in Files to create your first document. If you already have a folder, choose **Open project folder**.
+
+<details>
+<summary>Create an empty project</summary>
+
+![Create an empty project](docs/screenshots/new-project-en.png)
+
+</details>
 2. For LaTeX, [install TeX](#install-tex-from-the-app) or [select an existing installation](#use-an-existing-tex-installation). For a new paper, choose **Create from a template → English article** or **Japanese document**, then choose a destination folder and project name.
 3. Open `main.tex` and choose **Compile** to see the PDF beside the source.
 
@@ -288,7 +295,21 @@ On Home, choose **Create from a template → Add from a project** to select a re
 
 The catalog includes 24 starters with previews, covering conference papers, theses, reports, slides, posters, exercises, letters, CVs and notes. NeurIPS 2026, ICML 2027, ICLR 2027, CVPR 2027, ACL / EMNLP, JMLR and TMLR appear in the catalog from the first launch. The editor downloads the selected author kit once and reuses it offline. The Physical Review Letters starter uses REVTeX 4.2. Filter by manuscript language with English-language or Japanese-language.
 
+<details>
+<summary>Compare template previews</summary>
+
+![Compare template previews](docs/screenshots/venue-templates-en.png)
+
+</details>
+
 If a conference, journal or university provides a LaTeX template, choose **Create from a template → Import a downloaded template**. Select the ZIP, tar.gz or extracted folder. Check the main manuscript and give the template a name. The gallery now includes the template with its style files, bibliography and figures. Custom templates can use a PDF or an image as their preview. Search names and paths to select files without losing earlier selections.
+
+<details>
+<summary>Register a downloaded LaTeX template</summary>
+
+![Register a downloaded LaTeX template](docs/screenshots/template-import-en.png)
+
+</details>
 
 ### Choose the appearance
 
@@ -337,6 +358,8 @@ To extract text, display a compiled PDF or open a project PDF, then choose **Edi
 Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history. Extra blank lines before headings or at the end of a file appear as editable lines. Use Backspace or Delete to remove them. New list items use consecutive lines.
 
 In a blank paragraph, type / and press Enter for a 3 × 3 table. Choose **Table options…** or the toolbar’s **Insert a table** to set the dimensions and headers. **Table actions** lets you change headers, move rows or columns, color cells and copy a selection or the whole table.
+
+![Change table headers, move rows or columns and highlight cells](docs/screenshots/table-actions-en.png)
 
 Select an image to drag its bottom-right handle or copy its Markdown. Ctrl + F (⌘ + F on Mac) searches the displayed text in visual mode, including phrases that span formatting.
 
