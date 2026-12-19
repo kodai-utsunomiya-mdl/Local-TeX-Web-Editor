@@ -27,6 +27,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   const create = translated('button', '作成して開く', { type: 'button', class: 'button button-primary', id: 'template-create-project' });
   const cancel = translated('button', '閉じる', { type: 'button', class: 'button' });
   confirmOnEnter(create, [parent.input, name.input]);
+  let emptyProject = false;
   let existingPath = '';
   const existing = element('div', {class:'template-existing', hidden:''});
   const existingName = element('code', {dir:'auto'});
@@ -38,7 +39,7 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
     existing.hidden = !path;
   }
   for (const input of [name.input,parent.input]) input.addEventListener('input',() => {
-    if (existingPath) { offerExisting(''); ui.clearError(); }
+    offerExisting(''); ui.clearError();
   });
   openExisting.onclick = () => ui.run(async () => {
     if (existingPath && await openProject(existingPath) !== false) ui.dialog.close();
@@ -147,12 +148,45 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   const large=element('dialog',{class:'manuscript-dialog template-large-preview'});
   const largeTitle=element('h2'), largeImage=element('img',{alt:''});
   const dismiss=translated('button','閉じる',{type:'button',class:'button'});dismiss.onclick=()=>large.close();
-  large.append(largeTitle,largeImage,dismiss);ui.dialog.append(large);
-  larger.onclick=()=>{
-    const model=entry();if(!model)return;
-    largeTitle.textContent=model.name;largeImage.removeAttribute('src');largeImage.hidden=false;large.showModal();
-    if(model.builtin)largeImage.src='/template-previews/'+encodeURIComponent(model.id)+'.webp';
-    else {largeImage.dataset.templatePreview=model.id;void displayPreview(largeImage);}
+  const previewControls = element('div',{class:'template-preview-controls'});
+  const previous = translated('button','前へ',{type:'button',class:'button button-small'});
+  const next = translated('button','次へ',{type:'button',class:'button button-small'});
+  previewControls.append(previous,next,dismiss);
+  large.append(largeTitle,largeImage,previewControls);
+  ui.dialog.append(large);
+  const previews = () => galleryItems().filter(item => item.builtin || item.preview);
+  function preview(model) {
+    if (!model || !(model.builtin || model.preview)) return;
+    selected = model.id;
+    renderSelection();
+    const items = previews();
+    previous.disabled = selected === items[0]?.id;
+    next.disabled = selected === items.at(-1)?.id;
+    largeTitle.textContent = model.name;
+    largeImage.removeAttribute('src');
+    largeImage.hidden = false;
+    largeImage.dataset.templatePreview = model.id;
+    if (!large.open) large.showModal();
+    if (model.builtin) largeImage.src = '/template-previews/'+encodeURIComponent(model.id)+'.webp';
+    else void displayPreview(largeImage);
+  }
+  function step(delta) {
+    const items = previews();
+    preview(items[items.findIndex(item => item.id === selected)+delta]);
+  }
+  larger.onclick = () => preview(entry());
+  previous.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  large.onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    step(event.key === 'ArrowLeft' ? -1 : 1);
+  };
+  large.onclose = () => {
+    largeImage.removeAttribute('src');
+    delete largeImage.dataset.templatePreview;
+    list.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});
   };
   const details = element('div', {class:'template-selection-details'});
   details.append(description, larger);
@@ -223,8 +257,8 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
         }
         url=await pending;
       }
-      if(url && img.isConnected)img.src=url;
-    }catch{img.hidden=true;}
+      if (url && img.isConnected && img.dataset.templatePreview === id) img.src = url;
+    } catch { if (img.dataset.templatePreview === id) img.hidden = true; }
   }
   let previewGeneration=0;
   ui.dialog.addEventListener('close',()=>{
@@ -281,11 +315,25 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
       if (!isVenueTemplate(item) && item.documentLanguage) button.append(translated('span',item.documentLanguage === 'ja' ? '日本語向け' : '英語向け',{class:'field-help'}));
       else if (!item.builtin) button.append(translated('span','自分のテンプレート',{class:'field-help'}));
       button.onclick = () => { selected = item.id; renderSelection(); };
-      list.append(button);
+      const card = element('div',{class:'template-choice',role:'presentation'});
+      card.append(button);
+      if (item.builtin || item.preview) {
+        const zoom = element('button',{type:'button',class:'template-zoom',title:t('見本を大きく表示'),
+          'aria-label':t('見本を大きく表示')+' · '+item.name});
+        zoom.onclick = () => preview(item);
+        button.ondblclick = () => preview(item);
+        card.append(zoom);
+      }
+      list.append(card);
     }
     renderSelection();
   }
   list.addEventListener('keydown', event => {
+    if (event.key === ' ' && !event.repeat && event.target.matches('.template-card') && !larger.hidden) {
+      event.preventDefault();
+      preview(entry());
+      return;
+    }
     if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
     const visible=galleryItems();
@@ -375,11 +423,11 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
   ui.dialog.addEventListener('close', () => { picker?.abort(); });
   create.onclick = () => ui.run(async () => {
     if (picker) throw new Error(t('フォルダーの選択を終えてから作成してください．'));
-    if (!entry()) return false;
+    if (!emptyProject && !entry()) return false;
     if (!parent.input.value.trim() || !name.input.value.trim()) throw new Error(t('保存先と新しいフォルダー名を入力してください．'));
     let result;
     try {
-      result = await api('/api/templates/create-project', {method:'POST', projectRoot:null, body:{id:selected,parent:parent.input.value.trim(),name:name.input.value.trim()}, timeout:90000});
+      result = await api('/api/templates/create-project', {method:'POST', projectRoot:null, body:{id:emptyProject ? 'empty' : selected,parent:parent.input.value.trim(),name:name.input.value}, timeout:90000});
     } catch (error) {
       if (error.data?.existingPath) offerExisting(error.data.existingPath);
       throw error;
@@ -411,7 +459,12 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
       selected = ''; await load(); userDetails.open = false;
     });
   };
-  async function open() {
+  async function open({empty = false} = {}) {
+    emptyProject = empty;
+    const heading = ui.dialog.querySelector('h2');
+    heading.dataset.i18n = empty ? '空のプロジェクトを作成' : 'テンプレート';
+    ui.dialog.classList.toggle('empty-project-dialog', empty);
+    for (const item of [tabs, filters, list, details, userDetails]) item.hidden = empty;
     offerExisting('');
     const project=getProject();
     sourceRequest?.abort();
@@ -431,6 +484,12 @@ export function createTemplateManager({ api, getProject, getRecentProjects = () 
     if (/^[A-Za-z]:$/.test(parent.input.value)) parent.input.value += '\\';
     if (root.startsWith('/') && !parent.input.value) parent.input.value = '/';
     name.input.value = getLanguage() === 'ja' ? '新しい原稿' : 'new-project';
+    if (empty) {
+      create.disabled = false;
+      name.input.value = '';
+      parent.input.focus();
+      return;
+    }
     await ui.run(load);
   }
   return { open, destroy() { picker?.abort(); ui.destroy(); } };

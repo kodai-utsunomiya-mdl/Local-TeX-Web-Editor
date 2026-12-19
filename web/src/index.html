@@ -101,10 +101,11 @@
           <h2 id="home-title" tabindex="-1" data-i18n="プロジェクトを開く・作成する">Open or create a project</h2>
           <div class="welcome-project-actions">
             <button type="button" id="welcome-open" class="button button-primary"><span data-i18n="プロジェクトフォルダーを開く">Open project folder</span></button>
+            <button type="button" id="welcome-empty" class="button" data-i18n="空のプロジェクトを作成">Create empty project</button>
             <button type="button" id="welcome-template" class="button"><span data-i18n="テンプレートから作成">Create from a template</span></button>
             <button type="button" id="welcome-import-zip" class="button"><span data-i18n="ZIP を読み込む…">Import ZIP…</span></button>
           </div>
-          <p class="welcome-note"><span data-i18n="原稿 (.tex，.md，.txt など)，参考文献 (.bib)，画像などが入ったフォルダーを選択してください．">Choose a folder containing documents (.tex, .md, .txt), bibliography files (.bib), images, and other project files.</span></p>
+          <p class="welcome-note" data-i18n="新しく始める場合は、空のフォルダーを作成するか、テンプレートを選べます。">Start with an empty folder or choose a template.</p>
           <p id="project-opening-status" role="status" hidden></p>
         </section>
         <section id="tex-setup-home" aria-labelledby="tex-setup-home-title" hidden></section>
@@ -405,7 +406,7 @@
       <p class="field-help appearance-help" data-i18n="変更はその場で確認できます．保存すると，次回も同じ外観で開きます．">Preview changes immediately. Save to use the same appearance next time.</p>
       <div class="appearance-options">
         <div class="field-group"><label class="field-label" for="appearance-mode" data-i18n="モード">Mode</label><select id="appearance-mode" data-testid="appearance-mode"><option value="dark" data-i18n="ダーク">Dark</option><option value="light" data-i18n="ライト">Light</option><option value="system" data-i18n="システム">System</option></select></div>
-        <div class="field-group"><label class="field-label" for="appearance-palette" data-i18n="配色">Color scheme</label><select id="appearance-palette" data-testid="appearance-palette"><option value="gray" data-i18n="グレー">Gray</option><option value="black" data-i18n="ブラック">Black</option><option value="default" data-i18n="ブルーグレー">Blue gray</option><option value="warm" data-i18n="暖色">Warm</option><option value="navy" data-i18n="ネイビー">Navy</option><option value="forest" data-i18n="フォレスト">Forest</option><option value="plum" data-i18n="プラム">Plum</option></select></div>
+        <div class="field-group"><label class="field-label" for="appearance-palette" data-i18n="配色">Color scheme</label><select id="appearance-palette" data-testid="appearance-palette"><option value="black" data-i18n="ブラック">Black</option><option value="gray" data-i18n="グレー">Gray</option><option value="default" data-i18n="ブルーグレー">Blue gray</option><option value="warm" data-i18n="暖色">Warm</option><option value="navy" data-i18n="ネイビー">Navy</option><option value="forest" data-i18n="フォレスト">Forest</option><option value="plum" data-i18n="プラム">Plum</option></select></div>
         <div class="field-group"><label class="field-label" for="appearance-accent" data-i18n="アクセント">Accent</label><select id="appearance-accent" data-testid="appearance-accent"><option value="blue" data-i18n="青">Blue</option><option value="teal" data-i18n="ティール">Teal</option><option value="purple" data-i18n="紫">Purple</option><option value="orange" data-i18n="橙">Orange</option><option value="gray" data-i18n="グレー">Gray</option><option value="green" data-i18n="緑">Green</option><option value="red" data-i18n="赤">Red</option><option value="pink" data-i18n="ピンク">Pink</option></select></div>
         <div class="field-group"><label class="field-label" for="appearance-font" data-i18n="原稿のフォント">Editor font</label><select id="appearance-font" data-testid="appearance-font"><option value="consolas">Consolas</option><option value="cascadia">Cascadia Code</option><option value="menlo">Menlo</option><option value="monaco">Monaco</option><option value="sfmono">SF Mono</option><option value="dejavu">DejaVu Sans Mono</option><option value="liberation">Liberation Mono</option><option value="fira">Fira Code</option><option value="jetbrains">JetBrains Mono</option><option value="monospace" data-i18n="システムの等幅フォント">System monospace</option></select></div>
       </div>

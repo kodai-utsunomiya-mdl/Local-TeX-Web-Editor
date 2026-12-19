@@ -16,7 +16,7 @@ export function projectStatusFor(meta, path) {
 }
 
 export function recentProjectEntries(meta = {}) {
-  const current = meta.project?.root || '';
+  const current = meta.project?.root || meta.lastProject || '';
   const paths = [current, ...(meta.recentProjects || []).map(value => typeof value === 'string' ? value : value?.root || value?.path || '')];
   const seen = new Set(), entries = [];
   for (const path of paths) {

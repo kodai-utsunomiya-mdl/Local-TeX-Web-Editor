@@ -3,7 +3,7 @@
 // inside the cells on GitHub without enabling general HTML in the editor.
 const plainCell = /^[\p{L}\p{M}\p{N} .,，．。、%°℃-]*$/u;
 
-export function htmlTableSource(rows, alignments = [], headerRow = false, headerColumn = false) {
+export function htmlTableSource(rows, alignments = [], headerRow = false, headerColumn = false, backgrounds = []) {
   const singleHeaderRow = headerRow && headerColumn && rows.length === 1;
   const lines = [singleHeaderRow ? '<table data-row-headers="true">' : '<table>', headerRow ? '<thead>' : '<tbody>'];
   rows.forEach((row,index) => {
@@ -13,8 +13,10 @@ export function htmlTableSource(rows, alignments = [], headerRow = false, header
       const scope = headerRow && index === 0 ? 'col' : headerColumn && column === 0 ? 'row' : '';
       const tag = scope ? 'th' : 'td';
       const align = alignments[column];
+      const background = backgrounds[index]?.[column];
       const opening = '<' + tag + (scope ? ' scope="' + scope + '"' : '') +
-        (['left','center','right'].includes(align) ? ' align="' + align + '"' : '') + '>';
+        (['left','center','right'].includes(align) ? ' align="' + align + '"' : '') +
+        (/^#[a-f0-9]{8}$/i.test(background) ? ' style="background-color:' + background + '"' : '') + '>';
       const closing = '</' + tag + '>';
       if (plainCell.test(value)) lines.push(opening+value+closing);
       else lines.push(opening,'',value,'',closing);
@@ -36,8 +38,8 @@ export function markdownHTMLTables(parser) {
     function readRow(head) {
       if (line(i++) !== '<tr>') return false;
       const cells = [];
-      for (let tag; (tag = /^<(td|th)(?: scope="(row|col)")?(?: align="(left|center|right)")?>(.*)$/.exec(line(i)));) {
-        const [,name,scope,align,rest] = tag;
+      for (let tag; (tag = /^<(td|th)(?: scope="(row|col)")?(?: align="(left|center|right)")?(?: style="background-color:(#[a-fA-F0-9]{8})")?>(.*)$/.exec(line(i)));) {
+        const [,name,scope,align,background,rest] = tag;
         const first = cells.length === 0;
         if (!head && first && rows.length === Number(headerRow)) headerColumn = scope === 'row';
         const expectedScope = head ? 'col' : first && headerColumn ? 'row' : undefined;
@@ -48,7 +50,7 @@ export function markdownHTMLTables(parser) {
           if (!rest.endsWith(closing)) return false;
           const content = rest.slice(0,-closing.length);
           if (!plainCell.test(content)) return false;
-          cells.push({name,scope,align,content});
+          cells.push({name,scope,align,background,content});
           continue;
         }
         while (line(i) === '') i++;
@@ -59,7 +61,7 @@ export function markdownHTMLTables(parser) {
           while (line(i) === '') i++;
         }
         if (line(i++) !== closing) return false;
-        cells.push({name,scope,align,content});
+        cells.push({name,scope,align,background,content});
       }
       if (line(i++) !== '</tr>' || !cells.length || (rows.length && cells.length !== rows[0].length)) return false;
       rows.push(cells);
@@ -88,6 +90,10 @@ export function markdownHTMLTables(parser) {
         const open=state.push(cell.name+'_open',cell.name,1);
         if (cell.scope) open.attrSet('scope',cell.scope);
         if (cell.align) open.attrSet('style','text-align:'+cell.align);
+        if (cell.background) {
+          open.meta = {background:cell.background};
+          open.attrSet('style', (cell.align ? 'text-align:'+cell.align+';' : '')+'background-color:'+cell.background);
+        }
         const inline=state.push('inline','',0);
         inline.content=cell.content; inline.children=[];
         state.push(cell.name+'_close',cell.name,-1);

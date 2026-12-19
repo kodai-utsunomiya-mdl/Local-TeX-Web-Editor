@@ -2,15 +2,25 @@ import {Plugin, Selection, TextSelection} from 'prosemirror-state';
 import {t} from './i18n.js';
 
 const choices = [
-  ['h1','見出し 1','heading 1'], ['h2','見出し 2','heading 2'], ['h3','見出し 3','heading 3'],
+  ['quickTable','表 (3 × 3)','table grid'],
+  ['image','画像を挿入','image picture figure'],
+  ['code','コードブロック','code block'],
+  ['quote','引用','blockquote'],
+  ['math','独立した数式','equation'],
+  ['inlineMath','インライン数式','inline math equation'],
+  ['table','表の設定を選んで挿入…','table options'],
+  ['task','チェックリスト','todo checkbox'],
   ['bullet','箇条書き','list'], ['ordered','番号付きリスト','numbered list'],
-  ['task','チェックリスト','todo checkbox'], ['quote','引用','blockquote'],
-  ['code','コードブロック','code block'], ['math','独立した数式','equation'],
-  ['inlineMath','インライン数式','inline math equation'], ['table','表','table'], ['image','画像を挿入','image picture figure'],
+  ['h1','見出し 1','heading 1'], ['h2','見出し 2','heading 2'], ['h3','見出し 3','heading 3'],
 ];
 
 function blockFor(nodes, command) {
   const paragraph = () => nodes.paragraph.create();
+  if (command === 'quickTable') {
+    const row = index => nodes.table_row.create(null, Array.from({length:3}, () =>
+      index === 0 ? nodes.table_header.create({scope:'col'}, paragraph()) : nodes.table_cell.create(null, paragraph())));
+    return nodes.table.create({hasHeader:true}, [row(0), row(1), row(2)]);
+  }
   if (/^h[1-3]$/.test(command)) return nodes.heading.create({level:Number(command[1]),markup:'#'});
   if (command === 'quote') return nodes.blockquote.create(null,paragraph());
   if (command === 'code') return nodes.code_block.create({params:'',fence:'```'});

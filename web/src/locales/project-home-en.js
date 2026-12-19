@@ -1,4 +1,7 @@
 export const projectHomeEnglish = {
+  '空のプロジェクトを作成': 'Create empty project',
+  '新しく始める場合は、空のフォルダーを作成するか、テンプレートを選べます。':'Start with an empty folder or choose a template.',
+  'このフォルダー名は使えません。予約名、末尾の空白やピリオド、次の文字を避けてください。 < > : " / \\ | ? *': 'Choose another folder name. Avoid reserved names, trailing spaces or periods, and these characters: < > : " / \\ | ? *',
   '変更箇所: {paths}':'Changed items: {paths}',
   'ホームでプロジェクトを管理': 'Home: manage projects',
   '削除…': 'Delete…',

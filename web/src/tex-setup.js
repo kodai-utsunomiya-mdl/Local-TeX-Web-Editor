@@ -31,7 +31,7 @@ const stages = {
 export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget = () => null,
   onToolsChanged = async () => {}, onStateChange = () => {}, onCompile = async () => {},
   onSelectExisting = () => {}, onCreateSample = () => {}, onManage = () => {}, isBlocked = () => false, getFallbackFocus = () => null, onClose = () => {} }) {
-  const ui = createImportDialog('tex-setup-dialog', 'TeX をセットアップ');
+  const ui = createImportDialog('tex-setup-dialog', 'TeX をインストール');
   ui.dialog.classList.add('tex-setup-dialog');
   const introduction = translated('p', 'TeX 原稿を PDF に組版するための環境を、この PC に導入します。', { class: 'dialog-description' });
   const environment = element('section', { class: 'tex-setup-environment' });
@@ -157,7 +157,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
         : snapshot.operation === 'remove-packages' ? 'TeX パッケージの削除が完了しました．' : 'TeX のセットアップが完了しました．');
     if (snapshot?.status === 'cancelled') return t('TeX のセットアップを停止しました．');
     if (snapshot?.status === 'failed') return t('TeX のセットアップを完了できませんでした．');
-    if (snapshot?.status === 'running') return t(stages[snapshot.stage] || 'TeX をセットアップしています…');
+    if (snapshot?.status === 'running') return t(stages[snapshot.stage] || 'TeX をインストールしています…');
     return t('TeX の環境を確認します．');
   }
 
@@ -178,7 +178,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     const locked = isBlocked();
     const packagesMode = context.operation === 'packages';
     if (working) view = 'progress';
-    ui.dialog.querySelector('h2').textContent = t(view === 'progress' && ['uninstall', 'remove-packages'].includes(snapshot?.operation) ? 'TeX を管理' : 'TeX をセットアップ');
+    ui.dialog.querySelector('h2').textContent = t(view === 'progress' && ['uninstall', 'remove-packages'].includes(snapshot?.operation) ? 'TeX を管理' : 'TeX をインストール');
     previousResult.hidden = !snapshot?.id || !['succeeded','failed','cancelled'].includes(snapshot.status) || view!=='review';
     review.hidden = view !== 'review'; progressPanel.hidden = view !== 'progress';
     environmentStatus.textContent = selectedEnvironment.bin || meta.latexmk ? t('利用中: {path}', { path: selectedEnvironment.bin || meta.texBin || meta.latexmk }) : t('TeX をコンパイルするための環境が見つかりません．');

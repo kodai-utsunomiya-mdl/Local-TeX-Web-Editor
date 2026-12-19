@@ -6,7 +6,7 @@ import { t, getLanguage, setLanguage } from './i18n.js';
 import { EditorState, Compartment, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
 import { EditorView, keymap, Decoration, scrollPastEnd } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
-import { indentWithTab, isolateHistory, undo, redo } from '@codemirror/commands';
+import { indentWithTab, isolateHistory, undo, redo, undoDepth } from '@codemirror/commands';
 import { StreamLanguage, HighlightStyle, syntaxHighlighting, defaultHighlightStyle } from '@codemirror/language';
 import { autocompletion, closeCompletion } from '@codemirror/autocomplete';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
@@ -298,6 +298,18 @@ function setConnected(connected) {
 }
 
 const tabWorkspaceKey = 'local-tex-editor-tab-project';
+const tabHomeKey = tabWorkspaceKey + '-home';
+let homeTab = false, lastProject = '';
+try {
+  homeTab = !fragment.get('workspace') && !fragment.get('token') && sessionStorage.getItem(tabHomeKey) === '1';
+} catch { /* The launch URL still selects its own project. */ }
+function rememberHome(home) {
+  homeTab = home;
+  try {
+    if (home) sessionStorage.setItem(tabHomeKey, '1');
+    else sessionStorage.removeItem(tabHomeKey);
+  } catch { /* Storage is optional. */ }
+}
 let tabProject = '', tabProjectID = '';
 try { tabProject = fragment.get('workspace') || sessionStorage.getItem(tabWorkspaceKey) || ''; tabProjectID = fragment.get('workspace') ? '' : sessionStorage.getItem(tabWorkspaceKey+'-id') || ''; } catch { /* storage is optional */ }
 
@@ -307,9 +319,14 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   if (!token) throw new APIError(t("接続に必要な情報が見つかりません．アプリの実行ファイルを起動して開いたページを使用してください．"), 401);
   const headers = { ...additionalHeaders, 'X-Local-Token': token, Accept: 'application/json', 'Accept-Language': getLanguage() };
   headers['X-Editor-Tab'] = browserClientId;
-  const workspace = state.meta?.project?.root || tabProject;
+  const homeRequest = homeTab && (!state.meta?.project || path === '/api/state' || path.startsWith('/api/state?'));
+  if (homeRequest) {
+    headers['X-Editor-Home'] = '1';
+    projectRoot = null;
+  }
+  const workspace = !homeRequest && (state.meta?.project?.root || tabProject);
   if (workspace) headers['X-Editor-Workspace'] = encodeURIComponent(workspace);
-  const identity=state.meta?.project?.identity || tabProjectID;if(identity)headers['X-Editor-Project-ID']=identity;
+  const identity=state.meta?.project?.identity || tabProjectID;if(identity && !homeRequest)headers['X-Editor-Project-ID']=identity;
   if (state.settingsGeneration !== null) headers['X-Settings-Generation'] = state.settingsGeneration;
   if (projectRoot && !/^\/api\/(state|project\/(open|pick)|shutdown)(\?|$)/.test(path)) headers['X-Project-Root'] = encodeURIComponent(projectRoot);
   const multipart = body instanceof FormData;
@@ -321,7 +338,19 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
   const activity = requestActivity(path,method);
   const finish = activity ? startActivity(activity,1) : null;
   try {
-    const response = await fetch(path, { method, headers, body: body === undefined ? undefined : binary || multipart ? body : JSON.stringify(body), cache: 'no-store', signal: controller.signal, keepalive });
+    const request = {method, headers, body:body === undefined ? undefined : binary || multipart ? body : JSON.stringify(body),
+      cache:'no-store', signal:controller.signal, keepalive};
+    let response;
+    try {
+      response = await fetch(path, request);
+    } catch (error) {
+      // A suspended tab may have lost a pooled loopback connection. Replay
+      // only safe reads, with the original workspace, cancellation and deadline.
+      if (method !== 'GET' || controller.signal.aborted || state.closed || onProgress || keepalive) throw error;
+      await new Promise(resolve => setTimeout(resolve, 240));
+      if (state.closed || state.resetDetected || signal?.aborted) throw new DOMException('Closed','AbortError');
+      response = await fetch(path, request);
+    }
     if (response.ok && onProgress && response.headers.get('content-type')?.includes('application/x-ndjson')) {
       const reader=response.body.getReader(), decoder=new TextDecoder();
       let parts=[], result;
@@ -447,6 +476,7 @@ async function renameProject(path) {
       syncDrafts();persistSession();await sessionStore.flush();
       const result=await api('/api/project/rename',{method:'POST',body:{path,name},timeout:0});
       focusPath = result.root;
+      if (lastProject === path) lastProject = result.root;
       adoptProjectName(result.state.project);
       await applyMeta(result.state,false);
       try { localStorage.setItem('local-tex-editor-project-rename',JSON.stringify([result.oldRoot,result.root,Date.now()])); } catch {}
@@ -466,6 +496,10 @@ function applyProjectStatuses(meta, sequence = ++state.statusRequestSequence) {
   state.meta.recentProjects = meta.recentProjects || [];
   state.meta.recentProjectStatuses = meta.recentProjectStatuses || [];
   if (meta.project?.root === state.meta.project?.root) state.meta.projectStatus = meta.projectStatus || null;
+  if (state.homeVisible && state.meta.project && !meta.project) {
+    const root = state.meta.project.root;
+    state.meta.projectStatus = meta.recentProjectStatuses?.find(item => item.path === root) || state.meta.projectStatus;
+  }
   renderRecent(); renderControls();
   if (availableBefore !== projectIsAvailable()) scheduleAutoSave();
   return true;
@@ -476,7 +510,7 @@ async function refreshProjectStatuses() {
   const meta = await api('/api/state');
   if (generation === state.projectGeneration && applyProjectStatuses(meta, sequence)) {
     if (meta.project?.root === state.meta?.project?.root && entriesVersion === state.projectEntriesVersion) applyProjectListing(meta.project);
-    await refreshOpenDocuments({ force: true });
+    if (!state.homeVisible) await refreshOpenDocuments({ force: true });
   }
   return meta;
 }
@@ -701,18 +735,38 @@ function applyCompletionSettings() {
 }
 
 const bibLanguage = StreamLanguage.define({
-  startState: () => ({ quoted: false }),
+  startState: () => ({ quoted:false, depth:0, quoteDepth:0, value:false }),
   token(stream, parserState) {
     if (stream.eatSpace()) return null;
+    if (stream.match(/^@[A-Za-z]+\s*[{(]/, false) && (stream.sol() || !parserState.quoted)) {
+      parserState.quoted = parserState.value = false;
+      parserState.depth = 0;
+    }
     if (parserState.quoted) {
-      while (!stream.eol()) { const c = stream.next(); if (c === '\\') stream.next(); else if (c === '"') { parserState.quoted = false; break; } }
+      while (!stream.eol()) {
+        const c = stream.next();
+        if (c === '\\') stream.next();
+        else if (c === '{') parserState.depth++;
+        else if (c === '}' && parserState.depth > parserState.quoteDepth) parserState.depth--;
+        else if (c === '"' && parserState.depth === parserState.quoteDepth) { parserState.quoted = false; break; }
+      }
       return 'string';
     }
-    if (stream.match(/^@[A-Za-z]+/)) return 'keyword';
+    if (stream.match(/^@[A-Za-z]+/)) { parserState.value = false; return 'keyword'; }
     if (stream.match(/^%.*/)) return 'comment';
     if (stream.match(/^[A-Za-z][A-Za-z0-9_-]*(?=\s*=)/)) return 'propertyName';
-    if (stream.match(/^\d+/)) return 'number';
-    if (stream.eat('"')) { parserState.quoted = true; return 'string'; }
+    if (stream.match(/^\d+/)) { parserState.value = false; return 'number'; }
+    if ((parserState.depth <= 1 && stream.eat('=')) || stream.eat('#')) { parserState.value = true; return 'punctuation'; }
+    if (parserState.value && stream.eat('"')) {
+      parserState.value = false;
+      parserState.quoted = true;
+      parserState.quoteDepth = parserState.depth;
+      return 'string';
+    }
+    parserState.value = false;
+    if (stream.eat('\\')) { stream.next(); return null; }
+    if (stream.eat('{')) { parserState.depth++; return 'punctuation'; }
+    if (stream.eat('}')) { parserState.depth = Math.max(0, parserState.depth - 1); return 'punctuation'; }
     if (stream.match(/^[{}(),=]/)) return 'punctuation';
     stream.next();
     return null;
@@ -822,6 +876,7 @@ function updateEditorModeControls() {
   $('markdown-scroll-sync').closest('label').hidden = editorMode() === 'rich';
   for (const [name, slot] of Object.entries(editorSlots)) {
     const rich = editorMode(name) === 'rich' && !!slot.rich;
+    if (!rich) slot.rich?.find?.close();
     slot.richHost.hidden = !rich;
     if (slot.view) slot.host.hidden = rich;
     slot.element.dataset.editorMode = rich ? 'rich' : 'source';
@@ -867,7 +922,7 @@ function ensureRichEditor(slot, name) {
     onSelectionChange: selection => synchronizeRichSelection(name, selection),
     onStateChange: () => { if (name === state.activePane && editorMode(name) === 'rich') markdownEditing?.update(); },
     onUndo: () => applyRichHistory(slot, undo), onRedo: () => applyRichHistory(slot, redo),
-    onFind: () => { activateEditorPane(name); setMarkdownEditorMode('source'); openSourceSearchPanel(slot.view); },
+    onFind: () => { activateEditorPane(name); slot.rich?.openFind(); },
     onPaste: event => { activateEditorPane(name); return insertTools?.handlePaste(event) || false; },
     onDrop: event => { activateEditorPane(name); return insertTools?.handleDrop(event) || false; },
     onOpenFile: (path, options = {}) => openMarkdownLink(path, options, name),
@@ -1314,7 +1369,7 @@ function applyProjectListing(project) {
 }
 
 async function refreshOpenDocuments({ force = false } = {}) {
-  if (state.fileSyncInProgress || state.operation || state.closed || state.externalProjectChanged || !projectIsAvailable() || document.querySelector('dialog[open]')) return;
+  if (state.homeVisible || state.fileSyncInProgress || state.operation || state.closed || state.externalProjectChanged || !projectIsAvailable() || document.querySelector('dialog[open]')) return;
   const root = state.meta.project.root, generation = state.projectGeneration;
   const files = new Map(state.meta.project.files.map(file => [file.path, file]));
   const docs = [...state.documents.values()].filter(doc => !doc.saving && (force || doc.diskMissing && files.has(doc.path) || doc.diskSignature !== fileDiskSignature(files.get(doc.path))));
@@ -1670,21 +1725,46 @@ function renderWorkspaceView() {
   if (!state.closed) document.title = home ? `${t('プロジェクト')} — Local TeX Web Editor`
     : state.activePath ? `${isDirty(activeDocument()) ? '● ' : ''}${basename(state.activePath)} — Local TeX Web Editor` : 'Local TeX Web Editor';
 }
-function showHome() {
+async function showHome() {
   if (state.operation || state.closed) return;
-  runTask(refreshProjectStatuses);
-  if (state.homeVisible) { $('home-title').focus(); return; }
-  rememberEditorPosition(); syncDrafts(); persistSession();
+  if (state.homeVisible) { $('home-title').focus(); await refreshProjectStatuses(); return; }
+  rememberEditorPosition();
+  syncDrafts();
+  persistSession();
+  lastProject = state.meta?.project?.root || '';
+  rememberHome(true);
   state.homeVisible = true;
-  renderRecent(); renderWorkspaceView();
-  document.title = `${t('プロジェクト')} — Local TeX Web Editor`;
+  clearTimeout(state.autoSaveTimer);
+  clearTimeout(state.outlineTimer);
+  bibliographyScope?.controller.abort();
+  clearError();
+  renderWorkspaceView();
+  renderControls();
   $('home-title').focus();
+  const generation = state.projectGeneration;
+  // A suspended edit can still be recovered if the folder moves while Home is open.
+  const pending = state.drafts.entries.length || isRunning() ||
+    [...state.documents.values()].some(doc => doc.saving || isDirty(doc) || undoDepth(doc.state));
+  if (pending) { await refreshProjectStatuses(); return; }
+  setOperation('opening');
+  try {
+    await sessionStore.flush();
+    if (generation !== state.projectGeneration || state.closed || !state.homeVisible) return;
+    state.persistenceReady = false;
+    await applyMeta({...state.meta, project:null, projectStatus:null, build:null, compiledPDFs:[]}, true);
+  } finally { setOperation(''); }
+  await refreshProjectStatuses();
 }
 function resumeProject() {
-  if (state.operation || state.closed || !state.meta?.project) return;
+  if (state.operation || state.closed) return;
+  if (!state.meta?.project) return openCreatedProject(lastProject);
+  rememberHome(false);
   state.homeVisible = false; renderWorkspaceView(); renderControls(); panelLayout.refresh();
   if (state.editor && activeDocument()) activateEditorPane(state.activePane, true);
   requestAnimationFrame(() => { viewer.refreshLayout(); assetPreview.refreshLayout?.(); });
+  scheduleAutoSave();
+  runTask(indexProject);
+  runTask(() => heartbeat({ forceFiles:true }));
 }
 async function beginProjectDeletion(path) {
   if (state.operation || state.closed || isRunning()) return false;
@@ -1705,7 +1785,7 @@ async function completeProjectDeletion(result) {
   }
   for (const root of roots) { sessionStore.forget(`session:${root}`); sessionStore.forget(`drafts:${root}`); }
   await applyMeta(result.state, reset);
-  state.homeVisible = true; renderRecent(); renderWorkspaceView(); clearError();
+  rememberHome(true); state.homeVisible = true; renderRecent(); renderWorkspaceView(); clearError();
 }
 
 async function applyMeta(meta, resetProject = false, sequence = ++state.statusRequestSequence) {
@@ -1730,6 +1810,8 @@ async function applyMeta(meta, resetProject = false, sequence = ++state.statusRe
   state.externalProjectChanged = false;
   if (resetProject) {
     state.homeVisible = !meta.project;
+    rememberHome(state.homeVisible);
+    if (meta.project) lastProject = meta.project.root;
     projectSearch?.close(); documentHistory?.close();
     clearTimeout(state.autoSaveTimer); clearTimeout(state.draftTimer); clearTimeout(state.sessionTimer); clearTimeout(state.outlineTimer);
     state.persistenceReady = false; state.initialFilePending = !!meta.project; state.session = null; state.drafts = { entries: [] }; state.recoverySelection = null;
@@ -2728,7 +2810,7 @@ function activateDocumentAction() {
   }
 }
 async function startBuild() {
-  if (state.operation || isRunning() || !projectIsAvailable() || state.closed) return;
+  if (state.homeVisible || state.operation || isRunning() || !projectIsAvailable() || state.closed) return;
   if (state.editor?.composing) return;
   const doc = activeDocument();
   const useMarkdown = !!doc && isMarkdown(doc.path);
@@ -2756,7 +2838,7 @@ async function startBuild() {
     applyBuild(build);
   } catch (error) {
     if (!error?.shown) showError(error, error.status === 503
-      ? { label: t('TeX をセットアップ…'), run: () => texSetup?.open({ reason: 'compile', target: { root: state.meta?.project?.root, main } }) } : undefined);
+      ? { label: t('TeX をインストール…'), run: () => texSetup?.open({ reason: 'compile', target: { root: state.meta?.project?.root, main } }) } : undefined);
   }
   finally { setOperation(''); if (!isRunning()) { const current = state.build; $('build-status').textContent = current ? ({ success: t("コンパイル完了"), failed: t("コンパイル失敗"), cancelled: t("停止しました") }[current.status] || t("コンパイル前")) : t("コンパイル前"); } }
 }
@@ -2832,7 +2914,7 @@ function renderControls() {
   for (const id of ['reference-tools', 'document-history', 'insert-image', 'insert-table']) $(id).disabled = busy || !doc;
   for (const id of ['markdown-new-page', 'markdown-export-pdf']) $(id).disabled = busy || !useMarkdown;
   $('pdf-export-text').disabled = busy || !project;
-  for (const id of ['project-templates', 'welcome-template']) $(id).disabled = busy || running;
+  for (const id of ['project-templates', 'welcome-template', 'welcome-empty']) $(id).disabled = busy || running;
   for (const slot of Object.values(editorSlots)) slot.select.disabled = busy;
   for (const control of $('markdown-editing').querySelectorAll('button, select')) control.disabled = busy;
   $('toggle-preview').disabled = state.closed;
@@ -2984,11 +3066,15 @@ async function refreshFromServer({ forceFiles = false } = {}) {
   try {
     const query = new URLSearchParams();
     // The server shares recent large-directory scans across tabs. The explicit refresh command bypasses its cache.
-    if (state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
+    if (!state.homeVisible && state.meta?.project?.listingRevision) query.set('listing', state.meta.project.listingRevision);
     const meta = await api(query.size ? '/api/state?' + query : '/api/state');
-    if (state.closed || generation !== state.projectGeneration) return;
+    if (state.closed || generation !== state.projectGeneration || (meta.project && homeTab)) return;
     notifyApplicationUpdate(meta);
     if (!applyProjectStatuses(meta, sequence)) return;
+    if (state.homeVisible) {
+      if (toolsGeneration === state.toolsGeneration) updateTools(meta);
+      return;
+    }
     if (state.meta?.project && meta.project?.root !== state.meta.project.root) { if (!state.externalProjectChanged) handleExternalProjectChange(); return; }
     let compiledSnapshot = false;
     if (state.operation) state.heartbeatPending = true;
@@ -3006,11 +3092,16 @@ async function refreshFromServer({ forceFiles = false } = {}) {
       state.forceFileSync = false;
       await refreshOpenDocuments({ force });
     }
-  } catch (error) { if ($('app-error').hidden) showError(error); }
+  } catch (error) {
+    if (generation === state.projectGeneration && !state.closed && $('app-error').hidden) showError(error);
+  }
 }
 
 function finishEditorClose(tabOnly) {
   state.closed = true; ++state.projectGeneration; ++state.openSequence;
+  // Request closure before disposing views. A browser may keep a tab opened
+  // from its own history, so complete session cleanup in either case.
+  try { window.close(); } catch { /* The closed screen provides the keyboard shortcut. */ }
   texSetup?.destroy();
   texManagement?.destroy();
   browserSession.stop();
@@ -3029,10 +3120,9 @@ function finishEditorClose(tabOnly) {
     $('connection-status').textContent = t('このタブでの編集を終了しました');
   }
   clearError();
-  try { window.close(); } catch { /* Some browsers require the user to close an existing tab. */ }
-  setTimeout(() => {
-    $('closed-message').textContent = tabOnly ? t('このタブは {value0}+W で閉じられます．', {value0: shortcutModifier}) : t("このタブを閉じてください ({value0}+W)．次回は Local TeX Web Editor を開いてください．", { value0: shortcutModifier });
-  }, 600);
+  $('closed-message').textContent = tabOnly
+    ? t('このタブは {value0}+W で閉じられます．', {value0:shortcutModifier})
+    : t("このタブを閉じてください ({value0}+W)．次回は Local TeX Web Editor を開いてください．", {value0:shortcutModifier});
 }
 
 async function closeDisconnectedTab() {
@@ -3104,7 +3194,7 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
   }
   if (error) {
     const item = key.startsWith('drafts:') ? t("草稿") : key.startsWith('session:') ? t("編集位置") : t("設定");
-    if (error.status === 408 && state.connected) {
+    if ([408,503].includes(error.status) && state.connected) {
       if (key.startsWith('drafts:')) $('draft-status').textContent = t('草稿の保存を再試行中…');
       return;
     }
@@ -3128,8 +3218,14 @@ const browserSession = new BrowserSession({ token, clientId: browserClientId, on
   if (state.closed || state.resetDetected) return;
   const generation=++streamGeneration;
   if (!connected && state.connected) {
-    const alive=await hostResponds();
-    if (alive || generation!==streamGeneration || state.closed || state.resetDetected) return;
+    const updating = applicationUpdatePreparation.prepared || applicationUpdates?.snapshot?.phase === 'applying';
+    if (!updating) {
+      // Let the session reconnect before treating one broken stream as a stopped app.
+      await new Promise(resolve => setTimeout(resolve, 900));
+      if (generation !== streamGeneration || state.closed || state.resetDetected) return;
+    }
+    const alive = await hostResponds();
+    if (alive || generation !== streamGeneration || state.closed || state.resetDetected) return;
   }
   const lost = !connected && state.connected;
   const reconnecting = connected && !state.connected;
@@ -3347,7 +3443,7 @@ function updateAutoSaveStatus() { $('autosave-status').textContent = state.prefe
 function scheduleAutoSave() {
   clearTimeout(state.autoSaveTimer);
   updateAutoSaveStatus();
-  if (!state.preferences.autoSave || state.closed || !state.persistenceReady || !projectIsAvailable()) return;
+  if (state.homeVisible || !state.preferences.autoSave || state.closed || !state.persistenceReady || !projectIsAvailable()) return;
   state.autoSaveTimer = setTimeout(() => runTask(async () => {
     if (state.operation || isRunning() || !projectIsAvailable() || state.externalProjectChanged || document.querySelector('dialog[open]')) return;
     const generation = state.projectGeneration;
@@ -3450,6 +3546,7 @@ async function restoreDraft() {
   if (remote.revision !== doc.revision) doc.conflict = new APIError(t("草稿を記録した後にディスクの内容が変更されています．保存する内容を確認してください．"), 409);
   state.documents.set(doc.path, doc);
   const selection = doc.state.selection.main;
+  rememberHome(false);
   state.homeVisible = false; renderWorkspaceView();
   $('recovery-dialog').close(); switchView(false); selectDocument(doc, { position: { anchor: selection.anchor, head: selection.head } });
   editorSlots[state.activePane].restoreSequence++;
@@ -3800,14 +3897,14 @@ function scheduleIndex(doc) {
 }
 async function indexProject(force = false) {
   const project = state.meta?.project;
-  if (!project) return;
+  if (!project || state.homeVisible) return;
   const generation = state.projectGeneration;
   if (force) state.texIndex.clear();
   const files = (project.files || []).filter(file => fileKind(file) === 'text' && /\.(tex|bib)$/i.test(file.path) && !state.texIndex.has(file.path));
   state.indexing = true; renderOutline();
   let next = 0;
   await Promise.all([0, 1, 2].map(async () => {
-    while (next < files.length && generation === state.projectGeneration) {
+    while (!state.homeVisible && next < files.length && generation === state.projectGeneration) {
       const file = files[next++];
       try {
         const open = state.documents.get(file.path);
@@ -3819,7 +3916,7 @@ async function indexProject(force = false) {
       }
     }
   }));
-  if (generation === state.projectGeneration) { state.indexing = false; rebuildIndex(); }
+  if (generation === state.projectGeneration) { state.indexing = false; if (!state.homeVisible) rebuildIndex(); }
 }
 function setSidebar(mode, render = true) {
   state.sidebar = mode;
@@ -4210,7 +4307,8 @@ fileTreeDrag = createFileTreeDrag({
 });
 projectHome = createProjectHome({
   list: $('welcome-recent-list'), api,
-  getMeta: () => state.meta ? { ...state.meta, build: state.build } : null,
+  getMeta: () => state.meta ? { ...state.meta, build: state.build,
+    lastProject: state.meta.recentProjects?.includes(lastProject) ? lastProject : '' } : null,
   getUnsavedPaths: root => root === state.meta?.project?.root ? [...new Set([
     ...dirtyDocuments().map(doc => doc.path), ...(state.drafts.entries || []).map(draft => draft.path),
   ])] : [],
@@ -4395,6 +4493,7 @@ onClick('markdown-new-page', () => openWritingTool(() => documentTools.openMarkd
 onClick('markdown-export-pdf', () => openWritingTool(() => documentTools.openMarkdownPDF()));
 onClick('pdf-export-text', () => openWritingTool(() => documentTools.openPDFText()));
 onClick('project-templates', () => openWritingTool(() => openTemplates()));
+onClick('welcome-empty', () => openTemplates({ empty:true }));
 onClick('welcome-template', () => openTemplates());
 for (const slot of Object.values(editorSlots)) {
   slot.select.addEventListener('focus', () => renderPaneSelectors(slot.select));
@@ -4493,7 +4592,7 @@ onClick('outline-tab', () => { $('file-filter').value = ''; setSidebar('outline'
 onClick('review-drafts', showRecovery); onClick('dismiss-recovery', () => { $('recovery-banner').hidden = true; });
 onClick('restore-draft', restoreDraft); onClick('delete-draft', deleteSelectedDraft);
 $('recovery-file').addEventListener('change', () => runTask(inspectDraft));
-onClick('find-button', () => { if (state.editor && activeDocument()) { if (activeRichEditor()) setMarkdownEditorMode('source'); openSourceSearchPanel(state.editor); } });
+onClick('find-button', () => { if (state.editor && activeDocument()) { if (activeRichEditor()) activeRichEditor().openFind(); else openSourceSearchPanel(state.editor); } });
 onClick('dismiss-error', clearError); onClick('review-conflict', () => resolveConflict(activeDocument()));
 onClick('log-toggle', () => setLogVisible($('log-panel').hidden)); onClick('close-log', () => setLogVisible(false));
 onClick('new-file', () => showNewFile());
@@ -4565,7 +4664,7 @@ function resumeBrowserSession(replaceConnection = false) {
   if (state.closed || state.resetDetected || state.resetInProgress) return;
   if (replaceConnection) browserSession.resume();
   else browserSession.start();
-  if (state.persistenceReady) applicationUpdates?.start();
+  if (state.persistenceReady || state.homeVisible) applicationUpdates?.start();
   runTask(() => sessionStore.resume());
   runTask(() => heartbeat({ forceFiles: true })); scheduleAutoSave();
 }
@@ -4575,7 +4674,7 @@ for (const type of ['keydown', 'pointerdown', 'wheel', 'input', 'compositionstar
   document.addEventListener(type, () => { lastUpdateInteraction = Date.now(); }, { capture: true, passive: true });
 }
 window.addEventListener('focus', () => { lastUpdateInteraction = Date.now(); });
-window.addEventListener('focus', () => { if (state.persistenceReady) runTask(() => heartbeat({ forceFiles: true })); });
+window.addEventListener('focus', () => { if (state.persistenceReady || state.homeVisible) runTask(() => heartbeat({ forceFiles: true })); });
 document.addEventListener('freeze', pauseBrowserSession);
 document.addEventListener('resume', () => resumeBrowserSession(true));
 document.addEventListener('visibilitychange', () => {

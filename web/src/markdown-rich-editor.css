@@ -78,7 +78,12 @@
 .markdown-rich-document .tableWrapper:has(> .rich-table-size-track[data-fixed="true"]) { width: fit-content; }
 .markdown-rich-editor mark[data-md-highlight] { color:inherit; border-radius:2px; }
 .rich-image { position:relative; }
-.rich-image-remove { position:absolute; inset-block-start:6px; inset-inline-end:6px; z-index:1; display:inline-flex; align-items:center; justify-content:center; min-width:28px; min-height:28px; background:var(--surface); color:var(--text); border:1px solid var(--border-strong); box-shadow:0 1px 4px #0003; }
+.rich-image-controls { position:absolute; inset-block-start:5px; inset-inline-end:5px; display:flex; align-items:center; gap:2px; padding:2px; background:var(--surface); border:1px solid var(--border-strong); border-radius:5px; box-shadow:0 1px 4px #0003; z-index:2; }
+.rich-image-controls .rich-table-button { font-size:16px; color:var(--text); }
+.rich-image-grip { position:absolute; bottom:3px; right:3px; background:var(--surface); border:1px solid var(--border-strong); border-radius:4px; color:var(--text); cursor:ew-resize; touch-action:none; padding:2px 6px; }
+.rich-image[style*="width"] img { width:100%; }
+.rich-image:has(.rich-image-controls) { min-height:32px; }
+
 .rich-math-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
 .rich-math-actions .rich-math-remove { display:inline-flex; align-items:center; justify-content:center; }
 .markdown-heading-menu { position:fixed; inset:auto; margin:0; min-width:12rem; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow:auto; padding:6px; background:var(--surface); color:var(--text); border:1px solid var(--border-strong); border-radius:6px; box-shadow:0 5px 18px #0003; }
@@ -95,3 +100,25 @@
 .rich-column-align select { width:auto; min-height:26px; max-width:10em; padding:2px 4px; font:inherit; }
 
 .markdown-rich-document th[scope="row"] { text-align:start; }
+
+.rich-table-menu-trigger::after { content:'▾'; margin-left:7px; color:var(--muted); }
+.rich-table-menu { margin:0; inset:auto; width:min(324px, 96vw); max-height:calc(100dvh - 18px); overflow:auto; padding:12px 14px; border-radius:8px; background:var(--surface); border:1px solid var(--border-strong); color:var(--text); box-shadow:0 5px 18px #0003; font-size:13px; }
+.rich-table-menu label { display:flex; align-items:center; gap:9px; min-height:32px; cursor:pointer; }
+.rich-table-menu input { margin:0; accent-color:var(--accent); }
+.rich-table-command-group { display:grid; grid-template-columns:1fr 1fr; gap:3px 6px; padding-block:7px; margin-top:3px; border-top:1px solid var(--border); }
+.rich-table-menu button { background:transparent; border:0; border-radius:4px; text-align:start; font:inherit; padding:7px 5px; color:inherit; cursor:pointer; }
+.rich-table-menu button:disabled { opacity:.42; cursor:default; }
+.rich-table-menu button:enabled:hover { background:var(--hover); }
+.rich-table-menu > span { display:block; padding:10px 0 8px; border-top:1px solid var(--border); color:var(--secondary); }
+.rich-cell-colors { display:flex; flex-wrap:wrap; gap:5px; padding:2px 0 4px; }
+.rich-cell-colors button { width:24px; height:24px; border:1px solid var(--border-strong); padding:0; text-align:center; }
+.rich-cell-colors button:hover { outline:1px solid var(--accent); }
+.rich-copy-notice { float:right; background:var(--surface); color:var(--text); font-size:12px; padding:6px 12px; border:1px solid var(--border); border-radius:5px; }
+
+.editor-host.rich-find { display:block; flex:0 0 auto; max-height:45%; overflow:auto; min-height:0; background:var(--surface); color:var(--text); }
+.editor-host.rich-find .cm-editor { height:auto; }
+.editor-host.rich-find .cm-scroller { display:none; }
+.editor-host.rich-find .cm-panels { background:var(--surface); color:var(--text); border-color:var(--border); }
+.rich-find-hit { background:#d89c2855; border-radius:2px; }
+.rich-find-hit.current { background:#e9ac5180; outline:1px solid var(--accent); }
+.rich-image.small-image .rich-image-controls { inset-inline:auto; left:0; top:auto; bottom:calc(100% + 4px); }

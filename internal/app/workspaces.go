@@ -65,6 +65,18 @@ func (a *App) workspaceForRequest(r *http.Request) (*App, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	tab := r.Header.Get("X-Editor-Tab")
+	// Home belongs to one browser tab. It must never inherit the default
+	// workspace, its build, or a folder scan from a different tab.
+	if tab != "" && r.Header.Get("X-Editor-Home") == "1" {
+		if a.home == nil {
+			a.home = newProjectWorkspace(a.appShared)
+		}
+		if r.URL.Path == "/api/state" && r.Method == http.MethodGet {
+			a.bindEditorLocked(tab, a.home)
+		}
+		a.home.inFlight++
+		return a.home, nil
+	}
 	raw := r.Header.Get("X-Editor-Workspace")
 	if raw == "" && r.URL.Path != "/api/project/open" {
 		raw = r.Header.Get("X-Project-Root")

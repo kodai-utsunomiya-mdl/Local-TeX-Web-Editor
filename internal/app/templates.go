@@ -642,9 +642,12 @@ func templateDestination(parent, name string) (string, error) {
 	if err != nil || !info.IsDir() {
 		return "", fail(http.StatusBadRequest, "保存先のフォルダーを選んでください．")
 	}
-	clean, err := cleanRelative(strings.TrimSpace(name))
-	if err != nil || strings.Contains(clean, "/") {
+	if strings.TrimSpace(name) == "" {
 		return "", fail(http.StatusBadRequest, "新しいプロジェクトのフォルダー名を入力してください．")
+	}
+	clean, err := cleanRelative(name)
+	if err != nil || strings.Contains(clean, "/") {
+		return "", fail(http.StatusBadRequest, "このフォルダー名は使えません。予約名、末尾の空白やピリオド、次の文字を避けてください。 < > : \" / \\ | ? *")
 	}
 	return filepath.Join(parent, clean), nil
 }
@@ -761,7 +764,10 @@ func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
 	if templateDestinationTaken(w, destination, language) {
 		return
 	}
-	item, err := a.loadProjectTemplate(r.Context(), input.ID)
+	var item templateContents
+	if input.ID != "empty" {
+		item, err = a.loadProjectTemplate(r.Context(), input.ID)
+	}
 	var root string
 	if err == nil {
 		root, err = createTemplateProject(destination, item)
@@ -772,7 +778,7 @@ func (a *App) templateProjectHandler(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		a.mu.Lock()
 		config := cloneConfig(a.config)
-		config.Projects[root] = projectSettings{Main: item.Main, Mode: item.Mode, DocumentDefaultApplied: true}
+		config.Projects[root] = projectSettings{Main: item.Main, Mode: item.Mode, DocumentDefaultApplied: input.ID != "empty"}
 		config.rememberProject(root)
 		err = a.saveConfig(config)
 		if err == nil {

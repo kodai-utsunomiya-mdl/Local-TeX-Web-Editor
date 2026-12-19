@@ -107,7 +107,7 @@ export function normalizeAppearance(value, legacyTheme = null) {
   const customColors = normalizeCustomColors(source.customColors);
   return {
     mode: ['system', 'light', 'dark'].includes(source.mode) ? source.mode : ['light', 'dark'].includes(legacyTheme) ? legacyTheme : 'dark',
-    palette: has(palettes, source.palette) ? source.palette : 'gray',
+    palette: has(palettes, source.palette) ? source.palette : 'black',
     accent: has(accents, source.accent) ? source.accent : 'blue',
     editorFont: source.editorFont === 'default' ? 'cascadia' : has(fonts, source.editorFont) ? source.editorFont : 'consolas',
     ...(Object.keys(customColors).length ? { customColors } : {}),

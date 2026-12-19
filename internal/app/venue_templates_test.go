@@ -66,7 +66,7 @@ func TestPublisherTemplateUsesVerifiedCacheAndRecoversFromCorruption(t *testing.
 
 func TestDefaultTeXInstallationIncludesPublisherPackages(t *testing.T) {
 	packages := baseTeXSetupPackages()
-	for _, name := range []string{"forloop", "todonotes", "revtex", "inconsolata", "silence"} {
+	for _, name := range []string{"forloop", "todonotes", "revtex", "inconsolata", "silence", "textcase", "xargs", "grfext", "times", "helvetic", "courier", "cm-super"} {
 		if !slices.Contains(packages, name) {
 			t.Errorf("missing %s in install plan", name)
 		}

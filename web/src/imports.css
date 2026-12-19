@@ -60,3 +60,21 @@
 .template-existing code { overflow-wrap:anywhere; }
 .insert-table-modes { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
 .insert-table-modes [aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+
+dialog.empty-project-dialog { width:min(560px, 94vw); height:auto; }
+.empty-project-dialog #template-catalog { display:grid; gap:20px; }
+.empty-project-dialog .import-body { padding-block:12px 18px; }
+
+.template-choice { position:relative; display:grid; min-width:0; }
+.template-choice .template-card { width:100%; }
+.template-zoom { position:absolute; top:9px; right:9px; width:29px; height:29px; padding:0; border:1px solid var(--border-strong); border-radius:5px; color:var(--secondary); background:var(--surface); cursor:zoom-in; }
+.template-zoom::before { content:""; position:absolute; left:6px; top:5px; width:10px; height:10px; border:1.5px solid currentColor; border-radius:50%; }
+.template-zoom::after { content:""; position:absolute; left:16px; top:16px; width:7px; height:2px; transform-origin:left; transform:rotate(45deg); background:currentColor; }
+.template-zoom:hover { color:var(--accent); }
+@media (hover:hover) {
+  .template-choice:not(:hover,:focus-within,:has(.selected)) .template-zoom { opacity:0; }
+}
+.template-preview-controls { display:flex; gap:9px; align-items:center; }
+.template-preview-controls button { height:34px; }
+.template-preview-controls button:last-child { margin-left:auto; }
+.template-large-preview h2 { margin:0 0 12px; font-size:16px; }

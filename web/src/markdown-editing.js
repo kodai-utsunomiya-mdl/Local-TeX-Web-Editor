@@ -1,3 +1,4 @@
+import {swatches} from './markdown-swatches.js';
 import katex from 'katex';
 import { isInTable } from 'prosemirror-tables';
 import { t, onLanguageChange, translateElements } from './i18n.js';
@@ -102,11 +103,7 @@ export function createMarkdownEditing({ container, getDocument, applyEdit, getRi
   const palette = element('div',{popover:'auto',class:'markdown-color-palette',id:container.id+'-color-palette'});
   colors.setAttribute('popovertarget',palette.id);
   colors.setAttribute('aria-expanded','false');
-  const swatches = [
-    ['赤','#cc5252','#ec605d66'],['オレンジ','#bd692b','#f5984766'],['黄','#a4821b','#f4cd4e77'],
-    ['緑','#398352','#67b87966'],['青緑','#278b88','#54b8ae66'],['青','#297cc3','#509fe866'],
-    ['紫','#9465b8','#ad87d766'],['ピンク','#b95782','#e982af66'],['グレー','#808890','#a1a9b166'],
-  ];
+
   for (const [command,label,reset,index] of [['color','文字の色','標準の文字色',1],['highlight','マーカー','マーカーなし',2]]) {
     const group=element('fieldset',{}), grid=element('div',{class:'markdown-color-grid'});
     const status = element('span', {class:'markdown-paint-status'});

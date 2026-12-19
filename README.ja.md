@@ -4,13 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-macos-universal.zip)
 &nbsp;&nbsp;
-[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-linux-x64.tar.gz)
+[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-linux-x64.tar.gz)
 
-[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-windows-x64.zip)
+[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-windows-x64.zip)
 
-**v0.1.29** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.30** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザで編集する無料のエディタです。LaTeX の組版は手元の TeX で行うため、長い論文もコンパイル時間を気にせず、原稿と PDF を並べて推敲できます。
 
@@ -70,7 +70,7 @@ TeX がない PC では、以下の手順で TinyTeX を導入できます。画
 
 ### 1. ホームからセットアップを開く
 
-ホームの **TeX をセットアップ…** を押します。編集画面からは左上の TeX ロゴでホームへ戻れます。
+ホームの **TeX をインストール…** を押します。編集画面からは左上の TeX ロゴでホームへ戻れます。
 
 ![ホームに表示された TeX のセットアップと管理のボタン](docs/screenshots/tex-setup-home.png)
 
@@ -150,7 +150,7 @@ Windows ZIP 版と Mac 版では、必要に応じて OS の承認画面が開�
 
 ### プロジェクトを開き、作業を終了する
 
-**開く** でプロジェクトフォルダーを選びます。別のプロジェクトを並行して開くには **新しいタブで開く** を選びます。ブラウザタブごとに編集対象とコンパイル結果が切り替わります。
+ホームの **空のプロジェクトを作成** で保存先とフォルダー名を指定します。原稿がすでにある場合は **プロジェクトフォルダーを開く** を選びます。別のプロジェクトを並行して開くには **新しいタブで開く** を選びます。ブラウザタブごとに編集対象とコンパイル結果が切り替わります。
 
 プロジェクト名の変更は編集中なら左上の名前から、ホームなら「最近開いたプロジェクト」から行います。PC 上のフォルダー名を変更し、草稿・履歴・プレビューも新しい名前で利用できます。
 
@@ -298,6 +298,8 @@ Mac では、保存・検索・コンパイル・SyncTeX のクリック操作�
 
 ### テンプレートからプロジェクトを作る
 
+一覧の見本にカーソルを合わせて虫眼鏡を押すと拡大できます。見本を選んでスペースキーを押しても開きます。左右の矢印キーで前後の見本に移り、Esc で一覧へ戻ります。
+
 最初の画面の「テンプレートから作成」、またはプロジェクトの「編集の操作 → テンプレートを管理」を開きます。標準のテンプレートには、LuaLaTeX を使う日本語の文書、英語の文書、Beamer のスライド、Markdown のメモがあります。テンプレート、保存先、新しいフォルダー名を選び、「作成して開く」を押します。
 
 標準の 24 種には、2 段組の論文、学位論文、実験レポート、演習プリント、発表スライド、ポスター、英文レター、CV、会議の記録などがあります。「種類」で英語向け・日本語向けを選べます。両方を用意した用途では英語版、日本語版の順に表示します。NeurIPS 2026、ICML 2027、ICLR 2027、CVPR 2027、ACL / EMNLP、JMLR、TMLR は一覧から選ぶと、公式の配布物を初回に取得し、次回からオフラインでも使えます。Physical Review Letters 用の原稿には REVTeX 4.2 を使います。
@@ -352,7 +354,11 @@ Markdown を開き、原稿の上の書式ツールバーで「新規ページ�
 
 `.md` または `.markdown` を開き、**ビジュアル編集 / ソース編集** で表示を選びます。ビジュアル編集では見出し、表のセル、タスク、数式を画面上で編集できます。編集内容は同じ Markdown ファイルに保存され、モードを切り替えても Undo を使えます。
 
-空の段落に `/` を入力して見出し・表・数式などを選べます。段落とリスト項目は Alt + Shift + ↑ / ↓ で移動できます。表の列境界をドラッグすると列幅が変わり、右下の ↔ をドラッグすると表全体の幅が変わります。調整した幅は表の直前に `<!-- column-widths: 140 210 -->` のような HTML コメントで保存されます。表に続けて本文を書くには、末尾の表の直下をクリックするか、セル内で Ctrl + Enter (Mac は ⌘ + Enter) を押します。
+空の段落で「/」に続けて Enter を押すと 3 行 3 列の表が入ります。「表の設定を選んで挿入…」またはツールバーの「表を挿入」では、行数・列数と見出しを指定できます。「表の操作」では、挿入後も先頭行・先頭列の見出しを切り替えられます。行や列を移動したり、セル、行、列、表全体を選んで背景色を付けたり、コピーしたりできます。
+
+画像をクリックすると、右下の ↔ で幅を変更し、右上のボタンで画像の Markdown をコピーできます。ビジュアル編集の Ctrl + F (Mac は ⌘ + F) は、表示中の本文を検索します。段落の先頭で「・」を入力すると箇条書きが始まります。
+
+段落とリスト項目は Alt + Shift + ↑ / ↓ で移動できます。表の列境界をドラッグすると列幅が変わり、右下の ↔ をドラッグすると表全体の幅が変わります。調整した幅は表の直前に `<!-- column-widths: 140 210 -->` のような HTML コメントで保存されます。表に続けて本文を書くには、末尾の表の直下をクリックするか、セル内で Ctrl + Enter (Mac は ⌘ + Enter) を押します。
 
 ![Markdown の見出し、数式、タスク、表のセルをビジュアル編集する画面](docs/screenshots/editor-markdown-dark.png)
 
@@ -409,7 +415,7 @@ PDF のツールバーの **全画面表示** で、組版した PDF または�
 3. **確認したパッケージを追加** を押して、完了を待ちます。パッケージが登録済みで実行ファイルだけがない場合も、この操作でファイルを再取得できます。
 4. アプリで一度コンパイルし、**PDF の位置へ**、または PDF の文章のダブルクリックで移動します。
 
-Store 版で共用の TeX を使う場合は、このボタンから公式の TeX 管理ツールを開く場合があります。そこでパッケージを追加し、アプリへ戻って環境を再確認します。TeX の環境がない場合は、**TeX をセットアップ…** で SyncTeX を含む環境を導入できます。
+Store 版で共用の TeX を使う場合は、このボタンから公式の TeX 管理ツールを開く場合があります。そこでパッケージを追加し、アプリへ戻って環境を再確認します。TeX の環境がない場合は、**TeX をインストール…** で SyncTeX を含む環境を導入できます。
 
 ## コンパイルの設定
 
@@ -434,7 +440,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-v0.1.29 の配布サイズは Windows x64 が 10.47 MB、macOS Universal が 19.93 MB、Linux x64 が 8.48 MB です。展開後の実行ファイルは Windows が 19.70 MB、Linux が 19.08 MB、Mac のアプリ本体は 41.91 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
+v0.1.30 の配布サイズは Windows x64 が 10.47 MB、macOS Universal が 19.93 MB、Linux x64 が 8.48 MB です。展開後の実行ファイルは Windows が 19.70 MB、Linux が 19.08 MB、Mac のアプリ本体は 41.91 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
 
 設定、草稿、編集履歴、自分のテンプレート、前回の表示位置、表示用の PDF と SyncTeX のコピーは、次のフォルダーに保存します。
 
@@ -472,7 +478,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るには、次のコマンドを実行します。
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.29" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.30" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -486,7 +492,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.29-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
+`dist/local-tex-web-editor-0.1.30-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
 
 **コマンドライン引数**
 
@@ -504,7 +510,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力します。アプリを操作できるトークンを含むため、公開するログや添付ファイルからは除きます。
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.29/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.29/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
 
 ## 利用するライブラリ
 

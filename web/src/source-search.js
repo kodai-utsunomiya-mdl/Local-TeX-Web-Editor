@@ -207,6 +207,11 @@ class SourceSearchPanel {
 
   keydown(event) {
     if (event.isComposing || this.view.composing || event.keyCode === 229) return;
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation();
+      closeSearchPanel(this.view);
+      return;
+    }
     const isField = event.target === this.searchField || event.target === this.replaceField;
     if (event.key === 'Enter' && isField) {
       event.preventDefault(); event.stopPropagation();

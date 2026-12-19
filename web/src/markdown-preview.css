@@ -33,7 +33,8 @@
 :is(.markdown-body, .markdown-rich-document) li + li { margin-top:.25em; }
 .markdown-body li:has(> :is(ul, ol):last-child) + li,
 .markdown-rich-document li:has(> .rich-list-content > :is(ul, ol):last-child) + li { margin-top:.575em; }
-.markdown-body li > p, .markdown-rich-document :is(ul,ol):not([data-tight]) > li > .rich-list-content > p { margin-block:1em; }
+.markdown-body li > p, .markdown-rich-document .rich-list-content > p { margin-block:0; }
+.markdown-body li > p + p, .markdown-rich-document .rich-list-content > p + p { margin-top:1em; }
 .markdown-rich-document [data-tight] > li > .rich-list-content > p { margin-block:0; }
 .markdown-body a { color: var(--accent, #2463b7); text-decoration: underline; text-underline-offset: 2px; }
 .markdown-body a:not([href]) { color: inherit; text-decoration: none; }

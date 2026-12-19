@@ -17,4 +17,3 @@ button:focus-visible { outline: 3px solid #60a5fa; outline-offset: 4px; }
 
 .launch { display: inline-block; border-radius: 8px; padding: 11px 18px; margin: 0 8px 8px 0; background: #2563eb; color: white; text-decoration: none; font-weight: 600; }
 .launch:focus-visible { outline: 3px solid #60a5fa; outline-offset: 4px; }
-#connection-retry { background: transparent; color: inherit; }

@@ -5,7 +5,7 @@ const text = {
     help: 'Start the app below and approve your browser’s Open prompt. If no prompt appears, open the installed app once from its icon.',
     launch: 'Start the app and reconnect', launching: 'Waiting for the app to start. Allow your browser to open it.',
     checking: 'Checking the connection…', waiting: 'Waiting for Local TeX Web Editor to start…',
-    key: 'Choose Start the app and reconnect to open an authenticated editor tab.', retry: 'Check again',
+    key: 'Choose Start the app and reconnect to open an authenticated editor tab.',
   },
   ja: {
     title: 'アプリへの接続を待っています',
@@ -13,14 +13,14 @@ const text = {
     help: '下のボタンでアプリを起動できます。ブラウザの確認画面で「開く」を選んでください。確認画面が出ない場合は、インストールしたアプリを一度アイコンから起動してください。',
     launch: 'アプリを起動して再接続', launching: 'アプリの起動を待っています。ブラウザの確認画面で「開く」を選んでください。',
     checking: '接続を確認しています…', waiting: 'Local TeX Web Editor の起動を待っています…',
-    key: '「アプリを起動して再接続」を選ぶと、接続に必要な情報を含む編集画面を開きます。', retry: '接続を確認',
+    key: '「アプリを起動して再接続」を選ぶと、接続に必要な情報を含む編集画面を開きます。',
   },
 };
 let language = navigator.language?.startsWith('ja') ? 'ja' : 'en';
 try { const saved = localStorage.getItem('local-tex-editor-language'); if (text[saved]) language = saved; } catch { /* Use the browser language. */ }
 const labels = text[language];
 document.documentElement.lang = language;
-for (const [id, key] of [['title', 'title'], ['description', 'description'], ['help', 'help'], ['retry', 'retry'], ['launch', 'launch']]) document.getElementById(`connection-${id}`).textContent = labels[key];
+for (const [id, key] of [['title', 'title'], ['description', 'description'], ['help', 'help'], ['launch', 'launch']]) document.getElementById(`connection-${id}`).textContent = labels[key];
 const status = document.getElementById('connection-state');
 const launch = document.getElementById('connection-launch');
 let scheme = 'localtexeditor';
@@ -57,7 +57,6 @@ async function reconnect(manual = false) {
   }
 }
 
-document.getElementById('connection-retry').addEventListener('click', () => reconnect(true));
 window.addEventListener('online', () => reconnect(true));
 window.addEventListener('storage', () => reconnect(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconnect(); });

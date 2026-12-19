@@ -12,7 +12,7 @@ Windows と macOS のブラウザでローカルの TeX / Markdown プロジェ�
 - テキストの編集には UTF-8 を使う．既存の CRLF と UTF-8 BOM を保存時に尊重する．読めない文字コードは画面へ説明する．ファイルの SHA-256 を revision として返し，保存時の競合を HTTP 409 で通知する．
 - HTML / CSS / JS と UI のライブラリは実行ファイルに同梱し，認証なしで配信する．ユーザーファイルやプロジェクトの情報は API の認証後に扱う．
 
-ブラウザタブを識別する `X-Editor-Tab`，選んだフォルダーの `X-Editor-Workspace` と改名後も共通の `X-Editor-Project-ID` で，タブごとの操作先を指定する．
+ブラウザタブを識別する `X-Editor-Tab`，選んだフォルダーの `X-Editor-Workspace` と改名後も共通の `X-Editor-Project-ID` で，タブごとの操作先を指定する．ホームのタブは `X-Editor-Home: 1` を付ける．このタブの状態取得ではフォルダーのファイル一覧やコンパイル結果を読み込まない．
 
 ## API
 
@@ -245,7 +245,7 @@ A browser can pass its `clientId` to `GET /api/instance` to count other connecte
 ## プロジェクトのテンプレート
 
 - `GET /api/templates` は標準テンプレート，投稿先の書式，利用者が登録したテンプレートの一覧を返す．投稿先の配布物の取得は一覧表示には不要である．
-- `POST /api/templates/create-project` は `id`，`parent`，`name` を受け取り，作成したフォルダーとメイン原稿を返す．投稿先の書式は初回使用時にサーバー側で公式配布元から取得し，内容を確認してキャッシュする．
+- `POST /api/templates/create-project` は `id`，`parent`，`name` を受け取り，作成したフォルダーとメイン原稿を返す．`id` に `empty` を指定すると，指定した親フォルダーに空のプロジェクトを作成する．投稿先の書式は初回使用時にサーバー側で公式配布元から取得し，内容を確認してキャッシュする．
 - `POST /api/templates/from-zip?filename=…` は ZIP または tar.gz のバイト列を受け取り，対象ファイルとメイン原稿の候補を返す．展開済みの配布物には `folder` を指定する．同じ配布物とともに `register=1`，`name`，`main` を指定すると登録する．
 - `PUT /api/templates/preview?id=…` にユーザーのテンプレートの見本画像 (JPEG，256 KiB 以内) を送る．`GET` で登録済みの見本を取得する．
 

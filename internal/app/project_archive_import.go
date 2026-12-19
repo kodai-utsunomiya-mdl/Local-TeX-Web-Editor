@@ -327,10 +327,12 @@ func extractProjectArchive(ctx context.Context, archive io.ReaderAt, size int64,
 	if err != nil || !info.IsDir() {
 		return result, fail(http.StatusBadRequest, "保存先のフォルダーを選んでください．")
 	}
-	name = strings.TrimSpace(name)
+	if strings.TrimSpace(name) == "" {
+		return result, fail(http.StatusBadRequest, "新しいプロジェクトのフォルダー名を入力してください．")
+	}
 	clean, ignored, err := projectArchiveImportPath(name, false)
 	if err != nil || ignored || strings.Contains(clean, "/") {
-		return result, fail(http.StatusBadRequest, "新しいプロジェクトのフォルダー名を入力してください．")
+		return result, fail(http.StatusBadRequest, "このフォルダー名は使えません。予約名、末尾の空白やピリオド、次の文字を避けてください。 < > : \" / \\ | ? *")
 	}
 	target := filepath.Join(parent, clean)
 	if _, err := os.Lstat(target); err == nil {

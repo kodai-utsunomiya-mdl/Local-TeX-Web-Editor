@@ -1,4 +1,6 @@
 import { ResizableMarkdownTable, clickBelowLastBlock, paragraphAfter, leaveTable } from './markdown-table-editor.js';
+import {VisualFind, visualMatches} from './markdown-find.js';
+import { createTableMenu, selectedTableMarkdown, copyMarkdown } from './markdown-table-actions.js';
 import { blockCommandMenu, moveMarkdownBlock } from './markdown-blocks.js';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -7,7 +9,7 @@ import { baseKeymap, chainCommands, toggleMark, setBlockType, wrapIn, lift, exit
 import { keymap } from 'prosemirror-keymap';
 import { inputRules, InputRule, wrappingInputRule, textblockTypeInputRule, undoInputRule } from 'prosemirror-inputrules';
 import { wrapInList, splitListItemKeepMarks, sinkListItem, liftListItem } from 'prosemirror-schema-list';
-import { tableEditing, columnResizing, isInTable, selectedRect, goToNextCell, addRowBefore, addRowAfter, deleteRow,
+import { CellSelection, tableEditing, columnResizing, isInTable, selectedRect, goToNextCell, addRowBefore, addRowAfter, deleteRow,
   addColumnBefore, addColumnAfter, deleteColumn, deleteTable } from 'prosemirror-tables';
 import { ChangeSet, Text } from '@codemirror/state';
 import katex from 'katex';
@@ -243,6 +245,57 @@ class ImageView {
     Object.assign(this, { node, editor, version: 0, asset: null, referenceKey: '' });
     this.dom = element(editor.document, 'span', 'rich-image'); this.dom.contentEditable = 'false';
     this.media=element(editor.document,'span','rich-image-content');this.dom.append(this.media);
+    this.controls = element(editor.document, 'span', 'rich-image-controls');
+    const action = (key, symbol, run) => {
+      const button = labelled(element(editor.document, 'button', 'rich-table-button', symbol), key);
+      button.type = 'button';
+      button.dataset.i18nTitle = key;
+      button.title = t(key);
+      button.onmousedown = event => event.preventDefault();
+      button.onclick = run;
+      this.controls.append(button);
+      return button;
+    };
+    this.copy = action('画像をコピー', '⧉', () => {
+      const paragraph = markdownSchema.nodes.paragraph.create(null, this.node);
+      copyMarkdown(editor, serializeMarkdown(markdownSchema.nodes.doc.create(null, paragraph)));
+    });
+    this.reset = action('元の幅に戻す', '↺', () => this.setWidth(null));
+    this.view = view;
+    this.getPos = getPos;
+    this.grip = labelled(element(editor.document,'button','rich-image-grip','↔'), '画像の幅を調整');
+    this.grip.type = 'button';
+    this.grip.dataset.i18nTitle = '画像の幅を調整';
+    this.grip.title = t('画像の幅を調整');
+    this.grip.onpointerdown = event => {
+      if (event.button !== 0 || !view.editable || this.drag) return;
+      event.preventDefault();
+      this.grip.setPointerCapture(event.pointerId);
+      this.drag = {id:event.pointerId, x:event.clientX, width:this.dom.getBoundingClientRect().width,
+        max:this.dom.parentElement.clientWidth, frame:0};
+    };
+    this.grip.onpointermove = event => {
+      if (this.drag?.id !== event.pointerId) return;
+      this.drag.next = this.dragWidth(event);
+      if (!this.drag.frame) this.drag.frame = requestAnimationFrame(() => {
+        this.dom.style.width = this.drag.next + 'px';
+        this.drag.frame = 0;
+      });
+    };
+    this.grip.onpointerup = event => {
+      if (this.drag?.id !== event.pointerId) return;
+      const width = this.dragWidth(event);
+      const moved = Math.abs(event.clientX - this.drag.x) > 1;
+      this.stopDrag();
+      if (moved) this.setWidth(width);
+    };
+    this.grip.onlostpointercapture = this.grip.onpointercancel = () => this.stopDrag();
+    this.grip.onkeydown = event => {
+      if (!['ArrowLeft','ArrowRight','Home'].includes(event.key)) return;
+      event.preventDefault();
+      const step = (event.shiftKey ? 40 : 8) * (event.key === 'ArrowRight' ? 1 : -1);
+      this.setWidth(event.key === 'Home' ? null : Math.max(32, Math.min(this.dom.parentElement.clientWidth, Math.round(this.dom.getBoundingClientRect().width + step))));
+    };
     this.remove=labelled(element(editor.document,'button','rich-image-remove rich-table-button'),'本文から画像を削除');
     this.remove.type='button';this.remove.title=t('本文から画像を削除');this.remove.dataset.i18nTitle='本文から画像を削除';
     this.remove.append(trashIcon(editor.document));
@@ -253,17 +306,38 @@ class ImageView {
       view.dispatch(view.state.tr.delete(pos,pos+this.node.nodeSize).setMeta('richUserEvent','delete.selection'));
       view.focus();
     });
+    this.controls.append(this.remove);
     editor.imageViews.add(this); this.refreshSource();
+  }
+  dragWidth(event) {
+    return Math.max(32, Math.min(this.drag.max, Math.round(this.drag.width + event.clientX - this.drag.x)));
+  }
+  stopDrag() {
+    if (this.drag) cancelAnimationFrame(this.drag.frame);
+    this.drag = null;
+    this.dom.style.width = this.node.attrs.width ? this.node.attrs.width + 'px' : '';
+  }
+  setWidth(width) {
+    const pos = this.getPos(), {state} = this.view;
+    if (!this.view.editable || !Number.isInteger(pos) || state.doc.nodeAt(pos) !== this.node) return;
+    const tr = state.tr.setNodeMarkup(pos, null, {...this.node.attrs, width});
+    this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,pos)).setMeta('richUserEvent','input.format'));
   }
   selectNode() {
     this.dom.classList.add('ProseMirror-selectednode');
-    if (this.editor.view?.editable) this.dom.append(this.remove);
+    if (this.editor.view?.editable) {
+      this.dom.classList.toggle('small-image', this.dom.getBoundingClientRect().width < 112);
+      this.dom.append(this.controls,this.grip);
+    }
   }
   deselectNode() {
-    this.dom.classList.remove('ProseMirror-selectednode');this.remove.remove();
+    this.dom.classList.remove('ProseMirror-selectednode'); this.stopDrag(); this.controls.remove(); this.grip.remove();
   }
-  stopEvent(event) { return this.remove.contains(event.target); }
+  stopEvent(event) { return this.controls.contains(event.target) || this.grip.contains(event.target); }
   refreshSource({ force = false } = {}) {
+    this.stopDrag();
+    this.reset.disabled = !this.node.attrs.width;
+    if (this.controls.isConnected) this.dom.classList.toggle('small-image', this.dom.getBoundingClientRect().width < 112);
     const { src, alt, title } = this.node.attrs;
     const key = `${this.editor.projectRoot}\n${this.editor.path}\n${src}`;
     if (!force && key === this.referenceKey) {
@@ -294,7 +368,7 @@ class ImageView {
   }
   update(node) { if (node.type !== this.node.type) return false; this.node = node; this.refreshSource(); return true; }
   ignoreMutation() { return true; }
-  destroy() { this.version++; this.editor.releaseImage(this.asset); this.editor.imageViews.delete(this); }
+  destroy() { this.stopDrag(); this.version++; this.editor.releaseImage(this.asset); this.editor.imageViews.delete(this); }
 }
 
 function escapedAt(text, index) {
@@ -475,6 +549,7 @@ export class MarkdownRichEditor {
       },
       markViews: { link: mark => { const dom = element(this.document, 'a'); this.prepareLink(dom, mark.attrs.href); if (mark.attrs.title) dom.title = mark.attrs.title; return { dom }; } },
       clipboardTextSerializer: (slice, view) => {
+        if (view.state.selection instanceof CellSelection) return selectedTableMarkdown(view.state);
         const { from, to } = view.state.selection;
         if (from <= 1 && to >= view.state.doc.content.size - 1) return this.source.text;
         return serializeMarkdown(markdownSchema.nodes.doc.create(null, slice.content));
@@ -529,8 +604,8 @@ export class MarkdownRichEditor {
     const { nodes } = markdownSchema;
     const rules = [
       wrappingInputRule(/^\s*>\s$/, nodes.blockquote),
-      wrappingInputRule(/^\s*([-+*])\s$/, nodes.bullet_list),
-      wrappingInputRule(/^(\d+)[.)]\s$/, nodes.ordered_list, match => ({ order: Number(match[1]) }), (match, node) => node.childCount + node.attrs.order === Number(match[1])),
+      wrappingInputRule(/^(?:\s*[-+*]\s|・)$/, nodes.bullet_list, {tight:true}),
+      wrappingInputRule(/^(\d+)[.)]\s$/, nodes.ordered_list, match => ({ order: Number(match[1]), tight:true }), (match, node) => node.childCount + node.attrs.order === Number(match[1])),
       textblockTypeInputRule(/^(#{1,6})\s$/, nodes.heading, match => ({ level: match[1].length, markup: '#' })),
       textblockTypeInputRule(/^(`{3,}|~{3,})([^\s`~]*)\s$/, nodes.code_block, match => ({ params: match[2], fence: match[1] })),
       new InputRule(/^\[([ xX])\]\s$/, (state, match, start, end) => {
@@ -568,7 +643,7 @@ export class MarkdownRichEditor {
       return true;
     };
     return [
-      rulesPlugin,
+      rulesPlugin, visualMatches(),
       blockCommandMenu(this.options.onInsertImage,this.options.onInsertTable),
       keymap({
         'Mod-b': () => this.command('bold'), 'Mod-i': () => this.command('italic'), 'Mod-Shift-x': () => this.command('strike'),
@@ -639,6 +714,7 @@ export class MarkdownRichEditor {
         next = next.apply(corrected);
       }
       this.view.updateState(next); this.updateTableTools();
+      if (changed) this.find?.refresh();
       if (updated && updated.text !== beforeText) {
         let payload = { text: updated.text, changes: updated.changes, beforeText };
         if (this.pendingExternal) {
@@ -659,6 +735,7 @@ export class MarkdownRichEditor {
     const moved = path !== this.path || projectRoot !== this.projectRoot;
     this.path = path; this.projectRoot = projectRoot;
     if (moved) {
+      this.find?.close();
       this.pendingExternal = null;
       if (this.host.contains(this.document.activeElement)) this.document.activeElement.blur();
       const replaced = this.replaceText(String(text), null);
@@ -694,6 +771,7 @@ export class MarkdownRichEditor {
       this.view.updateState(this.view.state.apply(transaction));
     }
     this.host.scrollTop = top; this.host.scrollLeft = left; this.updateTableTools(); this.notifyStateChange();
+    this.find?.refresh();
     return true;
   }
   flushPendingText() {
@@ -708,10 +786,15 @@ export class MarkdownRichEditor {
   setReadOnly(value) {
     value = Boolean(value);
     if (value === this.readOnly) return;
+    if (value) this.find?.close();
     this.readOnly = value; this.host.classList.toggle('is-readonly', this.readOnly);
     this.view.setProps({ editable: () => !this.readOnly });
     for (const view of this.embeddedViews) view.setReadOnly(this.readOnly);
     this.updateTableTools(); this.notifyStateChange();
+  }
+  openFind() {
+    if (this.find) this.find.open();
+    else this.find = new VisualFind(this);
   }
   focus() { if (!this.destroyed) this.view.focus(); }
   selectionSnapshot() { const { anchor, head } = this.view.state.selection; return { richAnchor: anchor, richHead: head }; }
@@ -893,7 +976,10 @@ export class MarkdownRichEditor {
       button.addEventListener('mousedown', event => event.preventDefault()); button.addEventListener('click', () => this.command(command));
       this.tableActions.append(button);
     }
-    wrapper.append(this.tableActions); return wrapper;
+    this.tableMenu = createTableMenu(this);
+    this.tableActions.prepend(this.tableMenu.trigger);
+    wrapper.append(this.tableActions, this.tableMenu.panel);
+    return wrapper;
   }
   alignColumns(value) {
     const {state} = this.view;
@@ -911,7 +997,8 @@ export class MarkdownRichEditor {
     if (!this.view) return;
     const state = this.view.state;
     this.tableActions.hidden = !isInTable(state);
-    if (this.tableActions.hidden) return;
+    if (this.tableActions.hidden) { this.tableMenu.close(); return; }
+    if (this.tableMenu.panel.matches(':popover-open')) this.tableMenu.refresh();
     const {map,table,left,right} = selectedRect(state);
     const first = table.nodeAt(map.map[left]).attrs.align || '';
     const mixed = map.map.slice(left,right).some(offset => (table.nodeAt(offset).attrs.align || '') !== first);
@@ -978,7 +1065,7 @@ export class MarkdownRichEditor {
   }
   destroy() {
     if (this.destroyed) return;
-    this.destroyed = true; this.window.clearTimeout(this.compositionTimer); this.stopLanguage(); this.stopZoom?.();
+    this.destroyed = true; this.find?.close(); this.window.clearTimeout(this.compositionTimer); this.stopLanguage(); this.stopZoom?.();
     this.host.removeEventListener('focusin', this.focusListener); this.host.removeEventListener('keydown', this.keyListener, true);
     this.view.destroy();
     for (const asset of this.assets.values()) { asset.controller.abort(); if (asset.url) this.window.URL.revokeObjectURL(asset.url); }

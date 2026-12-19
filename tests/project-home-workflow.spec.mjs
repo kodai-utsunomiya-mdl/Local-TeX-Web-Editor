@@ -306,7 +306,7 @@ test('現在のフォルダーの移動を再確認し，本文を編集した�
     releaseOlderState(); await olderResponse;
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(current).toHaveAttribute('data-project-status', 'missing');
-  } finally { releaseOlderState(); await page.unroute('**/api/state', delayState); }
+  } finally { releaseOlderState(); await page.unrouteAll({behavior:'wait'}); }
   await expect(current.locator('[data-action="more"]')).toBeDisabled();
   await current.locator('[data-action="resume"]').click();
   await expect(source(page)).toHaveText(text);
@@ -342,4 +342,26 @@ test('現在のフォルダーの移動を再確認し，本文を編集した�
   await page.locator('#refresh-files').click();
   await expect(current).toHaveAttribute('data-project-status', 'available');
   await expect.poll(async () => (await readFile(path.join(root, 'main.tex'), 'utf8')).replaceAll('\r\n', '\n')).toBe(resumed);
+});
+
+test('Home stays open on refresh, creates an empty folder and rejects invalid names', async ({page,session})=>{
+  await openProject(session);
+  await openEditor(page,session);
+  await openHome(page);
+  await page.reload();
+  await expect(page.locator('#welcome')).toBeVisible();
+  await page.locator('#welcome-empty').click();
+  await expect(page.locator('#template-list')).toBeHidden();
+  await page.locator('#template-parent').fill(session.temp);
+  const name = page.locator('#template-project-name');
+  await name.fill('bad?name');
+  await name.press('Enter');
+  await expect(page.locator('#template-dialog .form-error')).toContainText('?');
+  await name.fill('Empty example');
+  await name.press('Enter');
+  await expect(page.locator('#project-name')).toHaveText('Empty example');
+  await expect(page.locator('#editor-empty')).toBeVisible();
+  await expect(page.locator('#compile-button')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#project-name')).toHaveText('Empty example');
 });

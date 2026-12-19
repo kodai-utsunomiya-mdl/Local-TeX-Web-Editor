@@ -140,7 +140,7 @@ test('設定を初期化するとホームへ戻り，原稿と選択してい�
   await expect(page.locator('#welcome')).toBeVisible();
   await expect(page.locator('#workbench')).toBeHidden();
   await expect(page.locator('.project-home-card')).toHaveCount(0);
-  await expect(page.locator('html')).toHaveAttribute('data-palette', 'gray');
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'black');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await page.locator('html').evaluate(element => element.style.getPropertyValue('--editor-font-size'))).toBe('14px');
   const meta = await json(session, '/api/state');
@@ -284,12 +284,12 @@ test('別タブの外観保存の応答が遅れても，初期化後の設定�
     await expect(other.locator('#appearance-dialog')).not.toHaveAttribute('data-busy', 'true');
     await expect.poll(() => other.evaluate(() => JSON.parse(localStorage.getItem('local-tex-editor-appearance') || 'null')?.palette || '')).not.toBe('navy');
     expect(await stored(session, 'preferences')).toBeNull();
-    await expect(page.locator('html')).toHaveAttribute('data-palette', 'gray');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'black');
     const reloaded = other.waitForEvent('domcontentloaded');
     await other.locator('#settings-reset-reload').click();
     await reloaded;
     await expect(other.locator('#welcome')).toBeVisible();
-    await expect(other.locator('html')).toHaveAttribute('data-palette', 'gray');
+    await expect(other.locator('html')).toHaveAttribute('data-palette', 'black');
     expect(await stored(session, 'preferences')).toBeNull();
   } finally {
     release();

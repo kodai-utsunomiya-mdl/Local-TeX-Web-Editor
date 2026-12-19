@@ -1,4 +1,15 @@
 export const markdownRichEnglish = {
+  '画像や数式、表のセルをまたぐ置換はソース編集で行ってください。':'Use source mode to replace across images, equations or table cells.',
+  '表 (3 × 3)':'Table (3 × 3)', '表の設定を選んで挿入…':'Table options…',
+  '画像の幅を調整':'Resize image', '元の幅に戻す':'Restore original width', '画像をコピー':'Copy image',
+  '表を選択':'Select table', '行を選択':'Select row', '列を選択':'Select column',
+  '行を上へ移動':'Move row up', '行を下へ移動':'Move row down',
+  '列を左へ移動':'Move column left', '列を右へ移動':'Move column right',
+  '選択範囲をコピー':'Copy selection', '表をコピー':'Copy table',
+  '行をコピー':'Copy row', '列をコピー':'Copy column',
+  '表の操作':'Table actions', 'セルの背景色':'Cell background', '背景色なし':'Clear background',
+  '選択範囲':'Selection', '表全体':'Entire table', '行':'Row', '列':'Column',
+  'コピーしました':'Copied', 'コピーできませんでした。選択したままキーボードでコピーしてください。':'Could not copy. Use the keyboard to copy the selection.',
   '先頭の列を見出しにする':'Use the first column as row headers', '列の配置':'Column alignment','左揃え':'Left','中央揃え':'Center','右揃え':'Right','列ごとに異なる':'Mixed',
 
   '見出し 4':'Heading 4','見出し 5':'Heading 5','見出し 6':'Heading 6',

@@ -1,6 +1,17 @@
 // Pipe tables have no width syntax. A comment immediately before a table
 // preserves pixel widths without changing its cells in other Markdown readers.
 export function markdownTableWidths(parser) {
+  // Keep a normal Markdown image for readers that ignore size comments.
+  parser.inline.ruler.before('html_inline','image_width',(state,silent)=>{
+    if (silent || state.src[state.pos] !== '<' || state.pending) return false;
+    const image = state.tokens.at(-1);
+    if (image?.type !== 'image') return false;
+    const match = /^<!-- image-width: (\d{1,5}) -->/.exec(state.src.slice(state.pos,state.pos+32));
+    if (!match || Number(match[1]) < 1 || Number(match[1]) > 65535) return false;
+    image.meta = {...image.meta, width:Number(match[1])};
+    state.pos += match[0].length;
+    return true;
+  });
   parser.core.ruler.after('block','table_widths',state=>{
     if (!state.src.includes('column-widths:')) return;
     const tokens=state.tokens;

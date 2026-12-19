@@ -17,6 +17,10 @@ const mathAttrs = (block = false) => ({
 });
 
 let nodes = basicSchema.spec.nodes
+  .update('image', {
+    ...basicSchema.spec.nodes.get('image'),
+    attrs:{...basicSchema.spec.nodes.get('image').attrs, width:{default:null}},
+  })
   .update('heading', {
     ...basicSchema.spec.nodes.get('heading'), content: 'inline*',
     attrs: { level: { default: 1 }, markup: { default: '#' } },
@@ -61,6 +65,16 @@ let nodes = basicSchema.spec.nodes
   .append(tableNodes({
     tableGroup: 'block', cellContent: 'paragraph',
     cellAttributes: {
+      background: {
+        default:null,
+        getFromDOM: dom => /^#[a-f0-9]{8}$/i.test(dom.dataset.background) ? dom.dataset.background : null,
+        setDOMAttr: (color, attrs) => {
+          if (/^#[a-f0-9]{8}$/i.test(color)) {
+            attrs['data-background'] = color;
+            attrs.style = 'background-color:' + color;
+          }
+        },
+      },
       scope: {
         default:null,
         getFromDOM:dom => ['row','col'].includes(dom.scope) ? dom.scope : null,
@@ -69,7 +83,7 @@ let nodes = basicSchema.spec.nodes
       align: {
         default: null,
         getFromDOM: dom => ['left', 'center', 'right'].includes(dom.style.textAlign) ? dom.style.textAlign : null,
-        setDOMAttr: (value, attrs) => { if (['left', 'center', 'right'].includes(value)) attrs.style = `text-align: ${value}`; },
+        setDOMAttr: (value, attrs) => { if (['left', 'center', 'right'].includes(value)) attrs.style = (attrs.style ? attrs.style + ';' : '') + 'text-align:' + value; },
       },
     },
   }));
@@ -124,7 +138,7 @@ function mathTokenAttrs(token) {
   };
 }
 
-const cellAttrs = token => ({ scope:token.type === 'th_open' ? token.attrGet('scope') || 'col' : null, colwidth: token.meta?.colwidth ? [token.meta.colwidth] : null, align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
+const cellAttrs = token => ({ background:token.meta?.background || null, scope:token.type === 'th_open' ? token.attrGet('scope') || 'col' : null, colwidth: token.meta?.colwidth ? [token.meta.colwidth] : null, align: /text-align:\s*(left|center|right)/.exec(token.attrGet('style') || '')?.[1] || null });
 const parseRules = {
   ...defaultMarkdownParser.tokens,
   heading: { block: 'heading', getAttrs: token => ({ level: Number(token.tag.slice(1)), markup: token.markup }) },
@@ -140,7 +154,7 @@ const parseRules = {
     getAttrs: (token, tokens, index) => ({ ...defaultMarkdownParser.tokens.ordered_list.getAttrs(token, tokens, index), delimiter: token.markup || '.' }),
   },
   list_item: { block: 'list_item', getAttrs: token => ({ checked: token.meta?.checked ?? null }) },
-  image: { node: 'image', getAttrs: token => ({ src: token.attrGet('src') || '', title: token.attrGet('title') || null, alt: token.children?.map(child => child.content).join('') || null }) },
+  image: { node: 'image', getAttrs: token => ({ src: token.attrGet('src') || '', width:token.meta?.width || null, title: token.attrGet('title') || null, alt: token.children?.map(child => child.content).join('') || null }) },
   em: { mark: 'em', getAttrs: token => ({ markup: token.markup || '*' }) },
   strong: { mark: 'strong', getAttrs: token => ({ markup: token.markup || '**' }) },
   highlight: {mark:'highlight',getAttrs:token=>({color:token.attrGet('style').slice('background-color:'.length)})},
@@ -287,6 +301,10 @@ function emphasisDelimiter(mark, parent, index, closing) {
 
 const serializer = new MarkdownSerializer({
   ...defaultMarkdownSerializer.nodes,
+  image(state, node, parent, index) {
+    defaultMarkdownSerializer.nodes.image(state, node, parent, index);
+    if (node.attrs.width) state.write('<!-- image-width: ' + node.attrs.width + ' -->');
+  },
   heading(state, node) {
     if (node.attrs.level <= 2 && ['=', '-'].includes(node.attrs.markup)) {
       state.renderInline(node, false);
@@ -324,7 +342,17 @@ const serializer = new MarkdownSerializer({
   raw_block(state, node) { state.text(node.textContent, false); state.closeBlock(node); },
   table(state, node) {
     const rows = [], alignments = [], widths = [];
-    const pipeTable=node.attrs.hasHeader && !node.attrs.hasHeaderColumn;
+    const backgrounds = [];
+    let colored = false;
+    node.forEach(row => {
+      const colors = [];
+      row.forEach(cell => {
+        colors.push(cell.attrs.background);
+        if (cell.attrs.background) colored = true;
+      });
+      backgrounds.push(colors);
+    });
+    const pipeTable = node.attrs.hasHeader && !node.attrs.hasHeaderColumn && !colored;
     node.firstChild?.forEach(cell => {
       alignments.push(cell.attrs.align);
       widths.push(Math.min(65535, Math.max(0, Math.round(cell.attrs.colwidth?.[0] || 0))));
@@ -340,7 +368,7 @@ const serializer = new MarkdownSerializer({
       const delimiters = alignments.map(align => ({left:':---',center:':---:',right:'---:'})[align] || '---');
       lines.splice(1,0,'| ' + delimiters.join(' | ') + ' |');
       source=lines.join('\n');
-    } else source=htmlTableSource(rows,alignments,node.attrs.hasHeader,node.attrs.hasHeaderColumn);
+    } else source=htmlTableSource(rows,alignments,node.attrs.hasHeader,node.attrs.hasHeaderColumn,backgrounds);
     if (widths.some(Boolean)) source='<!-- column-widths: ' + widths.join(' ') + ' -->\n' + source;
     state.text(source,false);
     state.closeBlock(node);
@@ -482,6 +510,7 @@ function recordPoints(record, pmStart) {
         add(pm, start);
         const close = record.raw.indexOf(')', start + 2);
         cursor = close < 0 ? start + 2 : close + 1;
+        if (node.attrs.width) cursor += /^<!-- image-width: \d+ -->/.exec(record.raw.slice(cursor))?.[0].length || 0;
         add(pm + 1, cursor);
       }
     }

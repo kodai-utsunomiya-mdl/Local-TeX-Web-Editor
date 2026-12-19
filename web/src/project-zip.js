@@ -30,10 +30,11 @@ export function validateProjectZIP({ archive, parent, name }) {
   if (!archive.size) return '選択した ZIP ファイルは空です．';
   if (archive.size > projectZIPLimit) return 'ZIP ファイルは 512 MiB 以下にしてください．';
   if (!parent.trim()) return '保存先の親フォルダーを選んでください．';
-  const folder = name.trim();
-  if (!folder || /[ .]$/.test(folder) || /[<>:"/\\|?*\u0000-\u001f]/.test(folder) ||
+  if (!name.trim()) return '新しいプロジェクトのフォルダー名を入力してください．';
+  const folder = name;
+  if ( /[ .]$/.test(folder) || /[<>:"/\\|?*\u0000-\u001f]/.test(folder) ||
       /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(folder) ||
-      ['.git', '.local-tex-editor', 'node_modules', '.venv', 'venv', '__pycache__'].includes(folder.toLowerCase())) return '新しいプロジェクトのフォルダー名を入力してください．';
+      ['.git', '.local-tex-editor', 'node_modules', '.venv', 'venv', '__pycache__'].includes(folder.toLowerCase())) return 'このフォルダー名は使えません。予約名、末尾の空白やピリオド、次の文字を避けてください。 < > : " / \\ | ? *';
   return '';
 }
 
@@ -82,7 +83,7 @@ export function createProjectZIP({ button, homeButton, api, getProject, isBlocke
   button.setAttribute('aria-controls', menu.id); button.setAttribute('aria-haspopup', 'menu'); button.setAttribute('aria-expanded', 'false');
   let picker = null, reading = false, created = null, suggestedName = '', returnFocus = null;
 
-  const input = () => ({ archive: archive.input.files?.[0], parent: parent.input.value.trim(), name: name.input.value.trim() });
+  const input = () => ({ archive: archive.input.files?.[0], parent: parent.input.value.trim(), name: name.input.value });
   function closeMenu(focus = false) {
     menu.hidden = true; button.setAttribute('aria-expanded', 'false');
     if (focus && !button.disabled) button.focus();

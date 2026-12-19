@@ -258,6 +258,8 @@ test('長い Markdown で表示を切り替え，ホームで再読み込みし�
   const savedPosition = async () => (await json(session, `/api/storage?${new URLSearchParams({ key: `session:${meta.project.root}` })}`)).value?.workspace?.primary?.richScrollTop || 0;
   await expect.poll(savedPosition).toBeGreaterThan(1000);
   await page.reload();
+  await expect(page.locator('#welcome')).toBeVisible();
+  await page.locator('.project-home-card [data-action="open"]').first().click();
   await expect(rich(page)).toBeVisible();
   await expect(lastParagraph).toBeInViewport();
   expect(await savedPosition()).toBeGreaterThan(1000);
@@ -350,7 +352,7 @@ test('uses full-width Japanese quotations and preserves tight and loose list spa
     expect(m.indent).toBeCloseTo(2,1);
     expect(m.child-1.5).toBeCloseTo(.25,2);
     expect(m.followingGap).toBeCloseTo(.575,2);
-    expect(m.loose).toBeCloseTo(1,1);
+    expect(m.loose).toBeLessThanOrEqual(.26);
     await body.evaluate(el=>{ el.style.maxWidth='300px'; });
     const wrapped=await measure(body);
     expect(wrapped.lines).toBeGreaterThan(1);
@@ -469,7 +471,7 @@ test('空の段落から見出しを挿入し，段落の移動を元に戻せ�
   await page.keyboard.press(modifier+'+s'); await expect.poll(()=>readFile(file,'utf8')).toContain('Second paragraph.\n\n## Results');
   await editor.locator('h2').click(); await page.keyboard.press('End'); await page.keyboard.press('Enter');
   await page.keyboard.insertText('/table');
-  await page.getByRole('option',{name:'Table',exact:true}).click();
+  await page.getByRole('option',{name:'Table options…',exact:true}).click();
   const dialog=page.locator('#insert-table-dialog');
   await expect(dialog).toBeVisible();
   await page.locator('#insert-table-rows').fill('3');
@@ -508,13 +510,13 @@ test('the slash table dialog can be cancelled or insert row headers and alignmen
   const editor=rich(page);
   await editor.locator('p').last().click();await page.keyboard.press('End');await page.keyboard.press('Enter');
   await page.keyboard.insertText('/table');
-  await page.getByRole('option',{name:'Table',exact:true}).click();
+  await page.getByRole('option',{name:'Table options…',exact:true}).click();
   const dialog=page.locator('#insert-table-dialog');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
   await expect(editor.locator('table')).toHaveCount(0);
   await expect(editor.locator('p').last()).toHaveText('/table');
   await editor.locator('p').last().click();await page.keyboard.press('End');await page.keyboard.press('Backspace');
-  await page.getByRole('option',{name:'Table',exact:true}).click();
+  await page.getByRole('option',{name:'Table options…',exact:true}).click();
   await page.locator('#insert-table-header').uncheck();
   await page.locator('#insert-table-header-column').check();
   const preview=dialog.locator('table');
@@ -574,4 +576,103 @@ test('最近使ったフォルダーを開いた応答が遅れても，応答�
   const card = page.getByRole('article').filter({ has:page.getByRole('heading',{ name:path.basename(sibling) }) });
   await card.getByRole('button',{name:'Open',exact:true}).click();
   try { await expect(page.getByTestId('file-target.txt')).toBeVisible({timeout:8000}); } finally { release(); }
+});
+
+test('visual find searches the displayed text across marks and replaces in place',async ({page,session})=>{
+  const file = await openMarkdown(page,session,'# Notes\n\nBlue **Lake** and Blue Lake.\n');
+  await rich(page).locator('p').first().click();
+  await page.keyboard.press(modifier+'+f');
+  const panel = page.locator('.rich-find');
+  const search = panel.getByTestId('source-search-input');
+  await search.fill('Blue Lake');
+  await expect(panel.getByTestId('source-search-count')).toContainText('2');
+  await expect(rich(page).locator('.rich-find-hit').first()).toBeVisible();
+  await search.press('Enter');
+  await expect(rich(page).locator('.rich-find-hit.current').first()).toBeVisible();
+  await search.fill('Lake');
+  await panel.getByTestId('source-replace-input').fill('Sea');
+  await panel.getByTestId('source-search-replace-all').click();
+  await expect(rich(page).locator('strong')).toHaveText('Sea');
+  await search.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(mode(page)).toHaveValue('rich');
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toContain('Blue **Sea** and Blue Sea.');
+});
+
+test('a quick table supports headers, selection, color, reordering and Markdown copy',async ({page,session,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  const file = await openMarkdown(page,session,'# Results\n\nNotes\n');
+  const editor=rich(page);
+  await editor.locator('p').first().click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('/');
+  await page.keyboard.press('Enter');
+  const rows=editor.locator('tr');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first().locator('th')).toHaveCount(3);
+  const button=page.locator('.rich-table-menu-trigger'), menu=page.locator('.rich-table-menu');
+  await rows.nth(1).locator('td').first().click();
+  await page.keyboard.insertText('alpha');
+  await button.click();
+  await menu.locator('input').first().uncheck();
+  await menu.locator('input').last().check();
+  await expect(editor.locator('th[scope=row]')).toHaveCount(3);
+  await menu.getByText('Move row down').click();
+  await expect(rows.last().locator('th')).toHaveText('alpha');
+  await rows.last().locator('td').first().click();
+  await button.click();
+  await menu.getByText('Select column').click();
+  await expect(editor.locator('.selectedCell')).toHaveCount(3);
+  await button.click();
+  await menu.locator('.rich-cell-colors button').nth(1).click();
+  await expect(editor.locator('td[data-background]')).toHaveCount(3);
+  await button.click();
+  await menu.getByText('Copy table').click();
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('alpha');
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toContain('background-color:');
+  await page.reload();
+  await expect(rich(page).locator('td[data-background]')).toHaveCount(3);
+  await expect(rich(page).locator('th').last()).toHaveText('alpha');
+});
+
+test('width, alt text and link survive copying and reopening a Markdown image',async ({page,session,context})=>{
+  await context.grantPermissions(['clipboard-read','clipboard-write']);
+  const img='![test](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO2+l1sAAAAASUVORK5CYII=)';
+  const file=await openMarkdown(page,session,'# Test\n\n'+img+'<!-- image-width: 170 -->\n');
+  const image=rich(page).locator('.rich-image img');
+  await expect(image).toHaveCSS('width','170px');
+  await image.click();
+  await rich(page).locator('.rich-image-grip').press('ArrowRight');
+  await expect(image).toHaveCSS('width','178px');
+  await rich(page).getByRole('button',{name:'Copy image'}).click();
+  await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('image-width: 178');
+  await page.keyboard.press(modifier+'+s');
+  await expect.poll(()=>readFile(file,'utf8')).toContain('image-width: 178');
+  await page.reload();
+  await expect(rich(page).locator('.rich-image img')).toHaveCSS('width','178px');
+});
+
+test('Japanese middle dot starts a compact list at the start of a paragraph',async ({page,session})=>{
+  await openMarkdown(page,session,'Testing\n');
+  await rich(page).locator('p').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('・');
+  await page.keyboard.insertText('one');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('two');
+  await expect(rich(page).locator('li')).toHaveCount(2);
+  await expect(rich(page).locator('li p').first()).toHaveCSS('margin-bottom','0px');
+});
+
+test('a quote inside a braced BibTeX name does not color subsequent entries as a string',async ({page,session})=>{
+  await writeFile(path.join(session.project,'names.bib'),'@article{first, author={J{"o}rn}, year={2021}}\n@article{second, author="A {\\"o} B", title={A paper}}');
+  await openProject(session); await openEditor(page,session);
+  await page.getByTestId('file-names.bib').click();
+  const entries=source(page).locator('.cm-line');
+  for (const row of [0,1]) await expect(entries.nth(row).getByText('@article',{exact:true})).toHaveCSS('color',await entries.first().getByText('@article',{exact:true}).evaluate(el=>getComputedStyle(el).color));
+  await expect(entries.last().getByText('title',{exact:true})).toBeVisible();
 });

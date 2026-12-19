@@ -22,7 +22,7 @@
     "en": "Two-column paper and bibliography",
     "ja": "2 段組の原稿と参考文献",
     "url": "https://media.icml.cc/Conferences/ICML2027/styles/icml2027.zip",
-    "sha256": "52384a2a4f32e562755e44ced55a58f857f8706425f2f04904190f613531801e",
+    "sha256": "c0e73471172b87e63511fb402efa7aa705fe485942c206648d670304a63d8f31",
     "prefix": "",
     "files": [
       "algorithm.sty",
@@ -34,7 +34,7 @@
       "icml2027.sty",
       "icml_numpapers.pdf"
     ],
-    "bytes": 131036
+    "bytes": 131170
   },
   {
     "id": "venue-iclr2027",

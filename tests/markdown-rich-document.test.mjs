@@ -199,7 +199,7 @@ test('コードに区切り文字が含まれるときは，外側の区切り�
 test('画像，リンク，取消線，コード，改行を往復できる', () => {
   const text = '![図の説明](figures/a%20b.png "画像") と [リンク](../a.md#part "節") と ~~古い本文~~ と `x_y`．  \n次の行．';
   const doc = parseMarkdown(text);
-  assert.deepEqual({ ...nodePositions(doc, 'image')[0].node.attrs }, { src: 'figures/a%20b.png', alt: '図の説明', title: '画像' });
+  assert.deepEqual({ ...nodePositions(doc, 'image')[0].node.attrs }, { src: 'figures/a%20b.png', alt: '図の説明', title: '画像', width:null });
   assert.deepEqual(parseMarkdown(serializeMarkdown(doc)).toJSON(), doc.toJSON());
 });
 

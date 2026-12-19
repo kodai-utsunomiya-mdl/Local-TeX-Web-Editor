@@ -4,13 +4,13 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-macos-universal.zip)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-macos-universal.zip)
 &nbsp;&nbsp;
-[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-linux-x64.tar.gz)
+[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-linux-x64.tar.gz)
 
-[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.29/local-tex-web-editor-0.1.29-windows-x64.zip)
+[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-windows-x64.zip)
 
-**v0.1.29** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
+**v0.1.30** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
 Local TeX Web Editor is a free editor for documents and code on your computer. It opens in your usual browser and uses your local TeX installation, so you can compile long papers without a time limit and proofread the PDF beside the source.
 
@@ -64,15 +64,15 @@ Extract the Linux x64 tar.gz and run `./local-tex-web-editor`. The editor opens 
 
 Use the distribution's TeX Live and `latexmk` to compile. On Ubuntu, `sudo apt install latexmk texlive-latex-recommended` installs a basic toolchain. Install additional language or engine packages as needed. Zenity or KDialog provides the native folder and Save As dialogs. To update the Linux version, exit the app and extract the new release.
 
-## Set up TeX from the app
+## Install TeX from the app
 
 Use the steps below to install TinyTeX. To change the interface language, choose **Settings → Editor & display → Language / 言語設定** and save the setting. For an existing TeX Live or MacTeX installation, go to [Use an existing TeX installation](#use-an-existing-tex-installation).
 
 ### 1. Open TeX setup from Home
 
-On Home, choose **Set up TeX…**. From the editor, click the TeX logo at the top left to reach Home.
+On Home, choose **Install TeX…**. From the editor, click the TeX logo at the top left to reach Home.
 
-![Home with Set up TeX and Manage TeX](docs/screenshots/tex-setup-home.png)
+![Home with Install TeX and Manage TeX](docs/screenshots/tex-setup-home.png)
 
 ### 2. Review the programs and packages
 
@@ -144,7 +144,7 @@ Settings shows the resolved paths to `latexmk` and `synctex`. Select the correct
 
 ### Open a project and finish a session
 
-Choose **Open** and select a project folder. Use **Open in a new tab** to work on a different project with its own source and compilation results.
+Choose **Create empty project** on Home and enter a parent folder and a new folder name. For existing files, choose **Open project folder**. Use **Open in a new tab** to work on a different project with its own source and compilation results.
 
 Rename a project by clicking its name at the top left of the editor or choosing **Rename** on Home. This renames the folder on disk. Drafts, history and previews follow the project.
 
@@ -280,6 +280,8 @@ Open **Editing tools → Insert a table** to start with an editable 3 × 3 grid.
 
 ### Create a project from a template
 
+Use the magnifier on a template or press Space to enlarge it. Use the left and right arrow keys to compare examples and Esc to return to the gallery.
+
 Choose **Create from a template** on the opening screen, or **Editing tools → Manage templates** in a project. Built-in choices include a Japanese LuaLaTeX document, an English article, Beamer slides, and Markdown notes. Select a template, its destination folder, and a new project folder name, then choose **Create and open**.
 
 On Home, choose **Create from a template → Add from a project** to select a recent project or browse to a folder and register its saved files. While editing, choose **Add from current project**, enter a name, and select the source files and images to include. **Save and add as a template** saves the open documents and registers those files. Generated PDFs, auxiliary compilation files, and edit history are omitted. Each custom template can contain up to 200 files and 32 MiB, with up to 20 custom templates. You can rename a custom template, edit its description, or delete its registration under **Edit the selected template**.
@@ -332,7 +334,11 @@ To extract text, display a compiled PDF or open a project PDF, then choose **Edi
 
 Open an `.md` or `.markdown` file and choose **Visual editing** or **Source**. Visual editing supports headings, table cells, tasks and equations. Both modes save to the same Markdown file and share undo history.
 
-An empty paragraph accepts `/` commands for headings, lists, tables and equations. Use Alt + Shift + ↑ or ↓ to move a paragraph or list item. Drag a column boundary to change that column or drag the ↔ grip to scale the entire table. Widths are saved as an HTML comment above the pipe table. Click below a final table or press Ctrl + Enter (⌘ + Enter on Mac) inside a cell to continue writing.
+In a blank paragraph, type / and press Enter for a 3 × 3 table. Choose **Table options…** or the toolbar’s **Insert a table** to set the dimensions and headers. **Table actions** lets you change headers, move rows or columns, color cells and copy a selection or the whole table.
+
+Select an image to drag its bottom-right handle or copy its Markdown. Ctrl + F (⌘ + F on Mac) searches the displayed text in visual mode, including phrases that span formatting.
+
+Use Alt + Shift + ↑ or ↓ to move a paragraph or list item. Drag a column boundary to change that column or drag the ↔ grip to scale the entire table. Widths are saved as an HTML comment above the pipe table. Click below a final table or press Ctrl + Enter (⌘ + Enter on Mac) inside a cell to continue writing.
 
 ![Editing a Markdown note with headings, equations, tasks and table cells](docs/screenshots/editor-markdown-dark.png)
 
@@ -381,7 +387,7 @@ The standard TeX setup already includes SyncTeX. If **Settings → Source–PDF 
 3. Click **Add these packages** and wait for completion. This flow can download files again when a package is registered but its executable is missing.
 4. Compile the document once in the app, then use **Go to PDF** or double-click the corresponding text in the PDF.
 
-For a shared installation in the Store edition, the button can open the official TeX management tool. Add the packages there, return to the app, and check the environment again. If no TeX installation is selected, **Set up TeX…** provides an environment that includes SyncTeX.
+For a shared installation in the Store edition, the button can open the official TeX management tool. Add the packages there, return to the app, and check the environment again. If no TeX installation is selected, **Install TeX…** provides an environment that includes SyncTeX.
 
 ## Configure compilation
 
@@ -400,7 +406,7 @@ After a failed or stopped build, use the last successful PDF while revising the 
 
 ## App files and storage
 
-The v0.1.29 downloads are 10.47 MB for Windows x64, 19.93 MB for macOS Universal and 8.48 MB for Linux x64. The extracted Windows and Linux executables are 19.70 MB and 19.08 MB, respectively. The Mac app bundle is 41.91 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
+The v0.1.30 downloads are 10.47 MB for Windows x64, 19.93 MB for macOS Universal and 8.48 MB for Linux x64. The extracted Windows and Linux executables are 19.70 MB and 19.08 MB, respectively. The Mac app bundle is 41.91 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
 Settings, drafts, edit history, custom templates, previous view positions, and copies of the PDF and SyncTeX data use these folders:
 
@@ -438,7 +444,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 For a Windows GUI distribution executable, run:
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.29" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.30" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -452,7 +458,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-This creates `dist/local-tex-web-editor-0.1.29-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
+This creates `dist/local-tex-web-editor-0.1.30-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
 
 **Command-line options**
 
@@ -470,7 +476,7 @@ This creates `dist/local-tex-web-editor-0.1.29-macos-universal.zip` with an app 
 
 `--ready-file` writes connection details for tests, including a token that controls the app. Exclude it from shared logs and attachments.
 
-See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.29/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.29/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
+See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
 
 ## Libraries
 

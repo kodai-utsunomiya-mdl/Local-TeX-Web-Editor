@@ -25,8 +25,8 @@ test('the catalog previews publisher templates and keeps file selections across 
   const card = page.locator('#template-list [data-template-id="venue-icml2027"]');
   await expect(card).toBeVisible();
   await expect.poll(() => card.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
-  await card.click();
-  await page.locator('#template-enlarge-preview').click();
+  await card.hover();
+  await page.locator('.template-zoom').first().click();
   await expect(page.locator('.template-large-preview img')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('#template-capture-tab').click();

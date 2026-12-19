@@ -75,6 +75,9 @@ export function createLogIssues({ container, onOpen, onLogLine, onAction, lookup
           : action.kind === 'program' ? (hasProgram?.(action.program) ? (ja?'TeX の環境を確認':'Check TeX installation') : (ja?(action.program==='biber'?'Biber':action.program)+' を追加':'Install '+action.program))
           : action.kind === 'package' ? (ja ? action.file + ' のパッケージを追加…' : 'Install package for ' + action.file + '…')
           : (ja ? '同名ファイルのパスをコピー: ' : 'Copy path to matching file: ') + action.path;
+        if (action.kind === 'package' || (action.kind === 'program' && !hasProgram?.(action.program))) {
+          button.classList.add('button-primary');
+        }
         let provider;
         button.addEventListener('click', () => onAction(provider ? {...action, provider} : action)); group.append(button);
         if (action.kind === 'package' && !running && lookupLocalPackage) {

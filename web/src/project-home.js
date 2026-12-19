@@ -71,7 +71,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
   function refresh() {
     if (destroyed) return;
     const meta = getMeta() || {};
-    const current = meta.project?.root || '';
+    const current = meta.project?.root || meta.lastProject || '';
     const entries = recentProjectEntries(meta);
     const blocked = Boolean(isBlocked() || starting || active || ending || checking || removing || exporting);
     const running = meta.build?.status === 'running';
@@ -160,7 +160,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
     download.disabled = saveAs.disabled = !available || !canExport(entry.path);
     exportHelp.hidden = download.disabled;
     rename.disabled = remove.disabled = !available;
-    forget.hidden = entry.current;
+    forget.hidden = entry.current && !!getMeta()?.project;
   }
   function menuItems() {
     return [...actionsMenu.querySelectorAll('button:not([hidden]):not(:disabled)')];
@@ -171,7 +171,7 @@ export function createProjectHome({ list, api, getMeta, getUnsavedPaths = () => 
     if (!entry) return;
     closeMenu(); menuPath = path;
     menuHeading.textContent = projectName(path);
-    exportHelp.textContent = t(entry.current ? '未保存の変更を保存して，ZIP にまとめます．' : 'このプロジェクトの保存済みファイルを ZIP にまとめます．');
+    exportHelp.textContent = t(entry.current && getMeta()?.project ? '未保存の変更を保存して，ZIP にまとめます．' : 'このプロジェクトの保存済みファイルを ZIP にまとめます．');
     syncMenu(entry);
     actionsMenu.hidden = false; positionMenu();
     const items = menuItems();

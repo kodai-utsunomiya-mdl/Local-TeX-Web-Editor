@@ -230,7 +230,7 @@ export function registerWritingWorkflowTests({ test, openProject, openEditor, se
     await writeFile(path.join(session.project, 'second.tex'), second);
     const project = (await openProject(session)).project;
     await openEditor(page, session); await setAutoSave(page, false);
-    await expect(page.locator('html')).toHaveAttribute('data-palette', 'gray');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'black');
     expect(await page.locator('#editor .cm-scroller').evaluate(element => getComputedStyle(element).fontFamily)).toMatch(/^Consolas/);
     await page.getByTestId('file-first.tex').click();
     await page.getByTestId('file-second.tex').click();

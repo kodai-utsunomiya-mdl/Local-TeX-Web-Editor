@@ -59,6 +59,7 @@ type App struct {
 type appShared struct {
 	dataRoots            sync.Map
 	defaultWorkspace     *App
+	home                 *App
 	primary              *App
 	workspaces           map[string]*App
 	tabProjects          map[string]*App

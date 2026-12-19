@@ -115,6 +115,10 @@ function makeParser() {
     const token = tokens[index];
     const reference = token.attrGet('src') || '';
     token.attrSet('data-markdown-image', reference);
+    if (token.meta?.width) {
+      token.attrSet('data-image-width', String(token.meta.width));
+      token.attrSet('width', String(token.meta.width));
+    }
     const src = token.attrIndex('src');
     if (src >= 0) token.attrs.splice(src, 1);
     token.attrSet('loading', 'lazy');
@@ -124,8 +128,13 @@ function makeParser() {
   return parser;
 }
 
+// The parser configuration is common to all documents. Heading counts and
+// render tokens are scoped to the current parse.
+let previewParser;
+function markdownParser() { return previewParser ??= makeParser(); }
+
 export function extractMarkdownOutline(content) {
-  const tokens = makeParser().parse(String(content || '').replace(/\r\n?/g, '\n'), {});
+  const tokens = markdownParser().parse(String(content || '').replace(/\r\n?/g, '\n'), {});
   const outline = [];
   for (let index = 0; index < tokens.length; ++index) {
     const token = tokens[index];
@@ -140,7 +149,7 @@ export function extractMarkdownOutline(content) {
 // HTML input is escaped by the parser. The view additionally sanitizes this
 // output before adding it to the page, including the math renderer's output.
 export function renderMarkdownHTML(content) {
-  return makeParser().render(String(content || '').replace(/\r\n?/g, '\n'));
+  return markdownParser().render(String(content || '').replace(/\r\n?/g, '\n'));
 }
 
 export class MarkdownPreview {
@@ -566,8 +575,9 @@ export class MarkdownPreview {
   }
 
   setImageSize(image, { width, height }) {
-    image.width = width;
-    image.height = height;
+    const displayWidth = Number(image.dataset.imageWidth) || width;
+    image.width = displayWidth;
+    image.height = Math.round(displayWidth * height / width);
     let frame = image.parentElement;
     if (!frame?.classList.contains('markdown-image-frame')) {
       frame = this.document.createElement('span');
@@ -577,7 +587,7 @@ export class MarkdownPreview {
     }
     // An img without a src may lay out its alt text even when width/height are set.
     // Give the surrounding box the known dimensions before the next asset arrives.
-    frame.style.width = `${width}px`;
+    frame.style.width = displayWidth + 'px';
     frame.style.aspectRatio = `${width} / ${height}`;
   }
 

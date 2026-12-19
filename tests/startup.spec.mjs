@@ -129,7 +129,7 @@ for (const language of ['ja', 'en']) {
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(page.locator('#connection-title')).toHaveText(language === 'ja' ? 'アプリへの接続を待っています' : 'Waiting for the application');
       await expect(page.locator('#connection-launch')).toHaveAttribute('href', 'localtexeditor://connect');
-      await page.locator('#connection-retry').click();
+      await expect(page.locator('#connection-retry')).toHaveCount(0);
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       expect(page.url()).toBe(original.url);
       const cached = await page.evaluate(async () => {
@@ -299,4 +299,20 @@ test('Markdown の読み込みが一度切れても，タブを再読み込み�
   expect(requests.some(url=>new URL(url).searchParams.has('retry'))).toBe(true);
   expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
   await page.getByTestId('file-main.tex').click();await expect(editor).toContainText('Kept edit');
+});
+
+test('closing an editor-created tab automatically leaves the original tab connected', async ({page,session}) => {
+  await openProject(session);
+  await openEditor(page,session);
+  await page.locator('#show-project').click();
+  const popup = page.waitForEvent('popup');
+  await page.locator('#open-project-tab').click();
+  const second = await popup;
+  await expect(second.locator('#connection-status')).toHaveClass(/connected/);
+  await expect(second.locator('#shutdown-button')).toBeEnabled();
+  await second.locator('#shutdown-button').click();
+  await expect(second.locator('#decision-primary')).toHaveText('このタブだけ閉じる');
+  await Promise.all([second.waitForEvent('close'),second.locator('#decision-primary').click()]);
+  await expect(page.locator('#connection-status')).toHaveClass(/connected/);
+  await expect(page.getByTestId('editor').locator('.cm-content')).toBeVisible();
 });
