@@ -227,7 +227,16 @@ Select a manuscript, text file or source file in the file list to open it in a t
 
 On Mac, use `Cmd` in place of `Ctrl` for saving, searching, compiling, and the SyncTeX click action. Change the editor text size with `Ctrl + wheel`, `Cmd + wheel`, or a trackpad pinch.
 
-In visual Markdown mode, the document scrolls to the selected match while you continue typing in the search field. Click a result to go straight to it.\n\nThe search and replacement fields accept newlines and TeX backslashes as entered. Press `Enter` for the next match, `Shift + Enter` for the previous match, and `Ctrl + Enter` to insert a newline in a field. A checkbox enables regular expressions. Close the search panel with its **×** button or press `Esc` while a search field has focus.
+In visual Markdown mode, the document scrolls to the selected match while you continue typing in the search field. Click a result to go straight to it.
+
+<details>
+<summary>See the selected match in visual Markdown mode</summary>
+
+![The sixth search result is highlighted in the list and the document](docs/screenshots/visual-search-en.png)
+
+</details>
+
+The search and replacement fields accept newlines and TeX backslashes as entered. Press `Enter` for the next match, `Shift + Enter` for the previous match, and `Ctrl + Enter` to insert a newline in a field. A checkbox enables regular expressions. Close the search panel with its **×** button or press `Esc` while a search field has focus.
 
 ### Manage project files and edit code
 
@@ -432,7 +441,7 @@ After a failed or stopped build, use the last successful PDF while revising the 
 
 ## App files and storage
 
-The v0.1.30 downloads are 11.06 MB for Windows x64, 20.90 MB for macOS Universal and 8.86 MB for Linux x64. The extracted Windows and Linux executables are 20.13 MB and 19.49 MB, respectively. The Mac app bundle is 42.76 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
+The v0.1.31 downloads are 11.06 MB for Windows x64, 20.91 MB for macOS Universal and 8.86 MB for Linux x64. The extracted Windows and Linux executables are 20.13 MB and 19.50 MB, respectively. The Mac app bundle is 42.76 MB. Install TeX separately. The [release page](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) lists the exact sizes and checksums for each version.
 
 Settings, drafts, edit history, custom templates, previous view positions, and copies of the PDF and SyncTeX data use these folders:
 

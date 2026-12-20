@@ -237,7 +237,16 @@ Store 版と ZIP 版は、初回画面でデスクトップのショートカッ
 
 Mac では、保存・検索・コンパイル・SyncTeX のクリック操作に使う `Ctrl` を `Cmd` に読み替えます。原稿の文字サイズは `Ctrl + ホイール`、`Cmd + ホイール`、トラックパッドのピンチで変更できます。
 
-Markdown のビジュアル編集では、検索欄にカーソルを置いたまま、本文の一致箇所へ移動できます。候補一覧から選んだ箇所にも移動できます。\n\n検索欄と置換欄では、改行と TeX の `\` を入力どおりに扱います。`Enter` で次の一致箇所へ、`Shift + Enter` で前へ移動します。欄の中で改行を入力するには `Ctrl + Enter` を使います。正規表現は検索欄のチェックボックスから有効にできます。検索欄は **×** ボタンで閉じられ、欄にフォーカスがある状態では `Esc` でも閉じられます。
+Markdown のビジュアル編集では、検索欄にカーソルを置いたまま、本文の一致箇所へ移動できます。候補一覧から選んだ箇所にも移動できます。
+
+<details>
+<summary>ビジュアル編集での検索例を見る</summary>
+
+![検索結果の一覧と本文で「測定」の 6 件目が強調されています。](docs/screenshots/visual-search-ja.png)
+
+</details>
+
+検索欄と置換欄では、改行と TeX の `\` を入力どおりに扱います。`Enter` で次の一致箇所へ、`Shift + Enter` で前へ移動します。欄の中で改行を入力するには `Ctrl + Enter` を使います。正規表現は検索欄のチェックボックスから有効にできます。検索欄は **×** ボタンで閉じられ、欄にフォーカスがある状態では `Esc` でも閉じられます。
 
 ### ファイルを操作し、プログラムを編集する
 
@@ -464,7 +473,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-v0.1.30 の配布サイズは Windows x64 が 11.06 MB、macOS Universal が 20.90 MB、Linux x64 が 8.86 MB です。展開後の実行ファイルは Windows が 20.13 MB、Linux が 19.49 MB、Mac のアプリ本体は 42.76 MB です。TeX は別に導入します。各バージョンの実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
+v0.1.31 の配布サイズは Windows x64 が 11.06 MB、macOS Universal が 20.91 MB、Linux x64 が 8.86 MB です。展開後の実行ファイルは Windows が 20.13 MB、Linux が 19.50 MB、Mac のアプリ本体は 42.76 MB です。TeX は別に導入します。各バージョンの実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
 
 設定、草稿、編集履歴、自分のテンプレート、前回の表示位置、表示用の PDF と SyncTeX のコピーは、次のフォルダーに保存します。
 
