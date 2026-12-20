@@ -292,6 +292,8 @@ test('Markdown の読み込みが一度切れても，タブを再読み込み�
   const editor=page.locator('#editor .cm-content');await editor.click();await page.keyboard.insertText('Kept edit');
   const origin=await page.evaluate(()=>performance.timeOrigin);
   let first=true;const requests=[];
+  let manifestAttempts = 0;
+  await page.route('**/module-entries.json',route=>++manifestAttempts === 1 ? route.abort('connectionreset') : route.continue());
   await page.route(/\/chunks\/markdown-runtime-[A-Z0-9]+\.js(?:\?.*)?$/,route=>{
     requests.push(route.request().url());
     if(first){first=false;return route.abort('connectionreset');}
@@ -318,4 +320,33 @@ test('closing an editor-created tab automatically leaves the original tab connec
   await Promise.all([second.waitForEvent('close'),second.locator('#decision-primary').click()]);
   await expect(page.locator('#connection-status')).toHaveClass(/connected/);
   await expect(page.getByTestId('editor').locator('.cm-content')).toBeVisible();
+});
+
+test('an interrupted draft write recovers automatically while the editor stays open', async ({page,session})=>{
+  await openProject(session);
+  await openEditor(page,session);
+  await setAutoSave(page,false);
+  let interrupted = false, saved = false;
+  await page.route('**/api/storage**',async route=>{
+    const req = route.request();
+    if (!['PUT','POST'].includes(req.method()) || !req.postData()?.includes('drafts:')) return route.continue();
+    if (!interrupted) {
+      interrupted = true;
+      return route.abort('connectionreset');
+    }
+    const response = await route.fetch();
+    saved ||= response.ok();
+    await route.fulfill({response});
+  });
+  await page.route('**/api/health',route=>interrupted && !saved ? route.abort('connectionrefused') : route.continue());
+  const origin = await page.evaluate(()=>performance.timeOrigin);
+  const editor = page.getByTestId('editor').locator('.cm-content');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.insertText('recover-without-reload');
+  await expect.poll(()=>interrupted && saved).toBe(true);
+  await expect(page.locator('#connection-status')).toHaveClass(/\bconnected\b/);
+  await expect(page.locator('#app-error')).toBeHidden();
+  await expect(editor).toContainText('recover-without-reload');
+  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(origin);
 });

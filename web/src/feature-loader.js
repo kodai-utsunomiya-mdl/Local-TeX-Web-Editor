@@ -3,15 +3,29 @@ import {t} from './i18n.js';
 let retry=0;
 const transferFailure = error => error instanceof TypeError && /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|failed to load module script/i.test(error.message);
 
+async function readManifest() {
+  for (const delay of [0,250,750,1500]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve,delay));
+    try {
+      const response = await fetch('/module-entries.json',{cache:'no-store',signal:AbortSignal.timeout(2000)});
+      if (response.ok) return await response.json();
+      if (response.status < 500) break;
+    } catch (error) {
+      if (error instanceof SyntaxError) throw error;
+    }
+  }
+  return null;
+}
+
 export async function loadFeature(name,load){
   try { return await load(); } catch(error) {
     if (!transferFailure(error))throw error;
     let cause=error;
     let changedBuild = false, appVersion = '';
     try {
-      const response=await fetch('/module-entries.json',{cache:'no-store',signal:AbortSignal.timeout(4500)});
-      if(!response.ok)throw error;
-      const manifest=await response.json(), build=document.querySelector('meta[name="local-tex-build"]')?.content;
+      const manifest = await readManifest();
+      if (!manifest) throw error;
+      const build = document.querySelector('meta[name="local-tex-build"]')?.content;
       // A tab that survived an update still requests its original chunk
       // names. Never combine modules from different editor builds.
       changedBuild = Boolean(build && manifest.build && manifest.build !== build);

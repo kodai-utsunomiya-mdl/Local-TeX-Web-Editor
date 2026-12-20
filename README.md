@@ -186,7 +186,7 @@ To resume a restored tab, start the same edition of the app that opened it. **Se
 
 From a bookmarked waiting page, choose **Start the app and reconnect** and accept the browser’s Open prompt. Launch the updated Windows ZIP executable once to register it.
 
-The editor retries interrupted checks for file changes automatically. If the local app has stopped, keep the tab open and choose **Reconnect**. Pending drafts and editing positions retry when the connection returns. If the app repeatedly exits, its settings folder may contain a Go runtime report in `runtime-crash.log`, or in `previous-runtime-crash.log` after restart.
+Keep the tab open while it reconnects. The editor automatically retries interrupted file checks and resumes saving drafts and editing positions as soon as the connection returns. If the app itself has stopped, choose **Reconnect** to start it. The settings folder’s `runtime-events.jsonl` records when the app starts, receives a quit request or shuts down. If the app repeatedly exits, its settings folder may contain a Go runtime report in `runtime-crash.log`, or in `previous-runtime-crash.log` after restart.
 
 ### Update the app
 

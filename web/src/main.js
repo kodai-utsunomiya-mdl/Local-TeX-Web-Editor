@@ -276,7 +276,8 @@ class APIError extends Error {
   constructor(message, status = 0, data = null) { super(message); this.name = 'APIError'; this.status = status; this.data = data; }
 }
 
-let healthRequest=null;
+let healthRequest=null, connectionWarning;
+let lastContact = 0;
 function hostResponds() {
   if (!healthRequest) {
     healthRequest=fetch('/api/health',{headers:{'X-Local-Token':token},cache:'no-store',signal:AbortSignal.timeout(1800)})
@@ -287,17 +288,23 @@ function hostResponds() {
 }
 
 function setConnected(connected) {
+  if (connected) ++lastContact;
   pendingConnection(connected);
   const restored = connected && !state.connected;
   state.connected = connected;
   if (state.updateNoticeVersion) renderTabUpdate();
-  if (restored) sessionStore.retryInterruptedWrites();
+  if (restored) {
+    clearTimeout(connectionWarning);
+    connectionWarning = null;
+    sessionStore.retryInterruptedWrites();
+    scheduleAutoSave();
+  }
   if (!connected && !state.closed && state.operation !== 'shutdown') $('shutdown-button').disabled = false;
   if (connected && state.connectionError) clearError();
   const label = $('connection-status');
   label.classList.toggle('connected', connected);
   label.classList.toggle('disconnected', !connected);
-  label.textContent = state.closed ? t("アプリを終了しました") : connected ? t("この PC に接続済み") : t("接続を確認してください");
+  label.textContent = state.closed ? t("アプリを終了しました") : connected ? t("この PC に接続済み") : t('自動で再接続しています…');
 }
 
 const tabWorkspaceKey = 'local-tex-editor-tab-project';
@@ -403,11 +410,14 @@ async function api(path, { method = 'GET', body, binary = false, responseType = 
         : t('応答待ちがタイムアウトしました．処理が終わるまで少し待ってから，もう一度お試しください．');
       throw new APIError(message, 408);
     }
-    if (!state.closed && await hostResponds()) {
+    const contact = lastContact;
+    if (!state.closed && (await hostResponds() || contact !== lastContact)) {
       setConnected(true);
       throw new APIError(t('この操作の通信が中断されました。アプリには接続しています。'),503);
     }
+    const wasConnected = state.connected;
     setConnected(false);
+    if (wasConnected && browserSession.active) browserSession.resume();
     throw new APIError(t("PC 上のアプリに接続できません．アプリを起動すると，このタブから再接続できます．"));
   } finally { finish?.(); if (timer) clearTimeout(timer); signal?.removeEventListener('abort', cancel); }
 }
@@ -420,6 +430,7 @@ function resetSyncRetry() {
 }
 function retrySync(error, generation) {
   if (state.closed || generation !== state.projectGeneration || error?.name === 'AbortError') return;
+  if (error.status === 0) { warnIfStillDisconnected(); return; }
   if (![408,502,503,504].includes(error.status)) {
     if ($('app-error').hidden) showError(error);
     return;
@@ -435,6 +446,16 @@ function retrySync(error, generation) {
       {label:t('再試行'),run:() => heartbeat({forceFiles:true})});
     $('app-error').dataset.source = 'sync';
   }
+}
+function warnIfStillDisconnected() {
+  if (state.connected || state.closed || state.resetDetected || connectionWarning) return;
+  connectionWarning = setTimeout(() => {
+    connectionWarning = null;
+    if (state.connected || state.closed || state.resetDetected || state.operation === 'shutdown' ||
+        applicationUpdatePreparation.prepared || applicationUpdates?.snapshot?.phase === 'applying' ||
+        !$('app-error').hidden) return;
+    showError(new APIError(t('PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．')));
+  }, 1900);
 }
 function showError(error, action = null) {
   if (state.closed || state.resetDetected || error?.name === 'AbortError') return;
@@ -3298,7 +3319,8 @@ const sessionStore = new SessionStore(api, (status, key, error) => {
       return;
     }
     if (error.status === 0) {
-      showError(new APIError(t('PC 上のアプリとの接続が切れています．接続が戻ると，このタブの草稿と編集位置の保存を再開します．')));
+      if (state.connected) sessionStore.retryInterruptedWrites();
+      else warnIfStillDisconnected();
       return;
     }
     showError(new Error(t("{value0}を記録できませんでした．{value1}", { value0: item, value1: error.message || error })), { label: t("再保存"), run: () => sessionStore.flush({ retryConflicts: true }) });
@@ -3333,7 +3355,7 @@ const browserSession = new BrowserSession({ token, clientId: browserClientId, on
   if (!connected && replacingApp) applicationUpdates?.waitForRestart();
   if (connected && !applicationUpdatePreparation.prepared) applicationUpdates?.clearRestartWait();
   if (lost && state.operation !== 'shutdown' && !replacingApp)
-    showError(new APIError(t('PC 上のアプリとの接続が切れました．「再接続」でアプリを起動して，このタブの編集を続けられます．')));
+    warnIfStillDisconnected();
   if (connected && applicationUpdatePreparation.prepared) {
     void reconcileApplicationUpdate(applicationUpdatePreparation.attempt).catch(() => { /* The update watchdog also checks the version. */ });
     return;
@@ -4787,7 +4809,12 @@ for (const type of ['keydown', 'pointerdown', 'wheel', 'input', 'compositionstar
   document.addEventListener(type, () => { lastUpdateInteraction = Date.now(); }, { capture: true, passive: true });
 }
 window.addEventListener('focus', () => { lastUpdateInteraction = Date.now(); });
-window.addEventListener('focus', () => { if (state.persistenceReady || state.homeVisible) runTask(() => heartbeat({ forceFiles: true })); });
+window.addEventListener('online', () => {
+  if (!state.connected) resumeBrowserSession(true);
+});
+window.addEventListener('focus', () => {
+  if (!state.connected && !state.closed && !state.resetDetected && browserSession.active) browserSession.resume();
+  if (state.persistenceReady || state.homeVisible) runTask(() => heartbeat({ forceFiles: true })); });
 document.addEventListener('freeze', pauseBrowserSession);
 document.addEventListener('resume', () => resumeBrowserSession(true));
 document.addEventListener('visibilitychange', () => {

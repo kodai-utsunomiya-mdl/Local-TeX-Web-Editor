@@ -611,6 +611,7 @@ test('visual find scrolls the document and results without losing search focus',
   await field.fill('md');
   const hits = rich(page).locator('.rich-find-hit');
   await expect(hits).toHaveCount(15);
+  await expect(panel.locator('.cm-scroller')).toBeHidden();
   await expect(hits.first()).toBeInViewport();
   async function check(n) {
     await expect(panel.getByTestId('source-search-count')).toHaveText(n+' / 15');

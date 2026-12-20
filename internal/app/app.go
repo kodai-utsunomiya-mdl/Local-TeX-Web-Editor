@@ -825,7 +825,16 @@ func (a *App) shutdownHandler(w http.ResponseWriter, r *http.Request) {
 	a.stopWorkspaceBuilds()
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 	if a.options.RecordLifecycle != nil {
-		a.options.RecordLifecycle("quit-requested")
+		var event string
+		switch {
+		case input.ClientID == "":
+			event = "quit-requested-api"
+		case input.AllTabs:
+			event = "quit-requested-all-tabs"
+		default:
+			event = "quit-requested-last-tab"
+		}
+		a.options.RecordLifecycle(event)
 	}
 	go func() {
 		time.Sleep(100 * time.Millisecond)

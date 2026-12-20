@@ -3,13 +3,15 @@ import { getLanguage } from './i18n.js';
 // Observe the local application's availability while the editor is open.
 // Freezing, discarding or closing a tab does not end the local application.
 export class BrowserSession {
-  constructor({ token, clientId = '', fetch: request = globalThis.fetch.bind(globalThis), onConnectionChange, onMessage, retryDelays = [250, 500, 1000, 2000, 5000, 10000] }) {
+  constructor({ token, clientId = '', fetch: request = globalThis.fetch.bind(globalThis), onConnectionChange, onMessage, connectTimeout = 8000, idleTimeout = 40000, retryDelays = [250, 500, 1000, 2000, 5000, 10000] }) {
     this.token = token;
     this.clientId = clientId;
     this.request = request;
     this.onConnectionChange = onConnectionChange;
     this.onMessage = onMessage;
     this.retryDelays = retryDelays;
+    this.connectTimeout = connectTimeout;
+    this.idleTimeout = idleTimeout;
     this.retry = 0;
     this.controller = null;
     this.timer = null;
@@ -42,7 +44,15 @@ export class BrowserSession {
     if (!this.active || this.controller) return;
     const controller = new AbortController();
     this.controller = controller;
-    let reader;
+    let reader, deadline;
+    // The server sends a comment every 15 seconds. An interrupted connection
+    // may stop delivering data without ever closing the response.
+    const arm = ms => {
+      clearTimeout(deadline);
+      deadline = setTimeout(() => controller.abort(), ms);
+    };
+    arm(this.connectTimeout);
+    controller.signal.addEventListener('abort', () => clearTimeout(deadline), {once:true});
     try {
       const response = await this.request(`/api/session${this.clientId ? `?clientId=${encodeURIComponent(this.clientId)}` : ''}`, {
         headers: { 'X-Local-Token': this.token, Accept: 'text/event-stream', 'Accept-Language': getLanguage() },
@@ -50,6 +60,7 @@ export class BrowserSession {
       });
       if (!response.ok || !response.body) throw new Error('The browser session could not connect.');
       if (this.controller !== controller || !this.active) { await response.body.cancel(); return; }
+      arm(this.idleTimeout);
       this.retry = 0;
       this.onConnectionChange?.(true);
       reader = response.body.getReader();
@@ -58,6 +69,7 @@ export class BrowserSession {
       while (this.controller === controller && this.active) {
         const { value, done } = await reader.read();
         if (done || this.controller !== controller || !this.active) break;
+        arm(this.idleTimeout);
         pending = (pending + decoder.decode(value, { stream: true })).replaceAll('\r\n', '\n');
         let boundary;
         while ((boundary = pending.indexOf('\n\n')) >= 0) {
@@ -71,10 +83,11 @@ export class BrowserSession {
       }
     } catch { /* A short retry covers a temporary interruption on the loopback connection. */ }
     finally {
+      clearTimeout(deadline);
       reader?.releaseLock();
       if (this.controller !== controller) return;
       this.controller = null;
-      if (!this.active || controller.signal.aborted) return;
+      if (!this.active) return;
       this.onConnectionChange?.(false);
       const delay = this.retryDelays[Math.min(this.retry++, this.retryDelays.length - 1)] ?? 1000;
       this.timer = setTimeout(() => { this.timer = null; this.connect(); }, delay);

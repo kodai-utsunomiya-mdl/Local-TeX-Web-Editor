@@ -101,6 +101,7 @@ Version 0.1.31
 
 • In visual Markdown mode, Enter and Shift + Enter scroll the document and the result list to the selected match. You can keep typing in the search field.
 • A blue notice shows when an open tab needs to reload after an app update. The bottom bar shows the version that the tab is running.
+• The tab reconnects when the connection stalls and retries interrupted draft saves.
 • Fixed a problem that could prevent settings from opening after an update.
 ```
 
@@ -165,6 +166,7 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 
 ・Markdown のビジュアル編集で Enter または Shift + Enter を押すと、本文と検索結果の一覧が該当箇所までスクロールします。検索欄にはそのまま入力を続けられます。
 ・アプリの更新後にタブの再読み込みが必要な場合は、青い案内に更新前後のバージョンを表示します。右下には、タブで開いているバージョンを表示します。
+・通信が途切れた場合は自動で再接続し、中断した草稿の保存を再試行します。
 ・更新後に設定を開けないことがある問題を修正しました。
 ```
 

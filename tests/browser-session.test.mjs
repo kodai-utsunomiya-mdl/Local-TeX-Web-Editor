@@ -187,3 +187,25 @@ test('resuming retries immediately when a sleeping tab had a delayed retry', asy
     session.stop();
   }
 });
+
+test('a stalled handshake and a silent stream each reconnect without reloading the tab', {timeout:3000}, async () => {
+  const server = streamingServer();
+  let attempts = 0, done;
+  const recovered = new Promise(resolve => { done = resolve; });
+  const session = new BrowserSession({
+    token:'local-token', connectTimeout:25, idleTimeout:40, retryDelays:[1],
+    fetch:(url,options) => {
+      if (++attempts === 1) return new Promise((_,reject) =>
+        options.signal.addEventListener('abort',() => reject(options.signal.reason),{once:true}));
+      return server.request(url,options);
+    },
+    onConnectionChange:connected => { if (connected && attempts >= 3) done(); },
+  });
+  try {
+    session.start();
+    await recovered;
+    assert.equal(attempts,3);
+    assert.equal(server.connections[0].options.signal.aborted,true);
+    assert.equal(server.connections[1].options.signal.aborted,false);
+  } finally { session.stop(); }
+});

@@ -48,7 +48,7 @@ export const english = {
   'このアプリのインストールと更新は Windows が管理しています．スタートメニューから起動できます．': 'Windows manages installation and updates for this app. Open it from the Start menu.',
   'アプリを終了しました': 'The app has closed',
   'この PC に接続済み': 'Connected to this computer',
-  '接続を確認してください': 'Check the connection',
+  '自動で再接続しています…': 'Reconnecting automatically…',
   'アプリは終了しています．実行ファイルから開き直してください．': 'The app has closed. Open Local TeX Web Editor again to continue.',
   '接続に必要な情報が見つかりません．アプリの実行ファイルを起動して開いたページを使用してください．': 'Connection details are missing. Open Local TeX Web Editor and use the browser page it opens.',
   '応答を読み取れませんでした (HTTP {value0})．{value1}': 'Could not read the response (HTTP {value0}). {value1}',
