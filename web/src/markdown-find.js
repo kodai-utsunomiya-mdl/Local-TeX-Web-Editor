@@ -96,7 +96,37 @@ export class VisualFind {
     const view = this.editor.view;
     if (!this.index.blocks.length) return;
     const selection = TextSelection.between(view.state.doc.resolve(this.index.position(from)),view.state.doc.resolve(this.index.position(to)));
-    view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+    view.dispatch(view.state.tr.setSelection(selection));
+    this.scrollToMatch(selection);
+  }
+  scrollToMatch(selection) {
+    // ProseMirror skips scrolling when focus belongs to the search field.
+    // Measure after the result list and decorations have taken their space.
+    const {window,host,view} = this.editor;
+    window.cancelAnimationFrame(this.scrollFrame);
+    this.scrollFrame = window.requestAnimationFrame(() => {
+      if (this.editor.destroyed || !host.isConnected || !selection.eq(view.state.selection)) return;
+      const start = view.coordsAtPos(selection.from);
+      const end = view.coordsAtPos(selection.to,-1);
+      const box = host.getBoundingClientRect();
+      const height = end.bottom - start.top;
+      if (start.top < box.top + 8 || end.bottom > box.top + host.clientHeight - 8) {
+        host.scrollTop += start.top - box.top - Math.max(8,(host.clientHeight - height) / 2);
+      }
+      // A wide table or code block may also have its own horizontal scrollbar.
+      const {node} = view.domAtPos(selection.from);
+      let x = start.left;
+      for (let el = node.nodeType === 1 ? node : node.parentElement; el; el = el.parentElement) {
+        if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(window.getComputedStyle(el).overflowX)) {
+          const left = el.getBoundingClientRect().left, before = el.scrollLeft;
+          if (x < left + 4 || x + Math.max(0,end.right - start.left) > left + el.clientWidth - 4) {
+            el.scrollLeft += x - left - Math.max(8,(el.clientWidth - Math.max(0,end.right - start.left)) / 2);
+            x -= el.scrollLeft - before;
+          }
+        }
+        if (el === host) break;
+      }
+    });
   }
   schedule() {
     clearTimeout(this.timer);
@@ -120,6 +150,8 @@ export class VisualFind {
       }
       if (first && !selected && this.host.contains(this.editor.document.activeElement)) {
         this.reveal(first);
+      } else if (selected && this.host.contains(this.editor.document.activeElement)) {
+        this.scrollToMatch(view.state.selection);
       }
     }
     view.dispatch(view.state.tr.setMeta(matches,DecorationSet.create(view.state.doc,ranges)));
@@ -170,6 +202,7 @@ export class VisualFind {
   }
   close() {
     clearTimeout(this.timer);
+    this.editor.window.cancelAnimationFrame(this.scrollFrame);
     this.editor.find = null;
     this.search.destroy();
     this.host.remove();

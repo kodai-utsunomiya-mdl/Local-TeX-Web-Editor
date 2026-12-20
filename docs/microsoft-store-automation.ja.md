@@ -57,9 +57,9 @@ Client secret の Value は，リポジトリのファイルやチャットに�
 - そのコミットを指す正式な GitHub Release が公開され，最新の正式版になっている．
 - `MICROSOFT_STORE_AUTOMATIC_SUBMISSION` が `true` で，3 件の Secret が登録されている．
 
-上の 2 件の workflow が完了したときに加え，6 時間ごとにも実行する．定期実行では，最新の正式な GitHub Release のタグからコミットを確認し，そのコミットで成功した Windows / Mac と Store 用の workflow を探す．両方の成功を確認できた版を提出する．その間に別の版が公開された場合は，新しい正式版が次の対象となる．
+上の 2 件の workflow が完了したときに加え，6 時間ごとにも実行する．定期実行では，最新の正式な GitHub Release のタグからコミットを確認し，そのコミットで成功した Windows / Mac と Store 用の workflow を探す．両方の成功を確認できたバージョンを提出する．その間に別のバージョンが公開された場合は，新しい正式版が次の対象となる．
 
-定期実行では，最初に Microsoft Store の提出の状態と公開済みの版を確認する．前の提出を処理中の場合や，同じ版がすでに公開済みの場合は，その結果を記録して実行を終える．新しい提出が必要な場合に，テスト済みの MSIX，画像，説明文を取得する．
+定期実行では，最初に Microsoft Store の提出の状態と公開済みのバージョンを確認する．前の提出を処理中の場合や，同じバージョンがすでに公開済みの場合は，その結果を記録して実行を終える．新しい提出が必要な場合に，テスト済みの MSIX，画像，説明文を取得する．
 
 この確認結果は `store-publication-status/result.json` に書き，**microsoft-store-retry-status** の artifact に 14 日間保存する．`appVersion` と `storeVersion` は提出しようとしているアプリと Store パッケージのバージョンであり，`updateRequired: true` の場合にファイルの取得と提出へ進む．Store の公開版を確認できた場合は，そのパッケージのバージョンを `publishedStoreVersions` に記録する．
 
@@ -79,7 +79,7 @@ Client secret の Value は，リポジトリのファイルやチャットに�
 | --- | --- |
 | `submitted` | 提出を確定した．`published: false` の場合は Microsoft の審査や公開処理が続いている． |
 | `deferred` | 前の提出を処理中である．その提出 ID と状態，`retryAfterPublication: true` を記録し，次の定期実行で確認し直す． |
-| `already-published` | 対象の版が Store で公開済みである．公開済みの提出 ID を記録して終了する． |
+| `already-published` | 対象のバージョンが Store で公開済みである．公開済みの提出 ID を記録して終了する． |
 | `blocked` | 編集中の提出，認証の問題など，確認が必要な内容を記録する．結果のエラーと実行ログに沿って対応する． |
 
 公開の状態は，次の確認用 workflow でも取得できる．[Microsoft の提出の状態](https://learn.microsoft.com/en-us/windows/uwp/monetize/get-status-for-an-app-submission)
@@ -96,9 +96,9 @@ Client secret の Value は，リポジトリのファイルやチャットに�
 
 ## 既存の提出がある場合
 
-Partner Center に審査中や公開処理中の提出がある場合は，`outcome: deferred` として，その提出 ID と状態を保存して実行を終える．6 時間ごとの提出用 workflow が Microsoft 側の状態を確認し，前の処理が完了したら，その時点で最新の公開済みリリースを提出する．待機している間にさらに新しいリリースが公開された場合も，最新の版を使う．
+Partner Center に審査中や公開処理中の提出がある場合は，`outcome: deferred` として，その提出 ID と状態を保存して実行を終える．6 時間ごとの提出用 workflow が Microsoft 側の状態を確認し，前の処理が完了したら，その時点で最新の公開済みリリースを提出する．待機している間にさらに新しいリリースが公開された場合も，最新のバージョンを使う．
 
-Store で同じバージョンが公開済みなら，`outcome: already-published` として公開済みの提出 ID を記録する．次の提出の作成は，より新しい版を公開したときに進む．Store ですでに新しい版が公開されている場合は，古いパッケージを送る操作を停止する．
+Store で同じバージョンが公開済みなら，`outcome: already-published` として公開済みの提出 ID を記録する．次の提出の作成は，より新しいバージョンを公開したときに進む．Store ですでに新しいバージョンが公開されている場合は，古いパッケージを送る操作を停止する．
 
 編集中の提出や Microsoft が失敗を報告した提出がある場合は，`outcome: blocked` として理由を表示する．元の提出を扱った手順で内容を確認し，完了または取り消した後に提出用 workflow を再実行する．
 

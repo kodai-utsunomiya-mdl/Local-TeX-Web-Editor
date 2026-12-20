@@ -380,7 +380,7 @@ func (a *App) historyHandler(w http.ResponseWriter, r *http.Request) {
 	defer reader.Close()
 	content, err := io.ReadAll(io.LimitReader(reader, historyMaxFileBytes+1))
 	if err != nil || len(content) > historyMaxFileBytes || !utf8.Valid(content) || revision(content) != selected.Hash {
-		writeError(w, fail(http.StatusBadRequest, "この履歴を読み取れません．別の版を選んでください．")); return
+		writeError(w, fail(http.StatusBadRequest, "この履歴を読み取れません。別の保存時点を選んでください。")); return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"entry": selected, "content": string(content), "path": clean})
 }

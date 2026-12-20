@@ -4,13 +4,13 @@ English | [日本語](README.ja.md) · [Website and guide](https://kodai-utsunom
 
 [![Get the free Windows app from Microsoft Store](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG)
 &nbsp;&nbsp;
-[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-macos-universal.zip)
+[![Download for macOS](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-macos-universal.zip)
 &nbsp;&nbsp;
-[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-linux-x64.tar.gz)
+[![Download for Linux x64](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-linux-x64.tar.gz)
 
-[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-windows-x64.zip)
+[Download the Windows ZIP (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-windows-x64.zip)
 
-**v0.1.30** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
+**v0.1.31** · [All downloads and release notes](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [Get started](#first-document) · [Download and launch](#download-and-launch) · [Requirements](#requirements) · [App size](#app-files-and-storage)
 
 Local TeX Web Editor is a free editor for documents and code on your computer. It opens in your usual browser and uses your local TeX installation, so you can compile long papers without a time limit and proofread the PDF beside the source.
 
@@ -192,6 +192,8 @@ The editor retries interrupted checks for file changes automatically. If the loc
 
 Check the installed version and update status under **Settings → Application → App updates**. Choose **Check now** to check manually or change automatic updates in the same panel. Apply an update after saving and finishing active compilations, or postpone it for one hour from the notification.
 
+The version in the bottom bar belongs to this tab. If the app updates while the tab is open, a blue notice shows both versions. Choose **Reload tab** to switch. If you dismiss the notice, you can still reload from **Settings → Application → App updates**.
+
 The **Microsoft Store edition** uses updates available from the Store, following Windows update settings and connection conditions. Store review and publication must complete before an update becomes available. The **Windows ZIP edition** verifies signed update information and replaces the running executable after the app exits. If the new app fails to start, it restores the previous executable. The **macOS edition** uses the bundled Sparkle updater to verify and update the application.
 
 For a ZIP installation of v0.1.16 or earlier, install a version with automatic updates once. On Windows, extract the new ZIP, launch its `.exe`, save your work, and exit the older version. On Mac, exit the app, replace the copy in **Applications** with the new `Local TeX Web Editor.app`, and open it. The app checks for subsequent updates. Settings shows the app version and the path of the running executable.
@@ -211,7 +213,7 @@ Select a manuscript, text file or source file in the file list to open it in a t
 | Insert cross-references | Inside `\ref{`, `\eqref{`, `\cref{`, and similar commands, completion offers labels from the source |
 | Open completion | Type a TeX command or press `Ctrl + Space`. Use `Tab` / `Shift + Tab` to move between the inserted arguments |
 | Fold source | Click an arrow beside the line numbers to fold or unfold a section, environment, Markdown heading, or code block |
-| Search and replace in source | Press `Ctrl + F` in the editor or choose **Find and replace → Current file**. You can paste a selection containing multiple lines |
+| Search and replace in a file | Press `Ctrl + F` in the editor or choose **Find and replace → Current file**. You can paste a selection containing multiple lines |
 | Search the whole project | Choose **Find and replace → Entire project** or press `Ctrl + Shift + F`. Review the results and select the occurrences to replace |
 | Return after following a reference | Use the **←** / **→** buttons above the source or PDF, or press `Alt + Left` / `Alt + Right` |
 | View two source documents | Click **Open two source editors**, then choose a document above each editor |
@@ -225,7 +227,7 @@ Select a manuscript, text file or source file in the file list to open it in a t
 
 On Mac, use `Cmd` in place of `Ctrl` for saving, searching, compiling, and the SyncTeX click action. Change the editor text size with `Ctrl + wheel`, `Cmd + wheel`, or a trackpad pinch.
 
-The search and replacement fields accept newlines and TeX backslashes as entered. Press `Enter` for the next match, `Shift + Enter` for the previous match, and `Ctrl + Enter` to insert a newline in a field. A checkbox enables regular expressions. Close the search panel with its **×** button or press `Esc` while a search field has focus.
+In visual Markdown mode, the document scrolls to the selected match while you continue typing in the search field. Click a result to go straight to it.\n\nThe search and replacement fields accept newlines and TeX backslashes as entered. Press `Enter` for the next match, `Shift + Enter` for the previous match, and `Ctrl + Enter` to insert a newline in a field. A checkbox enables regular expressions. Close the search panel with its **×** button or press `Esc` while a search field has focus.
 
 ### Manage project files and edit code
 
@@ -468,7 +470,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 For a Windows GUI distribution executable, run:
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.30" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.31" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -482,7 +484,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-This creates `dist/local-tex-web-editor-0.1.30-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
+This creates `dist/local-tex-web-editor-0.1.31-macos-universal.zip` with an app supporting Apple Silicon and Intel, the English and Japanese READMEs, and license files.
 
 **Command-line options**
 
@@ -500,7 +502,7 @@ This creates `dist/local-tex-web-editor-0.1.30-macos-universal.zip` with an app 
 
 `--ready-file` writes connection details for tests, including a token that controls the app. Exclude it from shared logs and attachments.
 
-See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
+See [running the tests](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.31/tests/README.md) and the [local API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.31/API.md). When the Windows, Apple Silicon and Intel Mac jobs on `main` pass, the release workflow publishes a new `package.json` version with both ZIPs and signed update metadata. Update the version and `release-notes/v<version>.md` for a release.
 
 ## Libraries
 

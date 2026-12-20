@@ -68,7 +68,7 @@ export const texSetupEnglish = {
   'アーカイブのダウンロード': 'Archive download',
   '追加のダウンロードと展開後の容量': 'Additional downloads and installed size',
   '追加するパッケージと依存するパッケージによって変わります．保存先の空き容量を確認してください．': 'These depend on the selected packages and their dependencies. Check the free space at the destination.',
-  '標準構成の目安: ダウンロード約 {download} MB，インストール先約 1 GB．作業中は 2 GB 程度の空き容量を用意してください．取得する版や追加パッケージによって増減します．': 'Estimated standard setup: about {download} MB to download and 1 GB installed. Allow about 2 GB of free space during setup. The version and additional packages can change these sizes.',
+  '標準構成の目安: ダウンロード約 {download} MB，インストール先約 1 GB．作業中は 2 GB 程度の空き容量を用意してください．取得するバージョンや追加パッケージによって増減します．': 'Estimated standard setup: about {download} MB to download and 1 GB installed. Allow about 2 GB of free space during setup. The version and additional packages can change these sizes.',
   'インストール先の親フォルダー': 'Parent folder for installation',
   'このフォルダー内にアプリ用の TeX フォルダーを作ります．空欄の場合は推奨の場所を使います．': 'Create a TeX folder for this app inside this folder. Leave blank to use the recommended location.',
   '追加先: {path}': 'Add to: {path}',

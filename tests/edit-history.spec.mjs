@@ -152,7 +152,7 @@ test('削除を取り消して再試行でき，失敗後の再読込みと遅�
   await expect(confirmation).toBeHidden();
   await reply(page, entryRequest('first.tex', 'first-version'), { content: 'Earlier text.' });
   await expect(page.locator('input[data-history-select]')).toHaveCount(0); await expect(page.locator('input[data-hunk]')).toHaveCount(0);
-  await expect(page.getByTestId('history-status')).toContainText('2 版を編集履歴から削除しました');
+  await expect(page.getByTestId('history-status')).toContainText('2 件の編集履歴を削除しました');
   await expect(page.getByTestId('record-history')).toBeDisabled();
   await expect(dialog(page).getByRole('button', { name: '閉じる', exact: true })).toBeFocused();
   expect(await page.evaluate(() => errors)).toEqual([]);

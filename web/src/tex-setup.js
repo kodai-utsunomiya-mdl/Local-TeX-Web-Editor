@@ -220,7 +220,7 @@ export function createTeXSetup({ api, getMeta, home, indicator, getCompileTarget
     archiveRow.hidden = packagesMode;
     archiveSize.textContent = installation?.archiveBytes > 0 ? formatTeXSetupBytes(installation.archiveBytes) : t('取得時に確認します');
     estimate.hidden = packagesMode;
-    estimate.textContent = t('標準構成の目安: ダウンロード約 {download} MB，インストール先約 1 GB．作業中は 2 GB 程度の空き容量を用意してください．取得する版や追加パッケージによって増減します．', { download: meta.platform === 'darwin' ? 300 : 250 });
+    estimate.textContent = t('標準構成の目安: ダウンロード約 {download} MB，インストール先約 1 GB．作業中は 2 GB 程度の空き容量を用意してください．取得するバージョンや追加パッケージによって増減します．', { download: meta.platform === 'darwin' ? 300 : 250 });
     parent.group.hidden = packagesMode;
     if (!parentEdited && installation?.parent) parent.input.value = installation.parent;
     parent.input.placeholder = installation?.parent || '';

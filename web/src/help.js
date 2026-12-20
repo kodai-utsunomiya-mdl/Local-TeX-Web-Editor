@@ -80,7 +80,7 @@ export function createHelp({ button, dialog, getMeta, getActions, onOpenSettings
     const meta = getMeta();
     const links = getHelpLinks(getLanguage(), !!meta?.packageIdentity);
     for (const [name, href] of Object.entries(links)) byId(`help-${name}`).href = href;
-    byId('help-update').textContent = meta?.packageIdentity ? t('Microsoft Store で最新版を確認') : t('GitHub Releases で最新版を確認');
+    byId('help-update').textContent = meta?.packageIdentity ? t('Microsoft Store で最新のバージョンを確認') : t('GitHub Releases で最新のバージョンを確認');
     const text = buildEnvironmentInfo(meta);
     if (information.value !== text) information.value = text;
     if (shortcutsLanguage !== getLanguage()) {

@@ -42,7 +42,7 @@ type updateCommand struct {
 	Action string `json:"action"`
 }
 
-const failedApplicationUpdateMessage = "前回この版への更新に失敗しました．さらに新しい版を自動で確認します．同じ版への更新は手動で再試行できます．"
+const failedApplicationUpdateMessage = "このバージョンへの更新は前回失敗しました。手動で再試行できます。次のバージョンは自動で確認します。"
 
 type updateEvent struct {
 	Type      string `json:"type"`

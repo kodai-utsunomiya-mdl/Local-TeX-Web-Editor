@@ -209,7 +209,7 @@ test('ブラウザを終了して前回のタブを復元すると，アプリ�
   }
 });
 
-test('更新後も未保存の本文を編集でき，新しい版へ草稿を引き継げる', async ({ page, session }) => {
+test('更新後も未保存の本文を編集でき，新しいバージョンへ草稿を引き継げる', async ({ page, session }) => {
   await openProject(session); await openEditor(page, session); await setAutoSave(page, false);
   const original = await readFile(path.join(session.project, 'main.tex'), 'utf8');
   const marker = '% Keep this edit while reopening the updated application.\n';
@@ -222,17 +222,20 @@ test('更新後も未保存の本文を編集でき，新しい版へ草稿を�
     await route.fulfill({ response, json: { ...await response.json(), version: nextVersion } });
   });
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.locator('#error-action')).toHaveText('新しい版で開く');
-  await expect(page.getByTestId('app-error')).toContainText(nextVersion);
-  await page.locator('#error-action').click();
+  await expect(page.locator('#tab-reload')).toHaveText('タブを再読み込み');
+  await expect(page.locator('#tab-update')).toContainText(nextVersion);
+  await page.locator('#tab-reload').click();
   await expect(page.locator('#decision-dialog')).toBeVisible();
   await page.locator('#decision-cancel').click();
   await editor.click(); await page.keyboard.press('Control+Home'); await page.keyboard.insertText('% Still editable.\n');
   await expect(editor).toContainText('Still editable.');
-  await page.locator('#error-action').click();
+  await page.locator('#tab-reload').click();
   const reloaded = page.waitForNavigation({ waitUntil: 'domcontentloaded' });
   await page.locator('#decision-secondary').click();
   await reloaded;
+  await expect(page.locator('#app-version')).toHaveText('v'+nextVersion);
+  await expect(page.locator('#tab-update')).toBeHidden();
+  await expect(page.locator('#application-reload')).toBeHidden();
   await expect(editor).toBeVisible();
   await page.getByTestId('review-drafts').click();
   await expect(page.locator('#recovery-draft')).toHaveValue(new RegExp('Still editable\\.[\\s\\S]*Keep this edit'));

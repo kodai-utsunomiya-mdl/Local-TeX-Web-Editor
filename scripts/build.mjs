@@ -28,12 +28,12 @@ for(const [file,record] of Object.entries(bundle.metafile.outputs)){
   const relative=path.relative(out,path.resolve(file)).split(path.sep).join('/');
   if(relative.startsWith('chunks/'))entries[path.basename(record.entryPoint,'.js')]='/'+relative;
 }
-await writeFile(path.join(out,'module-entries.json'),JSON.stringify({build:buildID,entries}));
+const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version;
+await writeFile(path.join(out,'module-entries.json'),JSON.stringify({build:buildID,version,entries}));
 let html = page.replace('<head>', '<head>\n  <meta name="local-tex-build" content="'+buildID+'">');
 for (const [index, match] of styles.entries()) html = html.replace(match[0], index ? '' : '<link rel="stylesheet" href="/editor.css">');
 await writeFile(path.join(out, 'index.html'), html);
 for (const name of ['offline.html', 'offline.js', 'theme-init.js']) await cp(path.join(root, 'web/src', name), path.join(out, name));
-const version = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8')).version;
 await writeFile(path.join(out, 'service-worker.js'), (await readFile(path.join(root, 'web/src/service-worker.js'), 'utf8')).replaceAll('__APP_VERSION__', version));
 await cp(path.join(root, 'internal/branding/app-icon.svg'), path.join(out, 'app-icon.svg'));
 for (const file of await readdir(path.join(root, 'web/src'))) {

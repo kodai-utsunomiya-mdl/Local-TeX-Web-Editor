@@ -15,7 +15,7 @@ export function updateReleaseNotesURL(value) {
 export function applicationUpdateMessage(state) {
   if (!state) return t('アプリの更新を確認中…');
   if (state.message) return state.message;
-  if (!state.supported) return t('この起動方法では自動更新を利用できません．配布ページから新しい版を入手できます．');
+  if (!state.supported) return t('この起動方法では自動更新を利用できません．配布ページから新しいバージョンを入手できます．');
   const version = state.latestVersion ? `v${state.latestVersion}` : '';
   switch (state.phase) {
     case 'checking': return t('新しいバージョンを確認しています…');
@@ -27,7 +27,7 @@ export function applicationUpdateMessage(state) {
     case 'preparing': return t('開いている編集画面を確認し，更新の準備をしています…');
     case 'applying': return t('アプリを更新しています．再起動後に編集画面へ戻ります．');
     case 'waiting': return t('アプリの更新を待っています．保存や実行中の処理が済むと更新できます．');
-    case 'installed': return t('Microsoft Store のインストール処理が完了しました。現在起動している版は v{version} です。',{version:state.currentVersion});
+    case 'installed': return t('Microsoft Store のインストール処理が完了しました。起動中のバージョンは v{version} です。',{version:state.currentVersion});
     case 'up-to-date': return t('最新のバージョンを使用しています．');
     case 'error': return t('更新を完了できませんでした．編集を続けながら，後で再試行できます．');
     default: return state.automatic ? t('自動更新は有効です．起動後に新しいバージョンを確認します．') : t('自動更新は無効です．「今すぐ確認」から更新できます．');

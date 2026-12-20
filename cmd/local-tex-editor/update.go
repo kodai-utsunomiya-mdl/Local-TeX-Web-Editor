@@ -357,11 +357,11 @@ func (page *updatePage) stopPrevious(w http.ResponseWriter, r *http.Request) {
 		page.mu.Lock()
 		if page.state.Phase == "waiting" {
 			page.state.Stopping = false
-			page.problem = messages.Errorf("旧版の終了を確認できません．起動中の編集画面から「終了」を押してください．")
+			page.problem = messages.Errorf("前のバージョンの終了を確認できません．起動中の編集画面から「終了」を押してください．")
 			page.notifyLocked()
 		}
 		page.mu.Unlock()
-		writeUpdateError(w, http.StatusBadGateway, "旧版の終了を確認できません．起動中の編集画面から「終了」を押してください．")
+		writeUpdateError(w, http.StatusBadGateway, "前のバージョンの終了を確認できません．起動中の編集画面から「終了」を押してください．")
 		return
 	}
 	writeUpdateJSON(w, http.StatusOK, map[string]bool{"ok": true})

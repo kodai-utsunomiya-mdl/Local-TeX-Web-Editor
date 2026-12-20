@@ -76,7 +76,11 @@ class SourceSearchPanel {
       node.type = 'button'; node.name = name; node.title = title;
       node.setAttribute('aria-label', title);
       node.dataset.testid = `source-search-${name}`;
-      node.addEventListener('click', () => { this.commit(); command(view); });
+      node.addEventListener('click', () => {
+        this.commit();
+        command(view);
+        if (name === 'previous' || name === 'next') this.searchField.focus({preventScroll:true});
+      });
       return node;
     };
 
@@ -173,9 +177,22 @@ class SourceSearchPanel {
         this.matches.push({ from: cursor.value.from, to: cursor.value.to });
       }
     }
+    this.resultStart = -1;
+    const anchor=this.view.state.selection.main.from;
+    this.updateControls();
+    if (this.revealMatch && this.matches.length && document.activeElement === this.searchField) {
+      const match=this.matches.find(item=>item.to>=anchor) || this.matches[0];
+      this.view.dispatch({effects:EditorView.scrollIntoView(match.from,{y:'nearest'})});
+    }
+    this.revealMatch=false;
+  }
+
+  renderResults(start) {
+    this.resultStart = start;
     this.results.replaceChildren();
-    const doc=this.view.state.doc, anchor=this.view.state.selection.main.from;
-    for (const match of this.matches.slice(0,12)) {
+    this.results.scrollTop = 0;
+    const doc=this.view.state.doc;
+    for (const match of this.matches.slice(start,start+12)) {
       const line=doc.lineAt(match.from), start=Math.max(line.from,match.from-30);
       const result=element('button','source-search-match');
       result.type='button';
@@ -186,17 +203,33 @@ class SourceSearchPanel {
       result.addEventListener('click',()=>{this.view.dispatch({selection:{anchor:match.from,head:match.to},scrollIntoView:true});this.searchField.focus();});
       this.results.append(result);
     }
-    if (this.revealMatch && this.matches.length && document.activeElement === this.searchField) {
-      const match=this.matches.find(item=>item.to>=anchor) || this.matches[0];
-      this.view.dispatch({effects:EditorView.scrollIntoView(match.from,{y:'nearest'})});
-    }
-    this.revealMatch=false;
-    this.updateControls();
+  }
+
+  showCurrentResult(index) {
+    const start = Math.floor(Math.max(0,index)/12)*12;
+    if (start !== this.resultStart) this.renderResults(start);
+    const row = this.results.children[index-start];
+    if (row === this.currentRow) return;
+    this.currentRow?.removeAttribute('aria-current');
+    this.currentRow = row;
+    if (!row) return;
+    row.setAttribute('aria-current','true');
+    this.view.requestMeasure({
+      key:this,
+      read:() => {
+        const bounds = this.results.getBoundingClientRect(), rect = row.getBoundingClientRect();
+        return Math.min(0,rect.top - bounds.top) || Math.max(0,rect.bottom - bounds.bottom);
+      },
+      write:delta => {
+        if (row === this.currentRow && delta) this.results.scrollTop += delta;
+      },
+    });
   }
 
   updateControls() {
     const selection = this.view.state.selection.main;
     const index = this.matches.findIndex(match => match.from === selection.from && match.to === selection.to);
+    this.showCurrentResult(index);
     const total = `${this.matches.length}${this.truncated ? '+' : ''}`;
     this.count.textContent = !this.query.search ? '' : !this.query.valid ? t("正規表現を確認") : index < 0 ? t("{value0} 件", { value0: total }) : `${index + 1} / ${total}`;
     this.searchField.setAttribute('aria-invalid', String(!!this.query.search && !this.query.valid));

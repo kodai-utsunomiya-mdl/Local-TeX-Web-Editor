@@ -97,12 +97,11 @@ About 2 GB free for initial TeX setup; extra packages may need more space
 ### What's new
 
 ```text
-Version 0.1.30
+Version 0.1.31
 
-• Create an empty project from Home. Compare templates with the arrow keys or import a template from a conference, journal or university. New projects no longer display a previous project’s PDF.
-• Find and replace text in visual Markdown mode. Resize images, change table headers, move rows or columns and color selected cells.
-• Updated the ICML 2027 template and added fonts and packages to the TeX installer.
-• The editor now retries interrupted file checks and shows extra blank lines in visual Markdown mode.
+• In visual Markdown mode, Enter and Shift + Enter scroll the document and the result list to the selected match. You can keep typing in the search field.
+• A blue notice shows when an open tab needs to reload after an app update. The bottom bar shows the version that the tab is running.
+• Fixed a problem that could prevent settings from opening after an update.
 ```
 
 ## 日本語の掲載内容
@@ -153,7 +152,7 @@ PDF プレビュー
 ### 追加の動作条件
 
 ```text
-ブラウザでは、Google Chrome と Microsoft Edge の現行版で動作を確認しています。
+ブラウザでは、Google Chrome と Microsoft Edge の最新バージョンで動作を確認しています。
 アプリから導入する TeX、または latexmk と SyncTeX を含む既存の TeX Live
 TeX の導入と追加パッケージの取得にはインターネット接続
 初期導入時の空き容量は約 2 GB が目安。追加パッケージによって増加
@@ -162,12 +161,11 @@ TeX の導入と追加パッケージの取得にはインターネット接続
 ### このバージョンの最新情報
 
 ```text
-バージョン 0.1.30
+バージョン 0.1.31
 
-・ホームで空のプロジェクトを作成できます。テンプレートの見本を左右の矢印キーで比較できます。同じフォルダー名を再利用したときに以前の PDF が表示される問題を修正しました。
-・Markdown のビジュアル編集で、本文の検索・置換、画像の幅の調整、表の見出しの変更、行や列の移動、セルの色付けができます。
-・ICML 2027 のテンプレートを更新し、TeX のインストール時に追加するフォントやパッケージを増やしました。
-・ファイルの変更を確認できなかった場合は、自動で再試行します。Markdown の余分な空行をビジュアル編集でも削除できます。
+・Markdown のビジュアル編集で Enter または Shift + Enter を押すと、本文と検索結果の一覧が該当箇所までスクロールします。検索欄にはそのまま入力を続けられます。
+・アプリの更新後にタブの再読み込みが必要な場合は、青い案内に更新前後のバージョンを表示します。右下には、タブで開いているバージョンを表示します。
+・更新後に設定を開けないことがある問題を修正しました。
 ```
 
 ## Images and captions
@@ -186,8 +184,8 @@ Use the 1600 × 1000 PNGs captured from the installed MSIX. The Store gallery sh
 | `project-search-ja.png` | Paste a multiline TeX block, compare matches across files and select the changes to apply. | 数式環境を改行のまま検索し、複数のファイルの変更前後を見て置換箇所を選択。 |
 | `compile-guidance-en.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き、対処の案内と元のメッセージを確認。 |
 | `compile-guidance-ja.png` | Find the source line behind a TeX error and read the suggested fix and original message. | TeX のエラーが出た原稿の行を開き、対処の案内と元のメッセージを確認。 |
-| `edit-history-en.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ、戻したい変更箇所を選択。 |
-| `edit-history-ja.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた過去の版と現在の本文を見比べ、戻したい変更箇所を選択。 |
+| `edit-history-en.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた履歴と現在の本文を見比べ、戻したい変更箇所を選択。 |
+| `edit-history-ja.png` | Compare a named revision with the current document and select passages to restore. | 名前を付けた履歴と現在の本文を見比べ、戻したい変更箇所を選択。 |
 | `tex-setup-plan.png` | Review the tools and packages included in TeX setup. | 導入するプログラムとパッケージを確認する。 |
 
 For the Store app icon, export a **300 × 300 PNG** from [the existing app icon](../internal/branding/app-icon.svg). The package's manifest icons are also required by the package format and are prepared with the MSIX. A separate Store icon gives the listing a consistent image.
@@ -252,7 +250,7 @@ Privacy: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/privacy/
 ```text
 Local TeX Web Editor は、ブラウザを画面として使う Windows のデスクトップアプリです。スタートメニューから起動すると、PC の loopback アドレスでサーバーを起動し、既定のブラウザに編集画面を開きます。このページは、同じ PC にインストールされたアプリから読み込みます。アプリのログインやサブスクリプションは不要です。
 
-以下の手順は Google Chrome と Microsoft Edge の現行版で確認しています。下記のサンプル ZIP をダウンロードし、書き込み可能なプロジェクトフォルダーへ展開します。main.tex と notes.md が入っています。
+以下の手順は Google Chrome と Microsoft Edge の最新バージョンで確認しています。下記のサンプル ZIP をダウンロードし、書き込み可能なプロジェクトフォルダーへ展開します。main.tex と notes.md が入っています。
 
 サンプルのプロジェクト: https://kodai-utsunomiya-mdl.github.io/Local-TeX-Web-Editor/downloads/store-review-sample.zip
 

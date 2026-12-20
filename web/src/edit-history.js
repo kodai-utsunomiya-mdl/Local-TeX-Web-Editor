@@ -51,13 +51,13 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
     allVersions.checked = versions.length > 0 && selectedVersions.size === versions.length;
     allVersions.indeterminate = selectedVersions.size > 0 && selectedVersions.size < versions.length;
     allVersions.disabled = busy || !versions.length;
-    versionCount.textContent = tr(`${versions.length} 版中 ${selectedVersions.size} 版を選択`, `${selectedVersions.size} of ${versions.length} versions selected`);
-    deleteVersions.textContent = tr(`選択した ${selectedVersions.size} 版を削除…`, `Delete ${selectedVersions.size} selected versions…`);
+    versionCount.textContent = tr(`${versions.length} 件中 ${selectedVersions.size} 件を選択`, `${selectedVersions.size} of ${versions.length} versions selected`);
+    deleteVersions.textContent = tr(`選択した ${selectedVersions.size} 件を削除…`, `Delete ${selectedVersions.size} selected versions…`);
     deleteVersions.disabled = busy || !selectedVersions.size;
   }
   function renderDeletion() {
-    deleteTitle.textContent = tr('選択した版を削除', 'Delete selected versions');
-    deleteDescription.textContent = tr(`${documentSnapshot?.path || ''} の次の ${pendingDeletion.length} 版を編集履歴から削除します。削除した履歴は元に戻せません。`, `Delete these ${pendingDeletion.length} versions of ${documentSnapshot?.path || ''} from edit history. Deleted versions cannot be recovered.`);
+    deleteTitle.textContent = tr('選択した履歴を削除', 'Delete selected versions');
+    deleteDescription.textContent = tr(`${documentSnapshot?.path || ''} の次の ${pendingDeletion.length} 件を編集履歴から削除します。削除した履歴は元に戻せません。`, `Delete these ${pendingDeletion.length} versions of ${documentSnapshot?.path || ''} from edit history. Deleted versions cannot be recovered.`);
     deleteEntries.replaceChildren();
     for (const entry of pendingDeletion) {
       const item = element('li'); item.append(element('strong', '', entry.label || versionDate(entry)));
@@ -65,7 +65,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       deleteEntries.append(item);
     }
     deleteCancel.textContent = tr('キャンセル', 'Cancel');
-    deleteConfirm.textContent = tr(`${pendingDeletion.length} 版を削除`, `Delete ${pendingDeletion.length} versions`);
+    deleteConfirm.textContent = tr(`${pendingDeletion.length} 件を削除`, `Delete ${pendingDeletion.length} versions`);
     deleteConfirm.disabled = deleteCancel.disabled = busy;
   }
 
@@ -73,12 +73,12 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
     title.textContent = tr('編集履歴', 'Edit history'); close.setAttribute('aria-label', tr('閉じる', 'Close'));
     description.textContent = documentSnapshot ? tr(`${documentSnapshot.path} の以前の内容を、現在の原稿と見比べて戻せます。`, `Compare earlier versions of ${documentSnapshot.path} with the current document and restore selected changes.`) : '';
     settingsTitle.textContent = tr('履歴の設定', 'History settings'); enabledText.textContent = tr('編集履歴を記録する', 'Record edit history'); daysText.textContent = tr('保存する日数', 'Days to keep'); capacityText.textContent = tr('合計容量 (MiB)', 'Total storage (MiB)'); saveSettings.textContent = tr('設定を保存して反映', 'Save and apply settings');
-    limits.textContent = tr('保存前の原稿を、1 分以上の間隔で圧縮して記録します。1 ファイルにつき最大 50 版、全体で最大 2000 版です。2 MiB を超える原稿は対象外です。期間や容量を超えた古い版は削除されます。オフにすると新しい版の記録を停止します。', 'The previous saved text is compressed at intervals of at least one minute. Limits: 50 versions per file, 2000 versions overall, and 2 MiB per document. Older versions are removed when age or storage limits are reached. Turning this off stops new records.');
-    label.placeholder = tr('版の名前 (任意)', 'Version name (optional)'); label.setAttribute('aria-label', label.placeholder);
+    limits.textContent = tr('保存前の原稿を、1 分以上の間隔で圧縮して記録します。1 ファイルにつき最大 50 件、全体で最大 2,000 件です。2 MiB を超える原稿は対象外です。期間や容量を超えた古い履歴は削除されます。オフにすると記録を停止します。', 'The previous saved text is compressed at intervals of at least one minute. Limits: 50 versions per file, 2000 versions overall, and 2 MiB per document. Older versions are removed when age or storage limits are reached. Turning this off stops new records.');
+    label.placeholder = tr('履歴の名前 (任意)', 'Version name (optional)'); label.setAttribute('aria-label', label.placeholder);
     record.textContent = tr('現在の内容を記録', 'Record current text');
     selectAll.textContent = selected.size && selected.size === hunks.length ? tr('変更箇所の選択を解除', 'Clear change selection') : tr('変更箇所をすべて選択', 'Select all changes');
     restore.textContent = tr(`選択した ${selected.size} 箇所を原稿へ戻す`, `Restore ${selected.size} selected changes`);
-    versionTitle.textContent = tr('記録した版', 'Recorded versions'); allVersionsText.textContent = tr('すべての版を選択', 'Select all versions');
+    versionTitle.textContent = tr('保存時点', 'Recorded versions'); allVersionsText.textContent = tr('すべての履歴を選択', 'Select all versions');
     updateVersionSelection(); if (deleteDialog.open) renderDeletion();
   }
   function showError(error) { status.textContent = error.message || String(error); status.classList.add('form-error'); }
@@ -102,7 +102,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
         document.createTextNode(tr('', ' ')),
         element('span', 'history-empty-clause', tr('変更前の内容を記録します。', 'records the previous text.')),
       );
-      empty.append(element('p', 'field-help', tr('記録した版はまだありません。', 'No versions yet.')), explanation);
+      empty.append(element('p', 'field-help', tr('編集履歴はまだありません。', 'No versions yet.')), explanation);
       entries.append(empty);
     }
     for (const [index, entry] of versions.entries()) {
@@ -209,7 +209,7 @@ export function createEditHistory({ api, getActiveDocument, replaceEditorText })
       const result = await api('/api/history', { method: 'DELETE', projectRoot: documentSnapshot.projectRoot, body: { path: documentSnapshot.path, ids: pendingDeletion.map(entry => entry.id) } });
       applyHistoryResponse(result);
       const count = result.deleted?.length || 0;
-      status.classList.remove('form-error'); status.textContent = count ? tr(`${count} 版を編集履歴から削除しました。`, `Deleted ${count} versions from edit history.`) : tr('選択した版はすでに一覧にありません。', 'The selected versions are no longer in the history.');
+      status.classList.remove('form-error'); status.textContent = count ? tr(`${count} 件の編集履歴を削除しました。`, `Deleted ${count} versions from edit history.`) : tr('選択した履歴はすでに一覧にありません。', 'The selected versions are no longer in the history.');
       deleteDialog.close('deleted');
     } catch (error) {
       deleteError.textContent = error.message || String(error); deleteError.hidden = false;

@@ -237,7 +237,102 @@ for (const restartedVersion of [applicationVersion,'9.9.9']) {
     await expect(page.locator('#app-version')).toHaveText('v'+restartedVersion);
     await expect(editor).toHaveAttribute('contenteditable','true');
     await expect(reconnect).toBeHidden();
-    if (restartedVersion===applicationVersion) await expect(page.locator('#app-error')).toContainText('新しい版への更新は確認できませんでした');
+    if (restartedVersion===applicationVersion) await expect(page.locator('#app-error')).toContainText('新しいバージョンへの更新を確認できませんでした');
     expect(page.url()).toBe(url);
   });
 }
+
+test('the current tab and running app show their own versions until a single reload finishes', async ({page,session}) => {
+  await openProject(session);
+  await openEditor(page,session);
+  const current = page.locator('#app-version');
+  const notice = page.locator('#tab-update');
+  const root = page.url();
+  let remote = '9.8.7';
+  await page.route('**/api/state*', async route => {
+    const response = await route.fetch();
+    await route.fulfill({json:{...await response.json(),version:remote}});
+  });
+  const refresh = async () => {
+    const response = page.waitForResponse(r => new URL(r.url()).pathname === '/api/state');
+    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await response;
+  };
+  await refresh();
+  await expect(notice).toContainText('v9.8.7');
+  await expect(notice).toContainText('v'+applicationVersion);
+  await expect(current).toHaveText('v'+applicationVersion);
+  await expect(page.locator('#app-error')).toBeHidden();
+  await page.setViewportSize({width:390,height:760});
+  const top = (await notice.boundingBox()).y;
+  for (const selector of ['#go-home','#log-toggle','#show-preview','#compile-button']) {
+    const rect = await page.locator(selector).boundingBox();
+    expect(rect.y + rect.height).toBeLessThanOrEqual(top);
+  }
+  await page.locator('#tab-update-dismiss').click();
+  await page.setViewportSize({width:1200,height:800});
+  await refresh();
+  await expect(notice).toBeHidden();
+  await page.locator('#settings-button').click();
+  await page.locator('#settings-tab-app').click();
+  await expect(page.locator('#application-version')).toHaveText('v9.8.7');
+  await expect(page.locator('#application-reload')).toBeVisible();
+  await page.keyboard.press('Escape');
+  remote = applicationVersion;
+  await refresh();
+  await expect(page.locator('#application-reload')).toHaveAttribute('hidden','');
+  remote = '9.8.7';
+  await refresh();
+  await expect(notice).toBeVisible();
+  await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#tab-reload').click()]);
+  await expect(current).toHaveText('v9.8.7');
+  await refresh();
+  await expect(notice).toBeHidden();
+  await expect(page.locator('#application-reload')).toHaveAttribute('hidden','');
+  await expect(page.locator('#app-error')).toBeHidden();
+  expect(page.url()).toBe(root);
+});
+
+test('missing chunks from a previous build lead to one reload notice, with settings still available',async ({page,session})=>{
+  await openProject(session);
+  await openEditor(page,session);
+  const other = '9.9.9';
+  let requestedSettingsChunk = false;
+  await page.route('**/chunks/choice-filter-*.js*',route => {
+    requestedSettingsChunk = true;
+    return route.fulfill({status:404});
+  });
+  await page.route('**/chunks/template-manager-*.js*',route=>route.fulfill({status:404}));
+  await page.route('**/module-entries.json',route => route.fulfill({json:{build:'different',version:other,entries:{}}}));
+  await page.locator('#writing-menu > summary').click();
+  await page.locator('#project-templates').click();
+  await expect(page.locator('#tab-update')).toContainText(other);
+  await expect(page.locator('#app-error')).toBeHidden();
+  await page.route('**/api/state*',async route=>{
+    const response=await route.fetch();
+    await route.fulfill({json:{...await response.json(),version:other}});
+  });
+  await page.locator('#settings-button').click();
+  await expect(page.locator('#settings-dialog')).toBeVisible();
+  expect(requestedSettingsChunk).toBe(false);
+  await page.locator('#settings-tab-app').click();
+  await page.unroute('**/chunks/template-manager-*.js*');
+  await Promise.all([page.waitForEvent('domcontentloaded'),page.locator('#application-reload').click()]);
+  await expect(page.locator('#app-version')).toHaveText('v'+other);
+  await expect(page.locator('#tab-update')).toBeHidden();
+  await page.locator('#writing-menu > summary').click();
+  await page.locator('#project-templates').click();
+  await expect(page.locator('#template-dialog')).toBeVisible();
+});
+
+test('Home with no open document can acknowledge an update and stays on Home',async({page,context,session})=>{
+  const updates = await mockUpdates(context,updateState({phase:'ready',canInstall:true}));
+  await useUpdateStream(context);
+  await page.goto(session.url+'#token='+encodeURIComponent(session.token));
+  await expect(page.locator('#welcome-open')).toBeEnabled();
+  await expect(page.locator('#welcome')).toBeVisible();
+  await page.evaluate(()=>window.__sendApplicationUpdate({type:'prepare-update',attemptId:'home',automatic:false}));
+  await expect.poll(()=>updates.requests.find(r=>r.endpoint==='/api/updates/ready' && r.data.attemptId==='home')?.data.ready).toBe(true);
+  await page.evaluate(()=>window.__sendApplicationUpdate({type:'update-cancelled',attemptId:'home'}));
+  await expect(page.locator('#welcome-open')).toBeEnabled();
+});

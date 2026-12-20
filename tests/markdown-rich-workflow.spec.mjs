@@ -601,6 +601,42 @@ test('visual find searches the displayed text across marks and replaces in place
   await expect.poll(()=>readFile(file,'utf8')).toContain('Blue **Sea** and Blue Sea.');
 });
 
+test('visual find scrolls the document and results without losing search focus',async ({page,session})=>{
+  await page.setViewportSize({width:1150,height:700});
+  const text = '# Notes\n\n' + Array.from({length:15},(_,i) =>
+    'Paragraph.\n\n'.repeat(10) + '- **md** entry ' + (i+1) + '\n\n').join('');
+  const file = await openMarkdown(page,session,text);
+  await page.locator('#find-button').click();
+  const panel = page.locator('.rich-find'), field = panel.getByTestId('source-search-input');
+  await field.fill('md');
+  const hits = rich(page).locator('.rich-find-hit');
+  await expect(hits).toHaveCount(15);
+  await expect(hits.first()).toBeInViewport();
+  async function check(n) {
+    await expect(panel.getByTestId('source-search-count')).toHaveText(n+' / 15');
+    await expect(hits.nth(n-1)).toHaveClass(/current/);
+    await expect(hits.nth(n-1)).toBeInViewport({ratio:0.99});
+    await expect(panel.locator('.source-search-match[aria-current=true]')).toBeInViewport({ratio:0.95});
+    await expect(field).toBeFocused();
+  }
+  for (let i=0;i<6;i++) await field.press('Enter');
+  await check(6);
+  await field.press('Shift+Enter');
+  await check(5);
+  await panel.getByTestId('source-search-next').click();
+  await check(6);
+  await panel.locator('.source-search-match').first().click();
+  await check(1);
+  await panel.getByTestId('source-search-previous').click();
+  await check(15);
+  await field.press('Enter');
+  await check(1);
+  await field.press('Escape');
+  await expect(mode(page)).toHaveValue('rich');
+  await expect(hits).toHaveCount(0);
+  expect(await readFile(file,'utf8')).toBe(text);
+});
+
 test('a quick table supports headers, selection, color, reordering and Markdown copy',async ({page,session,context})=>{
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   const file = await openMarkdown(page,session,'# Results\n\nNotes\n');

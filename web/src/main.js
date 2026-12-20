@@ -1,6 +1,7 @@
 import {enableInsertionKeys} from './insertion-keys.js';
 import {referenceRemoval} from './markdown-reference-removal.js';
 import {loadFeature} from './feature-loader.js';
+import {choiceFilter} from './choice-filter.js';
 import {startActivity,withActivity,requestActivity,pendingConnection} from './pending-work.js';
 import { t, getLanguage, setLanguage } from './i18n.js';
 import { EditorState, Compartment, Prec, StateEffect, StateField, Transaction } from '@codemirror/state';
@@ -74,6 +75,7 @@ const state = {
   reloadForUpdate: false,
   loadedVersion: '',
   updateNoticeVersion: '',
+  dismissedUpdateVersion: '',
   documents: new Map(),
   assets: new Map(),
   tabOrder: [],
@@ -288,6 +290,7 @@ function setConnected(connected) {
   pendingConnection(connected);
   const restored = connected && !state.connected;
   state.connected = connected;
+  if (state.updateNoticeVersion) renderTabUpdate();
   if (restored) sessionStore.retryInterruptedWrites();
   if (!connected && !state.closed && state.operation !== 'shutdown') $('shutdown-button').disabled = false;
   if (connected && state.connectionError) clearError();
@@ -435,6 +438,20 @@ function retrySync(error, generation) {
 }
 function showError(error, action = null) {
   if (state.closed || state.resetDetected || error?.name === 'AbortError') return;
+  if (error?.featureLoad && (error.changedBuild || state.updateNoticeVersion)) {
+    error.shown = true;
+    state.dismissedUpdateVersion = '';
+    if (error.appVersion && error.appVersion !== state.loadedVersion) {
+      notifyApplicationUpdate({version:error.appVersion});
+    } else if (state.updateNoticeVersion) {
+      renderTabUpdate();
+    } else {
+      showError(new Error(t('編集画面が更新されました。続けるにはタブを再読み込みしてください。')),
+        {label:t('タブを再読み込み'),run:reloadUpdatedApplication});
+      $('app-error').dataset.source = 'feature';
+    }
+    return;
+  }
   delete $('app-error').dataset.source;
   state.connectionError = !state.connected && error instanceof APIError && (error.status === 0 || error.status === 401);
   const message = error?.message || String(error);
@@ -450,6 +467,7 @@ function showError(error, action = null) {
   $('error-action').hidden = !buttonAction;
   $('error-action').textContent = buttonAction?.label || t("再接続");
   $('error-action').onclick = buttonAction ? () => runTask(buttonAction.run) : null;
+  if (error?.featureLoad) $('app-error').dataset.source = 'feature';
   if (error && typeof error === 'object') error.shown = true;
 }
 
@@ -2071,53 +2089,89 @@ function renderPackageActions(host, snapshot, home = false) {
   });
 }
 function updateApplicationDetails(meta) {
-  $('app-version').textContent = meta.version ? `v${meta.version}` : '';
-  $('application-version').textContent = meta.version ? `v${meta.version}` : '';
-  $('application-executable').textContent = meta.executablePath || '';
   notifyApplicationUpdate(meta);
+  if (meta.executablePath) $('application-executable').textContent = meta.executablePath;
   if (meta.installationError && meta.installationError !== state.installationNotice) {
     state.installationNotice = meta.installationError;
     showError(new Error(meta.installationError));
   }
 }
-function notifyApplicationUpdate(meta) {
-  if (!state.loadedVersion) state.loadedVersion = meta.version || '';
-  if (!meta.version || meta.version === state.loadedVersion) return false;
-  if (applicationUpdatePreparation.prepared) {
-    state.reloadForUpdate = true;
-    location.reload();
-    return true;
-  }
-  $('application-reload').hidden = false;
-  if (state.updateNoticeVersion !== meta.version) {
-    state.updateNoticeVersion = meta.version;
-    showError(new Error(t('アプリが {value0} に更新されました．「新しい版で開く」から画面を読み込み直せます．', { value0: `v${meta.version}` })), {
-      label: t('新しい版で開く'), run: reloadUpdatedApplication,
-    });
-  }
-  return true;
-}
-function updatedApplicationAction() {
-  return state.updateNoticeVersion && state.updateNoticeVersion !== state.loadedVersion
-    ? { label: t('新しい版で開く'), run: reloadUpdatedApplication } : null;
-}
-async function reloadUpdatedApplication() {
-  if (state.operation || isRunning() || state.texSetupBusy || document.querySelector('dialog[open]')) {
-    toast(t('実行中の操作が終わってから，新しい版で開いてください．'));
+
+// The footer identifies the code loaded by this tab. The app on the PC can
+// restart independently, including while the tab is suspended.
+function renderTabUpdate() {
+  const target = state.updateNoticeVersion;
+  const pending = !!target && !state.reloadForUpdate && !state.closed && !state.resetDetected;
+  const waiting = !!state.operation || isRunning() || state.texSetupBusy;
+  $('application-reload').hidden = !pending;
+  $('application-reload').disabled = waiting || !state.connected;
+  $('tab-reload').disabled = waiting;
+  $('tab-update').hidden = !pending || !state.connected || target === state.dismissedUpdateVersion;
+  if (!pending) {
+    $('tab-update-message').textContent = '';
     return;
   }
-  setOperation('updating');
+  const message = state.operation === 'reloading' ? t('タブを再読み込みしています…') : waiting
+    ? t('処理が終わると、このタブを v{target} に切り替えられます。', {target})
+    : t('このタブは v{loaded} です。再読み込みすると v{target} に切り替わります。', {loaded:state.loadedVersion,target});
+  if ($('tab-update-message').textContent !== message) $('tab-update-message').textContent = message;
+}
+
+function reloadEditorTab() {
+  if (state.reloadForUpdate || state.closed || state.resetDetected) return;
+  state.reloadForUpdate = true;
+  renderTabUpdate();
+  location.reload();
+}
+
+function notifyApplicationUpdate({version}) {
+  if (!version || state.closed || state.resetDetected || state.reloadForUpdate) return false;
+  if (!state.loadedVersion) {
+    state.loadedVersion = version;
+    $('app-version').textContent = 'v' + version;
+  }
+  if (state.meta) state.meta.version = version;
+  $('application-version').textContent = 'v' + version;
+  const target = version === state.loadedVersion ? '' : version;
+  if (target && $('app-error').dataset.source === 'feature') clearError();
+  if (state.updateNoticeVersion !== target) {
+    state.updateNoticeVersion = target;
+    state.dismissedUpdateVersion = '';
+  }
+  if (target && applicationUpdatePreparation.prepared) reloadEditorTab();
+  else renderTabUpdate();
+  return !!target;
+}
+
+function updatedApplicationAction() {
+  return state.updateNoticeVersion && !state.reloadForUpdate
+    ? { label: t('タブを再読み込み'), run: reloadUpdatedApplication } : null;
+}
+
+async function reloadUpdatedApplication() {
+  if (state.reloadForUpdate || state.closed || state.resetDetected) return;
+  if (state.operation || isRunning() || state.texSetupBusy || anyEditorComposing() || document.querySelector('dialog[open]')) {
+    toast(t('実行中の操作が終わってから、タブを再読み込みしてください。'));
+    return;
+  }
+  setOperation('reloading');
+  const finish = startActivity('編集内容を記録しています…');
   try {
-    if (!await confirmUnsaved(t('新しい版で開く前に，変更を保存しますか？'))) return;
-    syncDrafts(); persistSession(); await sessionStore.flush();
-    state.reloadForUpdate = true;
-    location.reload();
-  } finally { if (!state.reloadForUpdate) setOperation(''); }
+    rememberEditorPosition();
+    if (!await confirmUnsaved(t('タブを再読み込みする前に、変更を保存しますか？'))) return;
+    // A save can change draft and cursor state after the confirmation.
+    syncDrafts();
+    await sessionStore.settle();
+    reloadEditorTab();
+  } finally {
+    finish();
+    if (!state.reloadForUpdate) setOperation('');
+  }
 }
 
 async function prepareApplicationUpdate({ automatic }) {
   const manual = !automatic && manualUpdateConsent && state.operation === 'update-request';
-  if (state.closed || state.resetDetected || !state.persistenceReady || !state.meta ||
+  if (state.closed || state.resetDetected || !state.meta || (!state.homeVisible && !state.persistenceReady) ||
     (state.operation && !manual) || isRunning() || state.texSetupBusy || state.folderPicker ||
     state.fileSyncInProgress || state.pendingFiles.size || state.externalProjectChanged || document.querySelector('dialog[open]')) {
     return { ready: false, reason: t('実行中の操作が終わるまで，アプリの更新を待っています．') };
@@ -2176,7 +2230,7 @@ async function reconcileApplicationUpdate(attempt, update) {
   if (['preparing', 'applying'].includes(current?.phase)) return;
   applicationUpdatePreparation.cancel(attempt.id);
   if (interrupted && !current?.error) {
-    showError(new Error(t('v{version} で再接続しました。新しい版への更新は確認できませんでした。', {version})),
+    showError(new Error(t('v{version} で再接続しました。新しいバージョンへの更新を確認できませんでした。', {version})),
       { label: t('今すぐ確認'), run: async () => {
         clearError();
         await api('/api/updates/check', { method: 'POST', projectRoot: null, body: {} });
@@ -2232,8 +2286,8 @@ async function showSettings(section = 'editor') {
   for (const file of project?.files || []) if (/\.tex$/i.test(file.path)) { const option = document.createElement('option'); option.value = file.path; option.textContent = file.path; $('main-file').append(option); }
   if (project?.main && ![...$('main-file').options].some(option => option.value === project.main)) { const option = document.createElement('option'); option.value = project.main; option.textContent = project.main; $('main-file').append(option); }
   $('main-file').value = project?.main || '';
-  const {choiceFilter}=await loadFeature('choice-filter',()=>import('./choice-filter.js'));
-  if(mainDocumentFilter)mainDocumentFilter.reset();else mainDocumentFilter=choiceFilter($('main-file'));
+  if (mainDocumentFilter) mainDocumentFilter.reset();
+  else mainDocumentFilter = choiceFilter($('main-file'));
   $('compile-mode').value = project?.mode || 'document';
   $('autosave-setting').checked = state.preferences.autoSave;
   $('tex-completion-setting').checked = state.preferences.texCompletion;
@@ -2270,6 +2324,7 @@ async function showSettings(section = 'editor') {
 function stopForSettingsReset() {
   if (state.resetDetected) return;
   state.resetDetected = true;
+  renderTabUpdate();
   state.persistenceReady = false;
   ++state.projectGeneration; ++state.openSequence; ++state.toolsGeneration;
   sessionStore.stop();
@@ -2889,6 +2944,7 @@ async function stopBuild() {
 }
 
 function renderControls() {
+  if (state.updateNoticeVersion) renderTabUpdate();
   removedFilesNotice?.render();
   const project = state.meta?.project;
   const available = projectIsAvailable();
@@ -3073,7 +3129,7 @@ async function reconnect() {
   const meta = await api('/api/state');
   if (generation !== state.projectGeneration || sequence < state.statusAppliedSequence) return;
   if (state.meta?.project && meta.project?.root !== state.meta.project.root) { handleExternalProjectChange(); return; }
-  if (await applyMeta(meta, !state.meta, sequence) && !notifyApplicationUpdate(meta)) clearError();
+  if (await applyMeta(meta, !state.meta, sequence) && state.connectionError) clearError();
 }
 
 window.addEventListener('storage', event => {
@@ -3109,8 +3165,8 @@ async function refreshFromServer({ forceFiles = false } = {}) {
       headers:state.homeVisible || $('project-dialog').open ? {} : {'X-Editor-Background':'1'},
     });
     if (state.closed || generation !== state.projectGeneration || (meta.project && homeTab)) return;
-    notifyApplicationUpdate(meta);
     if (!applyProjectStatuses(meta, sequence)) return;
+    if (toolsGeneration !== state.toolsGeneration) notifyApplicationUpdate(meta);
     if (state.homeVisible) {
       resetSyncRetry();
       if (toolsGeneration === state.toolsGeneration) updateTools(meta);
@@ -3299,6 +3355,7 @@ function editorLanguageExtension() {
 }
 function applyLanguage(language, { preview = false } = {}) {
   const selected = setLanguage(language);
+  if (state.updateNoticeVersion) renderTabUpdate();
   if (!preview) { state.preferences.language = selected; rememberBrowserLanguage(selected); }
   $('language-setting').value = selected;
   for (const doc of state.documents.values()) {
@@ -3520,7 +3577,7 @@ function syncDrafts() {
     } else if (entries.delete(doc.draftId)) changed = true;
   }
   if (!changed) {
-    if (!sessionStore.pending) { $('draft-status').dataset.status = 'saved'; $('draft-status').textContent = t("草稿を PC に記録済み"); }
+    if (!sessionStore.hasPending('drafts:' + state.meta.project.root)) { $('draft-status').dataset.status = 'saved'; $('draft-status').textContent = t("草稿を PC に記録済み"); }
     return;
   }
   state.drafts = { version: 1, updatedAt: Date.now(), entries: [...entries.values()] };
@@ -4438,6 +4495,11 @@ onClick('settings-reset-data', () => {
   return settingsReset.open();
 });
 onClick('settings-button', showSettings); onClick('main-document', () => showSettings('tex'));
+onClick('tab-reload', reloadUpdatedApplication);
+onClick('tab-update-dismiss', () => {
+  state.dismissedUpdateVersion = state.updateNoticeVersion;
+  renderTabUpdate();
+});
 onClick('application-reload', () => { $('settings-dialog').close(); return reloadUpdatedApplication(); });
 onClick('settings-tex-setup', () => texSetup.open({ reason: 'settings', progress: state.texSetupBusy }));
 onClick('settings-tex-management', () => openTeXManagement());
@@ -4712,7 +4774,15 @@ function resumeBrowserSession(replaceConnection = false) {
   runTask(() => heartbeat({ forceFiles: true })); scheduleAutoSave();
 }
 window.addEventListener('pagehide', pauseBrowserSession);
-window.addEventListener('pageshow', event => { if (event.persisted) resumeBrowserSession(true); });
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  if (state.reloadForUpdate) {
+    state.reloadForUpdate = false;
+    applicationUpdatePreparation.cancel();
+    if (state.operation === 'reloading') setOperation('');
+  }
+  resumeBrowserSession(true);
+});
 for (const type of ['keydown', 'pointerdown', 'wheel', 'input', 'compositionstart']) {
   document.addEventListener(type, () => { lastUpdateInteraction = Date.now(); }, { capture: true, passive: true });
 }

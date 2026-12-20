@@ -2,7 +2,7 @@ package messages
 
 func init() {
 	for key, value := range map[string]string{
-		"前回この版への更新に失敗しました．さらに新しい版を自動で確認します．同じ版への更新は手動で再試行できます．": "The previous update to this version failed. The app will check automatically for a newer version. You can retry this version manually.",
+		"このバージョンへの更新は前回失敗しました。手動で再試行できます。次のバージョンは自動で確認します。": "The previous update to this version failed. The app will check automatically for a newer version. You can retry this version manually.",
 		"自動更新を有効にするか選んでください．":                    "Choose whether to enable automatic updates.",
 		"自動更新を停止しました．":                           "Automatic updates are turned off.",
 		"更新を延期する時間を選んでください．":                     "Choose when to resume the update.",

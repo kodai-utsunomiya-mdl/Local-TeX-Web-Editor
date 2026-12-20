@@ -764,7 +764,7 @@ func (a *App) pdfHandler(w http.ResponseWriter, r *http.Request) {
 		path, buildID = a.pdfVersions[requested], requested
 		if path == "" {
 			a.mu.Unlock()
-			writeError(w, fail(http.StatusGone, "この版の PDF はキャッシュから削除されました．最新の PDF を開き直してください．"))
+			writeError(w, fail(http.StatusGone, "表示していた PDF はキャッシュから削除されました。最新の PDF を開き直してください．"))
 			return
 		}
 	}

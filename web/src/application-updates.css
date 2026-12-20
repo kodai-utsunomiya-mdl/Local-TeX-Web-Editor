@@ -12,3 +12,11 @@
 .application-update-meter { display:flex; flex:1 1 180px; max-width:28rem; align-items:center; gap:10px; }
 .application-update-meter progress { flex:1 1 80px; min-width:44px; height:7px; accent-color:var(--accent); }
 .application-update-meter span { font-variant-numeric:tabular-nums; }
+
+#tab-update { gap:8px 16px; font-size:12px; }
+#tab-update .application-update-banner-actions { margin-inline-start:auto; gap:10px; }
+#tab-update .icon-button { width:28px; height:28px; }
+@media (max-width:520px) {
+  #tab-update { padding:9px 12px; }
+  #tab-update .application-update-banner-actions { margin:0; width:100%; justify-content:space-between; }
+}

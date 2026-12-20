@@ -203,10 +203,10 @@ func (a *App) syncVersion(expectedProject, id string) (*synctexVersion, error) {
 		return nil, fail(http.StatusBadRequest, "原稿フォルダーを開いてください．")
 	}
 	if id == "" {
-		return nil, fail(http.StatusBadRequest, "表示中の PDF の版を指定してください．")
+		return nil, fail(http.StatusBadRequest, "表示中の PDF のバージョンを指定してください。")
 	}
 	if _, exists := a.pdfVersions[id]; !exists {
-		return nil, fail(http.StatusGone, "この PDF の版はキャッシュにありません．最新の PDF を表示してください．")
+		return nil, fail(http.StatusGone, "この PDF はキャッシュにありません。最新の PDF を表示してください．")
 	}
 	version := a.synctexVersions[id]
 	if version == nil {

@@ -83,7 +83,7 @@ func (a *App) prepareFileExport(r *http.Request, input fileExportInput) (*fileEx
 				}
 			}
 			if source.path == "" {
-				err = fail(http.StatusGone, "この版の PDF はキャッシュから削除されました．最新の PDF を開き直してください．")
+				err = fail(http.StatusGone, "表示していた PDF はキャッシュから削除されました。最新の PDF を開き直してください．")
 			}
 			if source.name == "" {
 				source.name = "document.pdf"

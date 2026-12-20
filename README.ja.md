@@ -4,13 +4,13 @@
 
 [![Microsoft Store から無料の Windows 版をインストール](docs/download-store.svg)](https://apps.microsoft.com/detail/9P6QF32N19HG?hl=ja-jp&gl=JP)
 &nbsp;&nbsp;
-[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-macos-universal.zip)
+[![macOS 版をダウンロード](docs/download-macos.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-macos-universal.zip)
 &nbsp;&nbsp;
-[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-linux-x64.tar.gz)
+[![Linux x64 版をダウンロード](docs/download-linux.svg)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-linux-x64.tar.gz)
 
-[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.30/local-tex-web-editor-0.1.30-windows-x64.zip)
+[Windows ZIP 版をダウンロード (x64)](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/download/v0.1.31/local-tex-web-editor-0.1.31-windows-x64.zip)
 
-**v0.1.30** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
+**v0.1.31** · [配布ファイルと更新内容](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) · [初めて使う](#初めて使う) · [起動する](#ダウンロードして起動する) · [利用前の準備](#利用前の準備) · [アプリの容量](#アプリとデータの保存先)
 
 Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザで編集する無料のエディタです。LaTeX の組版は手元の TeX で行うため、長い論文もコンパイル時間を気にせず、原稿と PDF を並べて推敲できます。
 
@@ -41,7 +41,7 @@ Local TeX Web Editor は、PC 上の文書やコードを普段のブラウザ�
 | Windows | Windows 10 / 11 の x64 PC に対応しています。Store 版には Windows 10 build 19041 以降が必要です。 |
 | Mac | macOS 12 Monterey 以降、Apple Silicon / Intel |
 | Linux | x86_64 のデスクトップ環境。Ubuntu で動作を確認しています。 |
-| 動作を確認しているブラウザ | Google Chrome と Microsoft Edge の現行版 |
+| 動作を確認しているブラウザ | Google Chrome と Microsoft Edge の最新バージョン |
 | TeX の新規導入 | インターネット接続と作業用の空き容量 約 2 GB |
 
 TeX を含む必要なソフトウェアが導入済みなら、原稿の編集と組版は PC 内で行えます。配布ファイルとユーザーデータの容量は [保存先の説明](#アプリとデータの保存先) をご覧ください。
@@ -200,11 +200,13 @@ Overleaf で使う場合は、**New project → Existing project (.zip)** でこ
 
 ### 更新する
 
-**設定 → アプリ → アプリの更新** に現在の版と更新の状態が表示されます。手動で確認する場合は **今すぐ確認** を選びます。自動更新は同じ設定で切り替えられます。保存中・コンパイル中の作業が済んだ後に更新でき、通知から適用を 1 時間延期することもできます。
+**設定 → アプリ → アプリの更新** に起動中のアプリのバージョンと更新の状態が表示されます。手動で確認する場合は **今すぐ確認** を選びます。自動更新は同じ設定で切り替えられます。保存中・コンパイル中の作業が済んだ後に更新でき、通知から適用を 1 時間延期することもできます。
 
-**Microsoft Store 版** は、Store から利用可能になった更新を取得します。Windows の自動更新設定や通信条件に従って進み、Store の審査と公開が完了した版へ更新します。**Windows の ZIP 版** は、署名を確認した更新ファイルを取得し、起動中の実行ファイルを入れ替えます。新しい版の起動に失敗した場合は元の実行ファイルへ戻します。**macOS 版** は、アプリに同梱した Sparkle で署名を確認し、アプリケーションを更新します。
+右下には、このタブで開いているバージョンを表示します。タブを開いたままアプリが更新されると、青い案内に更新前後のバージョンが表示されます。「タブを再読み込み」を選ぶと切り替わります。案内を閉じた場合は **設定 → アプリ → アプリの更新** からも再読み込みできます。
 
-v0.1.16 以前の ZIP 版からは、自動更新を備えた版を最初に一度導入します。Windows では新しい ZIP を展開して `.exe` を起動し、原稿を保存して旧版を終了します。Mac ではアプリを終了し、新しい `Local TeX Web Editor.app` を「アプリケーション」にある旧版と置き換えて開きます。その後の更新はアプリが確認します。設定画面の **アプリのバージョン** と **起動中の実行ファイル** で、動いているアプリを確認できます。
+**Microsoft Store 版** は、Store の審査と公開が完了すると、Windows の自動更新設定や通信条件に応じて更新されます。**Windows の ZIP 版** は、署名を確認した更新ファイルを取得し、起動中の実行ファイルを入れ替えます。更新後の起動に失敗した場合は元の実行ファイルへ戻します。**macOS 版** は、アプリに同梱した Sparkle で署名を確認し、アプリケーションを更新します。
+
+v0.1.16 以前の ZIP 版からは、初回のみ、自動更新に対応したバージョンを手動で導入します。Windows では新しい ZIP を展開して `.exe` を起動し、原稿を保存して以前のアプリを終了します。Mac ではアプリを終了し、新しい `Local TeX Web Editor.app` を「アプリケーション」にあるアプリと置き換えて開きます。その後の更新はアプリが確認します。設定画面の **アプリのバージョン** と **起動中の実行ファイル** で、動いているアプリを確認できます。
 
 ### スタートメニューやデスクトップから開く (Windows)
 
@@ -235,7 +237,7 @@ Store 版と ZIP 版は、初回画面でデスクトップのショートカッ
 
 Mac では、保存・検索・コンパイル・SyncTeX のクリック操作に使う `Ctrl` を `Cmd` に読み替えます。原稿の文字サイズは `Ctrl + ホイール`、`Cmd + ホイール`、トラックパッドのピンチで変更できます。
 
-検索欄と置換欄では、改行と TeX の `\` を入力どおりに扱います。`Enter` で次の一致箇所へ、`Shift + Enter` で前へ移動します。欄の中で改行を入力するには `Ctrl + Enter` を使います。正規表現は検索欄のチェックボックスから有効にできます。検索欄は **×** ボタンで閉じられ、欄にフォーカスがある状態では `Esc` でも閉じられます。
+Markdown のビジュアル編集では、検索欄にカーソルを置いたまま、本文の一致箇所へ移動できます。候補一覧から選んだ箇所にも移動できます。\n\n検索欄と置換欄では、改行と TeX の `\` を入力どおりに扱います。`Enter` で次の一致箇所へ、`Shift + Enter` で前へ移動します。欄の中で改行を入力するには `Ctrl + Enter` を使います。正規表現は検索欄のチェックボックスから有効にできます。検索欄は **×** ボタンで閉じられ、欄にフォーカスがある状態では `Esc` でも閉じられます。
 
 ### ファイルを操作し、プログラムを編集する
 
@@ -285,17 +287,17 @@ Mac では、保存・検索・コンパイル・SyncTeX のクリック操作�
 
 ### 編集履歴から原稿の一部を戻す
 
-**編集の操作 → 編集履歴を開く** で過去の版と現在の本文を比較し、戻したい差分を選んで適用します。不要な版は複数選んで削除できます。保存前の本文は圧縮して PC に記録されます。履歴を停止する場合や保存期間を変える場合は **履歴の設定** を開きます。
+**編集の操作 → 編集履歴を開く** で以前に保存した本文と現在の本文を比較し、戻したい差分を選んで適用します。不要な履歴は複数選んで削除できます。保存前の本文は圧縮して PC に記録されます。履歴を停止する場合や保存期間を変える場合は **履歴の設定** を開きます。
 
 | 履歴の設定 | 初期値または上限 |
 | --- | --- |
 | 保存する期間 | 30 日です。1〜365 日で変更できます。 |
 | 圧縮した履歴の合計容量 | 50 MiB です。5〜200 MiB で変更できます。 |
-| 1 ファイルの版数 | 最大 50 版 |
-| 全プロジェクトの版数 | 合計で最大 2000 版 |
-| 原稿の大きさ | 1 版につき最大 2 MiB |
+| 1 ファイルの履歴の件数 | 最大 50 件 |
+| 全プロジェクトの履歴の件数 | 合計で最大 2000 件 |
+| 原稿の大きさ | 履歴 1 件につき最大 2 MiB |
 
-期間、容量、件数のいずれかの上限に達すると、名前を付けた版を含めて古いものから削除します。記録をオフにした後も、既存の版にはこれらの上限を適用します。履歴は「[アプリとデータの保存先](#アプリとデータの保存先)」にある、PC のアプリ用データフォルダーへ保存します。
+期間、容量、件数のいずれかの上限に達すると、名前を付けた履歴を含めて古いものから削除します。記録をオフにした後も、既存の履歴にはこれらの上限を適用します。履歴は「[アプリとデータの保存先](#アプリとデータの保存先)」にある、PC のアプリ用データフォルダーへ保存します。
 
 ### 画像や表を挿入する
 
@@ -462,7 +464,7 @@ local-tex-editor-build-doc-*/
 
 ## アプリとデータの保存先
 
-v0.1.30 の配布サイズは Windows x64 が 11.06 MB、macOS Universal が 20.90 MB、Linux x64 が 8.86 MB です。展開後の実行ファイルは Windows が 20.13 MB、Linux が 19.49 MB、Mac のアプリ本体は 42.76 MB です。TeX は別に導入します。各版の実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
+v0.1.30 の配布サイズは Windows x64 が 11.06 MB、macOS Universal が 20.90 MB、Linux x64 が 8.86 MB です。展開後の実行ファイルは Windows が 20.13 MB、Linux が 19.49 MB、Mac のアプリ本体は 42.76 MB です。TeX は別に導入します。各バージョンの実際のファイルサイズとハッシュは [配布ページ](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/releases/latest) で確認できます。
 
 設定、草稿、編集履歴、自分のテンプレート、前回の表示位置、表示用の PDF と SyncTeX のコピーは、次のフォルダーに保存します。
 
@@ -500,7 +502,7 @@ go build -o bin/local-tex-web-editor.exe ./cmd/local-tex-editor
 配布用の GUI 実行ファイルを作るには、次のコマンドを実行します。
 
 ```sh
-go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.30" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
+go build -trimpath -ldflags="-s -w -H=windowsgui -X main.version=0.1.31" -o dist/local-tex-web-editor.exe ./cmd/local-tex-editor
 ```
 
 **macOS**
@@ -514,7 +516,7 @@ npx playwright install chromium
 node scripts/build-macos.mjs
 ```
 
-`dist/local-tex-web-editor-0.1.30-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
+`dist/local-tex-web-editor-0.1.31-macos-universal.zip` に、Apple Silicon と Intel で動く `.app`、日英の README、ライセンスを収録します。
 
 **コマンドライン引数**
 
@@ -532,7 +534,7 @@ node scripts/build-macos.mjs
 
 `--ready-file` はテスト用の接続情報を出力します。アプリを操作できるトークンを含むため、公開するログや添付ファイルからは除きます。
 
-[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.30/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
+[テストの実行方法](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.31/tests/README.md) と [ローカル API](https://github.com/kodai-utsunomiya-mdl/Local-TeX-Web-Editor/blob/v0.1.31/API.md) もご覧ください。`main` の Windows・Apple Silicon・Intel Mac のテストが成功すると、`package.json` の未公開バージョンについて署名付きの更新情報と両 ZIP を公開します。リリース時はバージョンと `release-notes/v<version>.md` を更新します。
 
 ## 利用するライブラリ
 

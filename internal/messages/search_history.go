@@ -18,7 +18,7 @@ func init() {
 		"履歴を保存する期間は 1～365 日，容量は 5～200 MiB で指定してください．": "Choose 1–365 days and 5–200 MiB for history storage.",
 		"履歴の項目を選び直してください．": "Select the history entry again.",
 		"この履歴は保存期間または容量の上限により削除されました．": "This version was removed because the history age or storage limit was reached.",
-		"この履歴を読み取れません．別の版を選んでください．": "This version could not be read. Select another version.",
+		"この履歴を読み取れません。別の保存時点を選んでください。": "This version could not be read. Select another version.",
 	} {
 		english[japanese] = translated
 	}

@@ -224,7 +224,7 @@ export class SessionStore {
           const response = await this.request(`/api/storage?key=${encodeURIComponent(key)}`, { projectRoot: null });
           if (this.stopped || this.isPaused(key) || this.records.get(key) !== record) return;
           record.base = storedValue(response);
-          if (!record.base) throw new Error(t("草稿の保存先から版の情報を取得できませんでした．"));
+          if (!record.base) throw new Error(t("草稿の保存先でバージョンを確認できませんでした。"));
         }
         const version = record.version;
         const serialized = record.serialized;
@@ -351,6 +351,11 @@ export class SessionStore {
     this.records.clear();
     this.pauses.clear();
     for (const controller of this.controllers) controller.abort();
+  }
+
+  hasPending(key) {
+    const record = this.records.get(key);
+    return !!record && record.saved < record.version;
   }
 
   get pending() { return [...this.records.values()].some(record => record.saved < record.version); }
