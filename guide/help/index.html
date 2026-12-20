@@ -134,25 +134,21 @@
           </section>
           <section id="browser-restore">
             <h2>Reconnect an editor tab</h2>
-            <p>If the editor cannot check for file changes, it retries automatically. The notice clears when the check succeeds. Use Refresh in Files to check for edits made by another program right away.</p>
-            <p>
-              If the editor loses its connection, keep the tab open and choose Reconnect. Accept the browser prompt
-              to open the local app. If both the Store and ZIP editions are installed, start the edition that
-              opened this tab.
-            </p>
-            <p>
-              Pending drafts and editing positions are sent when the connection returns. If you must close the tab
-              while disconnected, use Quit to download unsaved documents first.
-            </p>
+            <p>Leave the tab open while it reconnects. When the connection returns, the editor checks for file changes and resumes saving drafts and editing positions. To check for external edits immediately, use Refresh in Files.</p>
+            <p>If the app itself has stopped, choose <strong>Reconnect</strong> and accept the browser prompt to open it. If you use both the Store and ZIP editions, start the one that opened this tab.</p>
+            <p>If you must close the tab before the connection returns, use Quit to download any unsaved documents first.</p>
+            <h3>Why did the tab stay open after I quit?</h3>
+            <p>The editor asks the browser to close the tab. Some browsers block this if you opened the tab yourself and visited other pages in it. If the editor says the session ended, press <kbd>Ctrl + W</kbd> (⌘ + W on Mac). For a second project, use <strong>Open in a new tab</strong> in the editor. The browser normally lets the editor close a tab it opened.</p>
           </section>
           <section id="application-updates">
             <h2>Update the app</h2>
-            <p>
-              Settings → Application → App updates shows the installed version and update status. The Store edition receives
-              updates published by Microsoft Store. Windows ZIP and Mac editions can update from the app. Save your
-              open documents before updating.
-            </p>
-            <p>During an update, leave the editor tab open. For the Store edition, choose <strong>OK</strong> if Windows asks to install the update. If the app takes longer to restart, select <strong>Start app and reconnect</strong>. If the previous version opens again, the tab shows its version and lets you check for updates again. On older Store versions that are already stuck on “Updating”, check the update in Microsoft Store and open Local TeX Web Editor from Start.</p>
+            <p>Save your documents and open <strong>Settings → Application → App updates</strong>. The Store edition receives updates after Microsoft publishes them. The Windows ZIP and Mac editions can update from the app.</p>
+            <p>Leave the tab open during the update. If Windows asks to install the Store update, choose <strong>OK</strong>. If the app does not restart, choose <strong>Start app and reconnect</strong>.</p>
+            <p>The bottom bar shows the version in this tab. Settings shows the version running on your computer. If the two differ, choose <strong>Reload tab</strong> in the blue notice or in Settings. Save any changes before reloading an older tab that still shows a loading error.</p>
+            <details class="screen">
+              <summary>See an example of the update notice</summary>
+              <a href="/Local-TeX-Web-Editor/assets/tab-update-en.png"><img loading="lazy" decoding="async" width="1120" height="97" src="/Local-TeX-Web-Editor/assets/tab-update-en.png" alt="A blue notice shows the current and new versions and a Reload tab button." /></a>
+            </details>
           </section>
           <section id="settings-reset">
             <h2>Manage drafts and settings</h2>
